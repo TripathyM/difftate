@@ -244,8 +244,9 @@ button.tree-row[aria-current] { background: var(--control-transparent-bgColor-se
 .thread-where { font: 600 12px var(--fontStack-monospace); text-align: left; overflow-wrap: anywhere; }
 .link { color: var(--fgColor-accent); font-size: 12px; }
 .fold-thread { margin-left: auto; }
-.comment, .note-event, .written, .thread-foot { padding: var(--space-sm) var(--space-md); }
-.comment, .note-event, .written { border-top: 1px solid var(--borderColor-muted); }
+.comment, .note-event, .written, .next-step, .thread-foot { padding: var(--space-sm) var(--space-md); }
+.next-step { margin: 0; box-shadow: inset 3px 0 var(--fgColor-danger); font-size: 12px; overflow-wrap: anywhere; }
+.comment, .note-event, .written, .next-step { border-top: 1px solid var(--borderColor-muted); }
 .comment.from-agent { box-shadow: inset 3px 0 var(--fgColor-accent); }
 .comment-head { display: flex; align-items: center; gap: var(--space-sm); }
 .time { margin-left: auto; font-size: 12px; white-space: nowrap; }
