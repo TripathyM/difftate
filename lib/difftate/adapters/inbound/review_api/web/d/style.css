@@ -274,9 +274,10 @@ button.tree-row[aria-current] { background: var(--control-transparent-bgColor-se
 .hint { margin-right: auto; font-size: 12px; }
 .box-foot .btn { flex: none; }
 .box-error { margin: 0; color: var(--fgColor-danger); font-size: 12px; }
-/* A reply box with nothing in it and no focus is one line */
-.box.reply.writing:not(:focus-within):has(textarea:placeholder-shown) > :is(.box-tabs, .box-foot) { display: none; }
-.box.reply.writing:not(:focus-within) textarea:placeholder-shown { height: 36px; min-height: 36px; }
+/* A reply box with nothing in it and no focus is one line, once the click that took the focus
+   has landed (held_open.js) */
+.box.reply.writing:not(:focus-within, [data-held]):has(textarea:placeholder-shown) > :is(.box-tabs, .box-foot) { display: none; }
+.box.reply.writing:not(:focus-within, [data-held]) textarea:placeholder-shown { height: 36px; min-height: 36px; }
 .btn { padding: 3px var(--space-md); border: 1px solid var(--borderColor-default); border-radius: var(--borderRadius-medium); background: var(--bgColor-muted); font-size: 12px; font-weight: 600; }
 .btn.primary { border-color: transparent; background: var(--bgColor-success-emphasis); color: var(--fgColor-onEmphasis); }
 .btn:disabled { opacity: .6; cursor: default; }
