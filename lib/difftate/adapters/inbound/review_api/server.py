@@ -205,7 +205,7 @@ PAGE_FILES = {
     **{f"/d/{name}.js": (os.path.join(_HERE, "web", "d", f"{name}.js"), "text/javascript; charset=utf-8")
        for name in ("actions", "api", "banners", "conversation", "cursor", "diff_rows", "dom", "draw_conversation",
                     "draw_files", "draw_header", "draw_markdown", "draw_settings", "draw_threads", "draw_toasts",
-                    "draw_tree", "draw_views", "draw_vim", "drafts", "file_tree", "files_changed", "keymap", "keys", "main",
+                    "draw_tree", "draw_views", "draw_vim", "drafts", "file_tree", "files_changed", "held_open", "keymap", "keys", "main",
                     "markdown", "page", "picker", "poll", "scroll", "settings", "state", "submit", "tabs", "threads",
                     "toasts", "views", "vim", "words")},
 }
