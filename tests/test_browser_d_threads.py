@@ -2,10 +2,16 @@
 one-line events, resolved threads folded, and an outdated thread's own code (web/d/threads.js).
 Node runs it, with threads shaped like the released transcript's."""
 import json
+import os
 import shutil
+import sys
 import unittest
 
-from browser_d import answers, released, run_js
+from browser_d import ROOT, answers, released, run_js
+
+sys.path.insert(0, os.path.join(ROOT, "lib"))
+
+from difftate.core.dispatch.model import NOT_FINISHED, WATCHER_STOPPED, ProgressNote, no_reply  # noqa: E402
 
 
 def threads():
@@ -17,6 +23,12 @@ def threads():
 def a_thread(**changes):
     """The released transcript's first thread (two comments, a progress note, a reply, a comment)."""
     return dict(threads()[0], **changes)
+
+
+def notes_saying(*bodies):
+    """Progress notes with <bodies>, as the API gives them."""
+    return [{"id": f"n{i}", "author": "difftate", "by": None, "kind": "progress", "body": body, "time": "<time>"}
+            for i, body in enumerate(bodies)]
 
 
 @unittest.skipUnless(shutil.which("node"), "needs node")
@@ -38,6 +50,24 @@ console.log(JSON.stringify({show}));""")
                           ("held", "waiting", "queued", "working", "replied", "failed", "paused")],
                          [["Pending"], ["Waiting"], ["Queued"], ["Working"], ["Replied"], ["Failed"], ["paused"]])
 
+    def test_a_failed_thread_says_a_comment_sends_it_again_and_where_the_log_is(self):
+        self.assertEqual(self.card(a_thread(state="failed"))["nextStep"], (
+            "No reply came. To try again, write a comment below and press Comment: it goes to the coding agent "
+            "in a new run. What happened is in the watcher’s log: the file “log” in the difftate folder "
+            "(usually ~/.difftate/log)."))
+        self.assertEqual([self.card(a_thread(state="replied"))["nextStep"],
+                          self.card(a_thread(status="resolved", state=None))["nextStep"]], ["", ""])
+
+    def test_in_a_batched_review_a_failed_threads_next_step_ends_with_submitting(self):
+        batched = answers()["mode"] | {"mode": "batched"}
+
+        step = self.card(a_thread(state="failed"), steps=f"s = st.polled(s, {{ ...s.server, mode: {json.dumps(batched)} }});")["nextStep"]
+
+        self.assertEqual(step, (
+            "No reply came. To try again, write a comment below and press Add review comment, then Submit review: "
+            "that sends it to the coding agent in a new run. What happened is in the watcher’s log: the file “log” "
+            "in the difftate folder (usually ~/.difftate/log)."))
+
     def test_a_closed_threads_label_is_its_status_with_who_closed_it(self):
         self.assertEqual(self.labels(status="resolved", state=None, statusBy="security-bot"), ["Resolved by security-bot"])
         self.assertEqual(self.labels(status="dismissed", state=None, statusBy=None), ["Dismissed"])
@@ -51,6 +81,34 @@ console.log(JSON.stringify({show}));""")
         self.assertEqual(card["comments"][2]["line"], [{"text": "⏳ Read app.py"}])
         self.assertEqual(card["comments"][2]["more"], [])
         self.assertEqual(card["comments"][3]["body"], [{"kind": "paragraph", "spans": [{"text": "It reads better."}]}])
+
+    def test_under_a_failed_label_the_progress_note_doesnt_say_failed_again(self):
+        # The final lines as core writes them, so a change of its wording shows here
+        notes = notes_saying(no_reply(1, WATCHER_STOPPED), no_reply(None),
+                             ProgressNote("failed", ["Read app.py"], "The agent stopped.").render(3) + "\n\nNo reply.")
+
+        card = self.card(a_thread(state="failed", comments=notes))
+
+        self.assertEqual([c["line"] for c in card["comments"]], [
+            [{"text": "Run ended after 1s — no reply (the watcher stopped)"}], [{"text": "Run ended — no reply"}],
+            [{"text": "Run ended after 3s"}]])
+        self.assertEqual([b["kind"] for b in card["comments"][2]["more"]], ["list", "paragraph", "paragraph"])
+
+    def test_a_failed_threads_details_dont_send_the_reviewer_to_a_terminal(self):
+        notes = notes_saying(ProgressNote("failed", error=NOT_FINISHED).render(1) + "\n\nNo reply.")
+
+        card = self.card(a_thread(state="failed", comments=notes))
+
+        self.assertEqual(card["comments"][0]["more"][0]["spans"], [{"text": "Agent exited without finishing."}])
+
+    def test_without_a_failed_label_an_earlier_runs_note_still_says_it_failed(self):
+        note = {"id": "n1", "author": "difftate", "by": None, "kind": "progress",
+                "body": "❌ **Failed** after 3s — no reply", "time": "<time>"}
+
+        lines = [self.card(a_thread(comments=[note], **changes))["comments"][0]["line"][1]
+                 for changes in ({"state": "replied"}, {"status": "resolved", "state": None})]
+
+        self.assertEqual(lines, [{"strong": "Failed"}, {"strong": "Failed"}])
 
     def test_a_reviewer_shown_by_name_says_it_is_a_reviewer_on_hover(self):
         card = self.card(a_thread())
