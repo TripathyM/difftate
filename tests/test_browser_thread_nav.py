@@ -131,6 +131,33 @@ out(did.at(-1)[2]);""", kept=VIM_OFF)
 
         self.assertEqual(got, "t1")
 
+    def test_after_a_resolve_a_thread_on_the_same_line_is_not_skipped(self):
+        got = self.step("""
+await next(1);
+state = { ...state, server: { ...state.server, threads: state.server.threads.map((t) => (t.id === "t1" ? { ...t, status: "resolved" } : t)) } };
+await next(1);
+out(did.at(-1)[2]);""", threads=[thread("t1"), thread("t1b"), thread("t2", "a.py", 11)], kept=VIM_OFF)
+
+        self.assertEqual(got, "t1b")
+
+    def test_after_a_resolve_previous_goes_to_the_one_before_even_on_the_same_line(self):
+        got = self.step("""
+await next(1); await next(1);
+state = { ...state, server: { ...state.server, threads: state.server.threads.map((t) => (t.id === "t1b" ? { ...t, status: "dismissed" } : t)) } };
+await next(-1);
+out(did.at(-1)[2]);""", threads=[thread("t1"), thread("t1b"), thread("t2", "a.py", 11)], kept=VIM_OFF)
+
+        self.assertEqual(got, "t1")
+
+    def test_after_a_resolve_of_an_outdated_thread_next_goes_to_the_one_after_it_not_the_first(self):
+        got = self.step("""
+await next(1); await next(1);
+state = { ...state, server: { ...state.server, threads: state.server.threads.map((t) => (t.id === "old" ? { ...t, status: "resolved" } : t)) } };
+await next(1);
+out(did.at(-1)[2]);""", threads=[thread("t0", "a.py", 1), thread("old", "a.py", 3, outdated=True), thread("t1", "a.py", 3)], kept=VIM_OFF)
+
+        self.assertEqual(got, "t1")
+
     def test_with_no_open_thread_it_says_so(self):
         got = self.step("await next(1); out([did, state.own.notice]);", threads=[], kept=VIM_OFF)
 
