@@ -202,10 +202,14 @@ PAGE_FILES = {
     "/diff.js": (os.path.join(_HERE, "web", "diff.js"), "text/javascript; charset=utf-8"),
     "/review_path.js": (os.path.join(_HERE, "web", "review_path.js"), "text/javascript; charset=utf-8"),
     "/style.css": (os.path.join(_HERE, "web", "style.css"), "text/css; charset=utf-8"),
+    # highlight.js, vendored (web/vendor/highlightjs/README.md): its core, and a grammar for each language
+    "/vendor/highlightjs/core.min.js": (os.path.join(_HERE, "web", "vendor", "highlightjs", "core.min.js"), "text/javascript; charset=utf-8"),
+    **{f"/vendor/highlightjs/languages/{name}.min.js": (os.path.join(_HERE, "web", "vendor", "highlightjs", "languages", f"{name}.min.js"), "text/javascript; charset=utf-8")
+       for name in ("bash", "css", "go", "javascript", "json", "lua", "markdown", "python", "typescript", "xml", "yaml")},
     **{f"/{name}.js": (os.path.join(_HERE, "web", f"{name}.js"), "text/javascript; charset=utf-8")
        for name in ("actions", "api", "banners", "conversation", "cursor", "diff_rows", "dom", "draw_conversation",
                     "draw_files", "draw_header", "draw_markdown", "draw_settings", "draw_threads", "draw_toasts",
-                    "draw_tree", "draw_views", "draw_vim", "drafts", "file_tree", "files_changed", "held_open", "keymap", "keys", "main",
+                    "draw_tree", "draw_views", "draw_vim", "drafts", "file_tree", "files_changed", "held_open", "highlight", "keymap", "keys", "main",
                     "markdown", "page", "picker", "poll", "scroll", "settings", "state", "submit", "tabs", "threads",
                     "toasts", "unread", "views", "vim", "words")},
 }

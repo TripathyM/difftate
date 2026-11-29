@@ -9,6 +9,7 @@ import sys
 import tempfile
 import unittest
 import urllib.parse
+from unittest.mock import ANY
 from posixpath import dirname, join, normpath
 
 from browser import ROOT
@@ -61,6 +62,16 @@ class TheBrowserViewerIsServed(unittest.TestCase):
             todo += [normpath(join(dirname(path), other)) for other in re.findall(r'^(?:import|export)\b[^;]*?from "([^"]+)"', body, re.M)]
             self.assertEqual(self.get(path)[0], 401, f"{path} without the cookie")
         self.assertIn("/diff.js", loaded, "the page reads the diff with its parser")
+
+    def test_the_syntax_highlighter_and_each_of_its_grammars_are_served_for_the_cookie_only(self):
+        cookie = self.signed_in()
+        vendor = os.path.join(ROOT, "lib", "difftate", "adapters", "inbound", "review_api", "web", "vendor", "highlightjs")
+        grammars = sorted(os.listdir(os.path.join(vendor, "languages")))
+        self.assertEqual(len(grammars), 11)
+        for path in ["/vendor/highlightjs/core.min.js"] + [f"/vendor/highlightjs/languages/{g}" for g in grammars]:
+            with open(os.path.join(vendor, path.split("highlightjs/")[1]), encoding="utf-8") as f:
+                self.assertEqual(self.get(path, cookie), (200, ANY, f.read()), path)
+            self.assertEqual(self.get(path)[0], 401, f"{path} without the cookie")
 
     def test_the_page_needs_the_cookie(self):
         self.assertEqual(self.get("/")[0], 401)
