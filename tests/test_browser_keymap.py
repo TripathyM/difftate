@@ -57,10 +57,10 @@ console.log(JSON.stringify([m.step(m.bindingsOf({}), [], "p").action,
         self.assertEqual(self.typed([" ", "x", "j"]), ["…", "swallowed", "down"])
 
     def test_a_key_that_is_no_vim_key_is_left_to_the_page(self):
-        self.assertEqual(self.typed(["t", "c", "i", "1", "2", "x"]), [None] * 6)
+        self.assertEqual(self.typed(["t", "c", "i", "1", "2", "n", "N", "x"]), [None] * 8)
 
     def test_a_changed_key_does_the_action_and_the_old_one_no_longer(self):
-        self.assertEqual(self.typed(["j", "n"], {"down": "n"}), [None, "down"])
+        self.assertEqual(self.typed(["j", "w"], {"down": "w"}), [None, "down"])
         self.assertEqual(self.typed([" ", "x", "x"], {"comment": "<leader>xx"}), ["…", "…", "comment"])
 
     def test_a_turned_off_key_does_nothing(self):
@@ -104,10 +104,10 @@ console.log(JSON.stringify(m.allKeys({json.dumps(changes)})));""")
         return {row["name"]: row for group in got for row in group["rows"]}
 
     def test_all_keys_lists_every_action_with_its_key_as_neovim_writes_it(self):
-        rows = self.rows({"down": "n", "up": ""})
+        rows = self.rows({"down": "w", "up": ""})
 
         self.assertEqual((rows["comment"]["key"], rows["comment"]["note"]), ("<leader>rc", ""))
-        self.assertEqual((rows["down"]["key"], rows["down"]["changed"]), ("n", True))
+        self.assertEqual((rows["down"]["key"], rows["down"]["changed"]), ("w", True))
         self.assertEqual((rows["up"]["key"], rows["up"]["note"]), ("", "off"))
 
     def test_all_keys_says_when_a_key_cannot_work(self):

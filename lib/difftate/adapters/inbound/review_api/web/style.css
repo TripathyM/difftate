@@ -152,6 +152,7 @@ select, #commit { padding: 0 var(--space-sm); border: 1px solid var(--borderColo
 
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-md); padding: var(--space-sm) var(--space-lg); }
 .toolbar .progress { margin-left: auto; }
+.thread-nav { display: flex; align-items: center; gap: var(--space-sm); font-size: 12px; }
 .progress { display: flex; align-items: center; gap: var(--space-sm); color: var(--fgColor-muted); font-size: 12px; }
 .progress progress { appearance: none; width: 80px; height: 8px; border: 0; border-radius: 3px; overflow: hidden; background: var(--progressBar-track-bgColor); }
 .progress progress::-webkit-progress-bar { background: var(--progressBar-track-bgColor); }
