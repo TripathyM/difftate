@@ -961,7 +961,7 @@ class WatcherTest(Harness, unittest.TestCase):
         cookie = self.launch_page(wait_for("the browser to open", self.opened_urls)[0])
         name = cookie.split("=")[0]
 
-        for path in ("/", "/?launch=wrong", f"/?token={self.token}", "/d/main.js", "/diff.js", "/review_path.js"):
+        for path in ("/", "/?launch=wrong", f"/?token={self.token}", "/main.js", "/diff.js", "/review_path.js"):
             for given in (None, f"{name}=wrong"):
                 status, headers, body = self.page(path, given)
                 self.assertEqual(status, 401, (path, given))

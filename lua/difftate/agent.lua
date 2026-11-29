@@ -1,5 +1,5 @@
 -- Which coding agent replies in the review, as text (GLOSSARY.md: Agent override). Pure: no editor, no request.
--- The words follow the browser viewer's (lib/difftate/adapters/inbound/review_api/web/d/:
+-- The words follow the browser viewer's (lib/difftate/adapters/inbound/review_api/web/:
 -- settings.js, actions.js setAgent). <agent> is what
 -- GET /api/agent answers: { agent = a name, source = "review" | "repository" | "machine", names = { the machine's list } }.
 local M = {}

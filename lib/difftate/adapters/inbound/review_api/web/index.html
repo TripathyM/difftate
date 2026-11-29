@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>difftate</title>
+<!-- difftate's browser view: a client of the review API (../server.py), which
+     the watcher serves at /. Each part's model is a DOM-free module; the draw_*.js modules
+     only draw them, and main.js starts it all. -->
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div id="settings" class="settings" popover aria-label="Settings">
+  <div class="setting-title" id="layouts-title">Diff layout</div>
+  <div id="layouts" class="modes" role="group" aria-labelledby="layouts-title"></div>
+  <div class="setting-title" id="themes-title">Theme</div>
+  <div id="themes" class="modes" role="group" aria-labelledby="themes-title"></div>
+  <div class="setting-title vim-title">Keys</div>
+  <label class="check"><input type="checkbox" id="vim-on"> Vim keys, as in the Neovim viewer</label>
+  <button type="button" id="open-keys" class="link">All keys, and change them</button>
+  <p class="muted setting-hint">A Vim browser extension (such as Vimium) takes keys first: turn it off for this page.</p>
+  <div id="agent-setting" class="agent-setting" hidden>
+    <label class="setting-title" for="agent">Coding agent</label>
+    <select id="agent" title="Which coding agent replies in this review. Default: the repository's agent, else the machine's. Pick another to use it for this review only."></select>
+  </div>
+</div>
+<!-- Stays at the top of the window while the page scrolls under it. What must not go under it
+     goes by its height: style.css by the CSS variable pinned-height, which draw_header.js keeps,
+     and the scripts by draw_header.js's pinnedHeight() -->
+<div id="pinned" class="pinned">
+<div class="appbar">
+  <span>difftate</span>
+  <button type="button" id="flip-theme" class="tool"></button>
+  <button type="button" id="open-settings" class="tool" popovertarget="settings" title="Settings" aria-label="Settings"></button>
+</div>
+<header class="review-head">
+  <div class="head-row">
+    <div id="review"></div>
+    <div id="controls" class="controls">
+      <div id="actions" class="actions"></div>
+      <button type="button" id="open-more" class="btn" popovertarget="more" title="More actions" aria-label="More actions" hidden>⋯</button>
+      <div id="more" class="menu" popover aria-label="More actions">
+        <button type="button" id="export" class="menu-item" title="Copy the review (commit messages, every thread, how to reply) to paste into an agent session you start">Export</button>
+      </div>
+      <section id="submit-panel" class="submit-panel" tabindex="-1" aria-label="Submit review" hidden>
+        <div class="panel-head"><b>Submit review</b><button type="button" id="submit-close" class="link" data-focus="submit-close">Close</button></div>
+        <div id="held" class="held-list"></div>
+        <div id="summary"></div>
+      </section>
+    </div>
+  </div>
+  <nav id="tabs" class="tabs"></nav>
+</header>
+<div id="waiting" class="flash" role="status" hidden></div>
+</div>
+<div id="warnings" role="status"></div>
+<div id="vim-notice" class="flash vim-notice" role="status" hidden>
+  <span id="vim-notice-text"></span>
+  <button type="button" id="vim-notice-off" class="link">Turn Vim keys off</button>
+  <button type="button" id="vim-notice-seen" class="link">Got it</button>
+</div>
+<p id="loading" class="blank">Loading the review…</p>
+<main id="files-tab" hidden>
+  <div class="toolbar">
+    <button type="button" id="view-button" class="btn" popovertarget="view-menu" title="Choose the view (c)"></button>
+    <div id="view-menu" class="menu" popover aria-label="Choose the view">
+      <div id="view-choices"></div>
+      <label class="setting-title" for="commit">The commits after a commit</label>
+      <input id="commit" placeholder="A commit, then Enter" autocomplete="off" spellcheck="false">
+    </div>
+    <span id="comments-hidden" class="muted" hidden>Comments are hidden <button type="button" id="show-comments" class="link" title="i">Show</button></span>
+    <span id="progress" class="progress"></span>
+  </div>
+  <div class="columns">
+    <aside class="sidebar">
+      <div id="sort" class="sort" role="group" aria-label="Sort files"></div>
+      <p id="outdated" class="outdated" role="status" hidden></p>
+      <input id="filter" type="search" placeholder="Filter files…" aria-label="Filter files" title="t">
+      <p id="filtered" class="muted" hidden></p>
+      <nav id="tree" aria-label="Changed files"></nav>
+    </aside>
+    <div class="diffs">
+      <div id="loose" class="comments" hidden></div>
+      <p id="empty" class="blank" hidden></p>
+      <div id="files"></div>
+    </div>
+  </div>
+</main>
+<main id="conversation-tab" hidden>
+  <p id="needs-filter" class="needs-filter" role="status" hidden><span id="needs-filter-text"></span> <button type="button" id="needs-filter-off" class="link">Show all</button></p>
+  <p id="no-threads" class="blank" hidden></p>
+  <div id="timeline" class="comments"></div>
+  <div id="general" class="comments"></div>
+</main>
+<div id="path-popover" class="path-popover" popover role="dialog" aria-label="Review path"></div>
+<div id="vim-line" class="vim-line" role="status" hidden></div>
+<div id="which" class="which" role="status" hidden></div>
+<div id="toasts" class="toasts" aria-live="polite"></div>
+<dialog id="live-confirm" class="dialog confirm" aria-labelledby="live-confirm-text">
+  <p id="live-confirm-text"></p>
+  <div class="dialog-foot"><button type="button" id="live-no" class="btn" autofocus></button><button type="button" id="live-yes" class="btn primary"></button></div>
+</dialog>
+<dialog id="discard-confirm" class="dialog confirm" aria-labelledby="discard-confirm-text">
+  <p id="discard-confirm-text"></p>
+  <div class="dialog-foot"><button type="button" id="discard-no" class="btn" autofocus></button><button type="button" id="discard-yes" class="btn primary"></button></div>
+</dialog>
+<dialog id="picker" class="dialog" aria-labelledby="picker-title">
+  <div class="dialog-head"><b id="picker-title"></b><span class="muted">Enter picks · Ctrl+j and Ctrl+k move · Esc closes</span></div>
+  <input id="picker-query" placeholder="Type to filter" aria-label="Filter the list" autocomplete="off" spellcheck="false">
+  <div id="picker-items" class="picker-items"></div>
+  <p id="picker-none" class="muted" hidden>Nothing matches</p>
+</dialog>
+<dialog id="keys-help" class="dialog wide" aria-label="All keys">
+  <div class="dialog-head"><b>All keys</b>
+    <button type="button" id="keys-reset" class="btn">Reset all</button>
+    <button type="button" id="keys-close" class="btn primary" autofocus>Close</button></div>
+  <p class="muted">Type in a field to change a key; empty turns it off. &lt;leader&gt; is Space and &lt;C-d&gt; is Ctrl+d, as in Neovim. Changes are kept in this browser, for this watcher's address.</p>
+  <p id="keys-extension"></p>
+  <div id="keys-groups" class="keys-groups"></div>
+</dialog>
+<script type="module" src="/main.js"></script>
+</body>
+</html>
