@@ -207,7 +207,7 @@ PAGE_FILES = {
                     "draw_files", "draw_header", "draw_markdown", "draw_settings", "draw_threads", "draw_toasts",
                     "draw_tree", "draw_views", "draw_vim", "drafts", "file_tree", "files_changed", "held_open", "keymap", "keys", "main",
                     "markdown", "page", "picker", "poll", "scroll", "settings", "state", "submit", "tabs", "threads",
-                    "toasts", "views", "vim", "words")},
+                    "toasts", "unread", "views", "vim", "words")},
 }
 # The core's errors, as HTTP statuses. A bad view is the request's fault (400),
 # though the code reader says it isn't found: see a_view below.
