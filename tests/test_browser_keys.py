@@ -19,6 +19,9 @@ console.log(JSON.stringify({json.dumps(presses)}.map((p) => m.keyAction(press(p)
         self.assertEqual(self.actions(*[{"key": k} for k in "tci12"]),
                          ["filterFiles", "pickView", "toggleComments", "conversation", "files"])
 
+    def test_n_steps_to_the_next_open_thread_and_shift_n_to_the_previous(self):
+        self.assertEqual(self.actions({"key": "n"}, {"key": "N", "shiftKey": True}), ["nextThread", "previousThread"])
+
     def test_another_key_does_nothing_nor_does_a_name_every_object_has(self):
         self.assertEqual(self.actions({"key": "x"}, {"key": "T"}, {"key": "3"}, {"key": "Escape"}, {"key": "constructor"}),
                          [None] * 5)

@@ -52,6 +52,22 @@
   </div>
   <nav id="tabs" class="tabs"></nav>
 </header>
+<div id="toolbar" class="toolbar" hidden>
+  <button type="button" id="view-button" class="btn" popovertarget="view-menu" title="Choose the view (c)"></button>
+  <div id="view-menu" class="menu" popover aria-label="Choose the view">
+    <div id="view-choices"></div>
+    <label class="setting-title" for="commit">The commits after a commit</label>
+    <input id="commit" placeholder="A commit, then Enter" autocomplete="off" spellcheck="false">
+  </div>
+  <button type="button" id="fold-all" class="btn" title="Collapse or expand all files (Space r z)" hidden></button>
+  <span id="thread-nav" class="thread-nav" hidden>
+    <button type="button" id="thread-previous" class="btn" data-focus="thread-previous" title="Previous open thread (Shift+N, or [r with the Vim keys)">Previous</button>
+    <span id="thread-nav-text" class="muted" role="status"></span>
+    <button type="button" id="thread-next" class="btn" data-focus="thread-next" title="Next open thread (n, or ]r with the Vim keys)">Next</button>
+  </span>
+  <span id="comments-hidden" class="muted" hidden>Comments are hidden <button type="button" id="show-comments" class="link" title="i">Show</button></span>
+  <span id="progress" class="progress"></span>
+</div>
 <div id="waiting" class="flash" role="status" hidden></div>
 </div>
 <div id="warnings" role="status"></div>
@@ -62,17 +78,6 @@
 </div>
 <p id="loading" class="blank">Loading the review…</p>
 <main id="files-tab" hidden>
-  <div class="toolbar">
-    <button type="button" id="view-button" class="btn" popovertarget="view-menu" title="Choose the view (c)"></button>
-    <div id="view-menu" class="menu" popover aria-label="Choose the view">
-      <div id="view-choices"></div>
-      <label class="setting-title" for="commit">The commits after a commit</label>
-      <input id="commit" placeholder="A commit, then Enter" autocomplete="off" spellcheck="false">
-    </div>
-    <button type="button" id="fold-all" class="btn" title="Collapse or expand all files (Space r z)" hidden></button>
-    <span id="comments-hidden" class="muted" hidden>Comments are hidden <button type="button" id="show-comments" class="link" title="i">Show</button></span>
-    <span id="progress" class="progress"></span>
-  </div>
   <div class="columns">
     <aside class="sidebar">
       <div id="sort" class="sort" role="group" aria-label="Sort files"></div>

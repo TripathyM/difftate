@@ -660,16 +660,16 @@ const { setKey, closeKeys } = await import("{SETTINGS}");
 await press("?");
 const rows = () => vim().help.groups.flatMap((g) => g.rows);
 const row = (name) => rows().find((r) => r.name === name).key;
-state = setKey(setKey(state, "down", "n"), "up", "");
+state = setKey(setKey(state, "down", "w"), "up", "");
 const changed = [row("down"), row("up")];
 await press("j"); // the dialog has the keys while it is open
 const during = cursor();
 state = closeKeys(state);
-await press("n", "n");
+await press("w", "w");
 await press("k", "j");
 out([changed, during, cursor(), vim().help, took]);""")
 
-        self.assertEqual(got, [["n", ""], [], [["a.py", 2, "old"]], None, [True, False, True, True, False, False]])
+        self.assertEqual(got, [["w", ""], [], [["a.py", 2, "old"]], None, [True, False, True, True, False, False]])
 
     def test_a_focused_control_keeps_Space_when_the_keyboard_put_the_focus_there(self):
         got = self.run_keys("""
