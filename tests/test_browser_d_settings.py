@@ -72,7 +72,7 @@ change(m.setTheme(s, null));""", show="[light, dark, theme()]")
         self.assertEqual(got, [["light", "Light", "dark", "moon"], ["dark", "Dark", "light", "sun"],
                                [None, "System", "light", "sun"]])
 
-    def test_the_choice_on_screen_already_changes_something_too(self):
+    def test_picking_the_theme_on_screen_already_presses_that_choice(self):
         # #288: the system is light, and the reviewer picks Light: the pressed choice moves
         got = self.run_page("""change(m.setTheme(s, "light"));""", show="theme().slice(0, 2)")
 

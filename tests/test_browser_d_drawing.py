@@ -13,18 +13,19 @@ from browser_d import WEB, answers, run_js
 def ids_inside(outer):
     """The ids of the elements index.html has inside its element <outer>."""
     class Ids(HTMLParser):
-        VOID = {"meta", "link", "input"}  # they have no end tag
+        # they have no end tag
+        VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
 
         def __init__(self):
             super().__init__()
             self.open, self.inside = [], set()
 
         def handle_starttag(self, tag, attrs):
-            its = dict(attrs).get("id")
-            if its and outer in self.open:
-                self.inside.add(its)
+            element_id = dict(attrs).get("id")
+            if element_id and outer in self.open:
+                self.inside.add(element_id)
             if tag not in self.VOID:
-                self.open.append(its)
+                self.open.append(element_id)
 
         def handle_endtag(self, tag):
             self.open.pop()
