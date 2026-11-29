@@ -101,7 +101,7 @@ console.log(JSON.stringify(block && {{ class: block.class, text: flat(block).rep
         self.assertIsNone(self.stop_text("src/other.py"))
 
     def test_the_stop_has_its_own_style_unlike_a_thread(self):
-        with open(os.path.join(WEB, "d", "style.css")) as f:
+        with open(os.path.join(WEB, "style.css")) as f:
             styles = f.read()
         self.assertIn(".review-path-stop", styles)
         self.assertNotIn("review-path-stop thread", styles)

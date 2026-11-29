@@ -165,8 +165,8 @@ this API like any other, which never sees the token (a coding agent can read the
 browser's history). `difftate` opens it with a single-use launch code:
 GET /?launch=<code>&folder=<path> trades the code for an HttpOnly, SameSite=Strict cookie and
 redirects to /?folder=<path> (the folder the link named: the page names it in every
-API request), after which the code is refused. The page (/, layout D) and everything it
-loads (/d/style.css, its scripts under /d/, and /diff.js and /review_path.js) need that
+API request), after which the code is refused. The page (/, the browser view) and everything it
+loads (/style.css and its scripts, /diff.js and /review_path.js) need that
 cookie. API requests take
 the cookie instead of the token only with the header "X-Difftate: page" (which another
 site's page can't send without asking) and, when the browser says, the API's own Origin.
@@ -198,11 +198,11 @@ MAX_BODY = 1 << 20
 _HERE = os.path.dirname(os.path.abspath(__file__))
 # The browser viewer's files: (path on disk, Content-Type).
 PAGE_FILES = {
-    "/": (os.path.join(_HERE, "web", "d", "index.html"), "text/html; charset=utf-8"),
+    "/": (os.path.join(_HERE, "web", "index.html"), "text/html; charset=utf-8"),
     "/diff.js": (os.path.join(_HERE, "web", "diff.js"), "text/javascript; charset=utf-8"),
     "/review_path.js": (os.path.join(_HERE, "web", "review_path.js"), "text/javascript; charset=utf-8"),
-    "/d/style.css": (os.path.join(_HERE, "web", "d", "style.css"), "text/css; charset=utf-8"),
-    **{f"/d/{name}.js": (os.path.join(_HERE, "web", "d", f"{name}.js"), "text/javascript; charset=utf-8")
+    "/style.css": (os.path.join(_HERE, "web", "style.css"), "text/css; charset=utf-8"),
+    **{f"/{name}.js": (os.path.join(_HERE, "web", f"{name}.js"), "text/javascript; charset=utf-8")
        for name in ("actions", "api", "banners", "conversation", "cursor", "diff_rows", "dom", "draw_conversation",
                     "draw_files", "draw_header", "draw_markdown", "draw_settings", "draw_threads", "draw_toasts",
                     "draw_tree", "draw_views", "draw_vim", "drafts", "file_tree", "files_changed", "held_open", "keymap", "keys", "main",
