@@ -31,6 +31,13 @@ console.log(JSON.stringify({json.dumps(keys)}.map((token) => {{
         self.assertEqual(got, [step for action in review.values() for step in ("…", "…", action)])
         self.assertEqual(self.typed(["]", "r", "[", "r"]), ["…", "next", "…", "previous"])
 
+    def test_Space_r_z_folds_every_file_and_is_listed_in_the_help(self):
+        self.assertEqual(self.typed([" ", "r", "z"]), ["…", "…", "fold_all"])
+        listed = run_js("keymap", """
+console.log(JSON.stringify(m.allKeys({}).flatMap((g) => g.rows).filter((r) => r.name === "fold_all")));""")
+        self.assertEqual(listed, [{"name": "fold_all", "text": "Collapse or expand all files", "key": "<leader>rz",
+                                   "changed": False, "note": ""}])
+
     def test_the_cursors_keys(self):
         got = self.typed(["j", "k", "h", "l", "G", "C-d", "C-u", "V", "v", "?", "g", "g"])
 
@@ -87,7 +94,7 @@ console.log(JSON.stringify([m.whichKey(bindings, [" "]), m.whichKey(bindings, ["
         self.assertEqual(g, {"title": "g …", "keys": [{"key": "g", "text": "First line"}]})
         self.assertEqual(review["title"], "Space r …")
         self.assertIn({"key": "c", "text": "Comment on this line or selection"}, review["keys"])
-        self.assertEqual(len(review["keys"]), 18)
+        self.assertEqual(len(review["keys"]), 19)
         self.assertIsNone(none)
 
     def rows(self, changes):
