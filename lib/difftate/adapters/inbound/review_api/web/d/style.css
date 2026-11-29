@@ -87,7 +87,7 @@ select, #commit { padding: 0 var(--space-sm); border: 1px solid var(--borderColo
 .view-shown { display: flex; align-items: center; gap: var(--space-xs); }
 .warning { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); overflow-wrap: anywhere; }
 .off-screen { position: fixed; opacity: 0; }
-/* The header and the waiting banner. flow-root: the banner's margins are inside it, on its
+/* The app bar, the header and the waiting banner. flow-root: the banner's margins are inside it, on its
    background. Above the diff and its file headers, under what floats over the page */
 .pinned { position: sticky; top: 0; z-index: 10; display: flow-root; background: var(--bgColor-default); }
 .pinned > .flash { margin-block: var(--space-sm); }

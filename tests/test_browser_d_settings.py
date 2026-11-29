@@ -22,7 +22,8 @@ let s = open();
 const change = (next) => { m.keepSettings(storage, s.own.settings, next.own.settings); s = next; };
 const reload = () => { s = open(); };
 const shown = () => page.pageModel(s).settings;
-const theme = () => { const t = shown(); return [t.theme, t.follows, t.flip.to, t.flip.icon]; };
+const pressed = () => shown().themes.filter((t) => t.current).map((t) => t.text).join();
+const theme = () => { const t = shown(); return [t.theme, pressed(), t.flip.to, t.flip.icon]; };
 const layout = () => shown().layouts.find((l) => l.current).layout;"""
 
 
@@ -41,8 +42,11 @@ class TheTheme(Settings):
 const light = theme();
 change(st.systemTheme(s, true));""", show="[light, theme()]")
 
-        # (the theme the page forces, null: none; follows the system; the switch's theme and icon)
-        self.assertEqual(got, [[None, True, "dark", "moon"], [None, True, "light", "sun"]])
+        # (the theme the page forces, null: none; the pressed choice; the switch's theme and icon)
+        self.assertEqual(got, [[None, "System", "dark", "moon"], [None, "System", "light", "sun"]])
+
+    def test_the_choices_are_system_light_and_dark(self):
+        self.assertEqual(self.run_page("", show="shown().themes.map((t) => t.text)"), ["System", "Light", "Dark"])
 
     def test_the_switch_shows_the_other_theme_which_then_no_longer_follows_the_system(self):
         got = self.run_page("""
@@ -52,20 +56,27 @@ change(st.systemTheme(s, true));
 const systemDark = theme();
 change(m.switchTheme(s));""", show="[switched, systemDark, theme()]")
 
-        self.assertEqual(got, [["dark", False, "light", "sun"], ["dark", False, "light", "sun"],
-                               ["light", False, "dark", "moon"]])
+        # Sun or moon leaves System: Light or Dark is the pressed choice from then on
+        self.assertEqual(got, [["dark", "Dark", "light", "sun"], ["dark", "Dark", "light", "sun"],
+                               ["light", "Light", "dark", "moon"]])
 
-    def test_follow_the_system_goes_back_to_it_and_turned_off_keeps_the_theme_on_screen(self):
+    def test_light_and_dark_hold_whatever_the_system_says_and_system_follows_it_again(self):
         got = self.run_page("""
+change(m.setTheme(s, "light"));
 change(st.systemTheme(s, true));
-change(m.followSystem(s, false));
-const off = theme();
-change(st.systemTheme(s, false));
-const stays = theme();
-change(m.followSystem(s, true));""", show="[off, stays, theme()]")
+const light = theme();
+change(m.setTheme(s, "dark"));
+const dark = theme();
+change(m.setTheme(s, null));""", show="[light, dark, theme()]")
 
-        self.assertEqual(got, [["dark", False, "light", "sun"], ["dark", False, "light", "sun"],
-                               [None, True, "dark", "moon"]])
+        self.assertEqual(got, [["light", "Light", "dark", "moon"], ["dark", "Dark", "light", "sun"],
+                               [None, "System", "light", "sun"]])
+
+    def test_the_choice_on_screen_already_changes_something_too(self):
+        # #288: the system is light, and the reviewer picks Light: the pressed choice moves
+        got = self.run_page("""change(m.setTheme(s, "light"));""", show="theme().slice(0, 2)")
+
+        self.assertEqual(got, ["light", "Light"])
 
     def test_the_switch_says_what_it_does(self):
         self.assertEqual(self.run_page("", show="shown().flip.text"), "Switch to the dark theme")
@@ -80,13 +91,24 @@ reload();""", show="[theme()[0], layout()]")
 
         self.assertEqual(got, ["dark", "split"])
 
-    def test_following_the_system_again_is_kept_too(self):
+    def test_a_picked_theme_is_there_after_a_reload_and_so_is_system_again(self):
         got = self.run_page("""
-change(m.switchTheme(s));
-change(m.followSystem(s, true));
-reload();""", show="theme().slice(0, 2)")
+change(m.setTheme(s, "dark"));
+reload();
+const dark = theme().slice(0, 2);
+change(m.setTheme(s, null));
+reload();""", show="[dark, theme().slice(0, 2)]")
 
-        self.assertEqual(got, [None, True])
+        self.assertEqual(got, [["dark", "Dark"], [None, "System"]])
+
+    def test_a_theme_kept_by_the_follow_the_system_checkbox_is_still_the_pick(self):
+        # What the page with the checkbox kept: the theme's text when unticked, nothing when ticked
+        got = self.run_page("""
+const ticked = pressed();
+stored.set("difftate.theme", "dark");
+reload();""", show="[ticked, theme().slice(0, 2)]")
+
+        self.assertEqual(got, ["System", ["dark", "Dark"]])
 
     def test_a_choice_in_one_tab_does_not_undo_what_another_tab_chose(self):
         got = self.run_page("""

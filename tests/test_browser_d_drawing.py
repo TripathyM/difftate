@@ -1,11 +1,44 @@
 """What layout D's drawing must leave alone (#257), so that a poll doesn't move the reviewer: the
 nodes that didn't change (web/d/dom.js), and where the window is (web/d/scroll.js). Node runs it,
-with fake nodes."""
+with fake nodes. And what index.html pins to the window's top."""
 import json
+import os
 import shutil
 import unittest
+from html.parser import HTMLParser
 
-from browser_d import answers, run_js
+from browser_d import WEB, answers, run_js
+
+
+def ids_inside(outer):
+    """The ids of the elements index.html has inside its element <outer>."""
+    class Ids(HTMLParser):
+        VOID = {"meta", "link", "input"}  # they have no end tag
+
+        def __init__(self):
+            super().__init__()
+            self.open, self.inside = [], set()
+
+        def handle_starttag(self, tag, attrs):
+            its = dict(attrs).get("id")
+            if its and outer in self.open:
+                self.inside.add(its)
+            if tag not in self.VOID:
+                self.open.append(its)
+
+        def handle_endtag(self, tag):
+            self.open.pop()
+
+    parser = Ids()
+    with open(os.path.join(WEB, "d", "index.html")) as f:
+        parser.feed(f.read())
+    return parser.inside
+
+
+class WhatStaysAtTheTopOfTheWindow(unittest.TestCase):
+    def test_the_theme_and_settings_buttons_are_pinned_with_the_review_header(self):
+        # #289. In the pinned area, so they cover nothing, and --pinned-height counts them
+        self.assertLessEqual({"flip-theme", "open-settings", "tabs", "waiting"}, ids_inside("pinned"))
 
 
 @unittest.skipUnless(shutil.which("node"), "needs node")
