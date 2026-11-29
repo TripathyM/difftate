@@ -158,6 +158,21 @@ out(did.at(-1)[2]);""", threads=[thread("t0", "a.py", 1), thread("old", "a.py", 
 
         self.assertEqual(got, "t1")
 
+    def test_a_long_thread_stepped_to_shows_all_its_comments_with_the_Vim_keys_off(self):
+        # #304 folds a long thread's middle comments behind a bar, unless the reviewer is at work in it
+        comments = [{"id": f"c{i}", "author": "reviewer", "by": None, "kind": "comment", "body": f"text {i}",
+                     "time": "2026-01-01T00:00:00Z"} for i in range(1, 6)]
+        long = thread("long", comments=comments)
+        got = self.step("""
+const shown = () => files().flatMap((f) => f.rows.flatMap((r) => r.threads ?? [])).filter((t) => t.id === "long")
+  .map((t) => [t.comments.map((c) => c.id), t.more]);
+const before = shown();
+await next(1);
+out([before, shown()]);""", threads=[long], kept=VIM_OFF)
+
+        self.assertEqual(got[0], [[["c1", "c5"], {"at": 1, "count": 3, "open": False, "key": "more:long"}]])
+        self.assertEqual(got[1], [[["c1", "c2", "c3", "c4", "c5"], None]])
+
     def test_with_no_open_thread_it_says_so(self):
         got = self.step("await next(1); out([did, state.own.notice]);", threads=[], kept=VIM_OFF)
 
