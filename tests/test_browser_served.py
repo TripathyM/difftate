@@ -21,7 +21,7 @@ TYPES = {".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf
 
 class TheBrowserViewerIsServed(unittest.TestCase):
     def setUp(self):
-        home = tempfile.mkdtemp(prefix="difftate-d-")
+        home = tempfile.mkdtemp(prefix="difftate-browser-")
         self.addCleanup(shutil.rmtree, home)
         self.api = ReviewApi(None, home)
         self.api.start()
