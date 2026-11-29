@@ -285,6 +285,7 @@ button.tree-row[aria-current] { background: var(--control-transparent-bgColor-se
 .note-event { padding-block: var(--space-xs); color: var(--fgColor-muted); font-size: 12px; }
 .note-line { display: flex; align-items: center; gap: var(--space-sm); }
 .note-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.more-comments { padding: var(--space-xs) var(--space-md); border-top: 1px solid var(--borderColor-muted); background: var(--bgColor-muted); }
 .markdown { overflow-wrap: anywhere; }
 .markdown p { margin: var(--space-xs) 0; white-space: pre-wrap; }
 .markdown ul, .markdown ol { margin: var(--space-xs) 0; padding-left: 24px; }
