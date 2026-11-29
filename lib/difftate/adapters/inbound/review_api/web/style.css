@@ -212,18 +212,16 @@ button.tree-row[aria-current] { background: var(--control-transparent-bgColor-se
 
 .diff { width: 100%; table-layout: fixed; border-collapse: collapse; font: 12px/20px var(--fontStack-monospace); }
 .diff .word { border-radius: 3px; }
-/* highlight.js's scopes (highlight.js, tokens()) as Primer's syntax colours: the one a scope is, and its variant inside a word */
-.diff .hljs-keyword { --syn: var(--syn-keyword); --syn-word: var(--syn-keyword-word); }
-.diff :is(.hljs-number, .hljs-literal, .hljs-built_in, .hljs-symbol, .hljs-bullet, .hljs-attr, .hljs-attribute, .hljs-property, .hljs-meta, .hljs-section, .hljs-selector-id, .hljs-selector-class, .hljs-selector-attr, .hljs-selector-pseudo) { --syn: var(--syn-constant); --syn-word: var(--syn-constant-word); }
-.diff :is(.hljs-title, .hljs-type) { --syn: var(--syn-entity); --syn-word: var(--syn-entity-word); }
-.diff :is(.hljs-name, .hljs-selector-tag) { --syn: var(--syn-entityTag); --syn-word: var(--syn-entityTag-word); }
-.diff :is(.hljs-variable, .hljs-template-variable) { --syn: var(--syn-variable); --syn-word: var(--syn-variable-word); }
-.diff :is(.hljs-string, .hljs-regexp) { --syn: var(--syn-string); --syn-word: var(--syn-string-word); }
-.diff :is(.hljs-comment, .hljs-quote) { --syn: var(--syn-comment); --syn-word: var(--syn-comment-word); }
-.diff [class*="hljs-"] { color: var(--syn, inherit); }
-.diff .word [class*="hljs-"] { color: var(--syn-word, inherit); }
-.diff .hljs-emphasis { font-style: italic; }
-.diff .hljs-strong { font-weight: 600; }
+/* A piece of code's colour (highlight.js, tokens()'s kinds), and its variant inside a word */
+.diff .tok-keyword { --syn: var(--syn-keyword); --syn-word: var(--syn-keyword-word); }
+.diff .tok-string { --syn: var(--syn-string); --syn-word: var(--syn-string-word); }
+.diff .tok-comment { --syn: var(--syn-comment); --syn-word: var(--syn-comment-word); }
+.diff .tok-constant { --syn: var(--syn-constant); --syn-word: var(--syn-constant-word); }
+.diff .tok-entity { --syn: var(--syn-entity); --syn-word: var(--syn-entity-word); }
+.diff .tok-entityTag { --syn: var(--syn-entityTag); --syn-word: var(--syn-entityTag-word); }
+.diff .tok-variable { --syn: var(--syn-variable); --syn-word: var(--syn-variable-word); }
+.diff [class^="tok-"] { color: var(--syn); }
+.diff .word [class^="tok-"] { color: var(--syn-word); }
 .diff col.number { width: 48px; }
 .diff td { padding: 0 var(--space-sm); vertical-align: top; }
 .diff td.number { text-align: right; color: var(--fgColor-muted); user-select: none; }

@@ -9,7 +9,7 @@ import sys
 import tempfile
 import unittest
 import urllib.parse
-from unittest import mock
+from unittest.mock import ANY
 from posixpath import dirname, join, normpath
 
 from browser import ROOT
@@ -70,7 +70,7 @@ class TheBrowserViewerIsServed(unittest.TestCase):
         self.assertEqual(len(grammars), 11)
         for path in ["/vendor/highlightjs/core.min.js"] + [f"/vendor/highlightjs/languages/{g}" for g in grammars]:
             with open(os.path.join(vendor, path.split("highlightjs/")[1]), encoding="utf-8") as f:
-                self.assertEqual(self.get(path, cookie), (200, mock.ANY, f.read()), path)
+                self.assertEqual(self.get(path, cookie), (200, ANY, f.read()), path)
             self.assertEqual(self.get(path)[0], 401, f"{path} without the cookie")
 
     def test_the_page_needs_the_cookie(self):

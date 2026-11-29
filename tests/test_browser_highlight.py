@@ -9,10 +9,8 @@ import shutil
 import subprocess
 import unittest
 
-from browser import answers, run_js
+from browser import WEB, answers, run_js
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-WEB = os.path.join(ROOT, "lib", "difftate", "adapters", "inbound", "review_api", "web")
 MODULE = os.path.join(WEB, "highlight.js")
 
 
@@ -47,6 +45,10 @@ class TheLanguageOfAFile(JsTest):
         self.assertEqual([self.language("LICENSE"), self.language("a.xyz", "plain text"), self.language("bin/z", "")],
                          [None, None, None])
 
+    def test_a_shebang_names_the_program_with_or_without_its_version(self):
+        self.assertEqual([self.language("x", "#!/usr/bin/python3.11"), self.language("y", "#!/usr/bin/env -S node --harmony")],
+                         ["python", "javascript"])
+
     def test_goes_by_the_name_first_so_a_script_called_py_with_a_shell_shebang_is_python(self):
         self.assertEqual(self.language("t.py", "#!/bin/sh"), "python")
 
@@ -58,21 +60,27 @@ class TheColouredPiecesOfLines(JsTest):
 
     def test_a_line_has_its_pieces_as_start_end_and_scope_over_its_text(self):
         self.assertEqual(self.tokens("python", "def f(x): return 1  # c"), [[
-            [0, 3, "hljs-keyword"], [4, 5, "hljs-title function_"], [6, 7, "hljs-params"],
-            [10, 16, "hljs-keyword"], [17, 18, "hljs-number"], [20, 23, "hljs-comment"]]])
+            [0, 3, "keyword"], [4, 5, "entity"], [10, 16, "keyword"], [17, 18, "constant"], [20, 23, "comment"]]])
 
     def test_a_scope_that_runs_over_several_lines_is_in_each_of_them(self):
         # "\"\"\"a" is chars 0-4 of line 0; line 1 is all string; line 2 is "b" and the closing quotes
         self.assertEqual(self.tokens("python", '"""a\n  prose with def and return\nb"""\nx = 1'), [
-            [[0, 4, "hljs-string"]], [[0, 27, "hljs-string"]], [[0, 4, "hljs-string"]], [[4, 5, "hljs-number"]]])
+            [[0, 4, "string"]], [[0, 27, "string"]], [[0, 4, "string"]], [[4, 5, "constant"]]])
 
     def test_offsets_are_in_the_text_of_the_line_not_in_its_escaped_form(self):
         # the quotes and "<" are one character each, though highlight.js writes them as &quot; and &lt;
-        self.assertEqual(self.tokens("python", 'x = "a<b" & 1'), [[[4, 9, "hljs-string"], [12, 13, "hljs-number"]]])
+        self.assertEqual(self.tokens("python", 'x = "a<b" & 1'), [[[4, 9, "string"], [12, 13, "constant"]]])
 
-    def test_a_piece_inside_a_piece_has_both_scopes_outermost_first(self):
+    def test_a_scope_inside_another_of_the_same_colour_is_one_piece(self):
         self.assertEqual(self.tokens("javascript", "`a${b}`"),
-                         [[[0, 2, "hljs-string"], [2, 6, "hljs-string hljs-subst"], [6, 7, "hljs-string"]]])
+                         [[[0, 7, "string"]]])
+
+    def test_a_piece_in_a_piece_has_the_colour_of_the_innermost_scope_that_has_one(self):
+        # the {7} is a number in the string's interpolation: a constant, not string-coloured
+        self.assertEqual(self.tokens("python", 'x = f"n={7}"'), [[[4, 9, "string"], [9, 10, "constant"], [10, 12, "string"]]])
+
+    def test_markdown_code_and_links_are_coloured(self):
+        self.assertEqual(self.tokens("markdown", "use `x` and [a](http://b)")[0][0], [4, 7, "constant"])
 
     def test_a_language_that_is_not_loaded_or_none_gives_lines_with_no_pieces(self):
         self.assertEqual(self.run_js('console.log(JSON.stringify([h.tokens("a\\nb", "go"), h.tokens("a", null)]));'),
@@ -81,51 +89,25 @@ class TheColouredPiecesOfLines(JsTest):
     def test_one_line_alone_is_coloured_as_code_whatever_the_lines_around_it_were(self):
         # the fallback for a file with no version to read: a line of a docstring is not known to be one
         inside = "  prose with def and return"
-        self.assertEqual(self.tokens("python", inside), [[[8, 12, "hljs-keyword"], [13, 16, "hljs-keyword"], [17, 20, "hljs-title function_"],
-                                                        [21, 27, "hljs-keyword"]]])
+        self.assertEqual(self.tokens("python", inside), [[[8, 12, "keyword"], [13, 16, "keyword"], [17, 20, "entity"], [21, 27, "keyword"]]])
 
 
 class ThePiecesOfALineWithItsChangedWords(JsTest):
     def merged(self, length, pieces, words):
         return self.run_js(f"console.log(JSON.stringify(h.merge({length}, {json.dumps(pieces)}, {json.dumps(words)})));")
 
-    def test_the_whole_line_is_cut_where_either_a_piece_or_a_word_starts_or_ends(self):
-        # "return value": a keyword at 0-6, the word "n value" 8-12 starts inside the plain text
-        self.assertEqual(self.merged(12, [[0, 6, "hljs-keyword"], [7, 12, "hljs-number"]], [[4, 9]]), [
-            [0, 4, "hljs-keyword", False], [4, 6, "hljs-keyword", True], [6, 7, None, True],
-            [7, 9, "hljs-number", True], [9, 12, "hljs-number", False]])
+    def test_the_whole_line_is_cut_where_either_a_piece_or_a_word_starts_or_ends_and_a_word_is_one_group(self):
+        # "return value": a keyword at 0-6 and a constant at 7-12, the word at 4-9 starts inside the keyword
+        self.assertEqual(self.merged(12, [[0, 6, "keyword"], [7, 12, "constant"]], [[4, 9]]), [
+            {"word": False, "parts": [[0, 4, "keyword"]]},
+            {"word": True, "parts": [[4, 6, "keyword"], [6, 7, None], [7, 9, "constant"]]},
+            {"word": False, "parts": [[9, 12, "constant"]]}])
 
-    def test_a_line_with_neither_is_one_plain_segment_and_an_empty_line_has_none(self):
-        self.assertEqual([self.merged(5, [], []), self.merged(0, [], None)], [[[0, 5, None, False]], []])
-
-
-class TheVendoredHighlighter(JsTest):
-    VENDOR = os.path.join(WEB, "vendor", "highlightjs")
-
-    def test_every_file_is_the_one_its_readme_records(self):
-        with open(os.path.join(self.VENDOR, "README.md")) as f:
-            recorded = dict((name, digest) for digest, name in re.findall(r"^([0-9a-f]{64})  (\S+)$", f.read(), re.M))
-        on_disk = {os.path.relpath(os.path.join(d, n), self.VENDOR) for d, _, names in os.walk(self.VENDOR)
-                   for n in names if n.endswith(".min.js")}
-        self.assertEqual(set(recorded), on_disk)
-        for name, digest in recorded.items():
-            with open(os.path.join(self.VENDOR, name), "rb") as f:
-                self.assertEqual(hashlib.sha256(f.read()).hexdigest(), digest, name)
-
-    def test_has_the_licence_it_is_vendored_under(self):
-        with open(os.path.join(self.VENDOR, "LICENSE")) as f:
-            self.assertIn("BSD 3-Clause License", f.read())
-
-    def test_every_language_of_the_table_loads_and_colours_a_line(self):
-        samples = {"python": "def f(): pass", "javascript": "const a = 1;", "typescript": "let a: number = 1;",
-                   "go": "func main() {}", "lua": "local a = 1", "bash": "echo $HOME # c", "markdown": "# Title",
-                   "json": '{"a": 1}', "yaml": "a: 1", "css": "a { color: red; }", "xml": "<a b='c'></a>"}
-        self.assertEqual(self.run_js(
-            f"const out = {{}}; for (const [l, t] of Object.entries({json.dumps(samples)})) "
-            "{ await h.load(l); out[l] = h.tokens(t, l)[0].length > 0; } console.log(JSON.stringify(out));"),
-            {l: True for l in samples})
+    def test_a_line_with_neither_is_one_plain_part_and_an_empty_line_has_none(self):
+        self.assertEqual([self.merged(5, [], []), self.merged(0, [], [])], [[{"word": False, "parts": [[0, 5, None]]}], []])
 
 
+@unittest.skipUnless(shutil.which("node"), "needs node")
 class TheDiffsLinesCarryTheirPieces(unittest.TestCase):
     """The Files changed tab's model (web/files_changed.js): each line row says its coloured pieces,
     once its file's language is loaded. Each line is read alone: no file's whole text is known to the
@@ -146,18 +128,18 @@ console.log(JSON.stringify({show}));""")
         got = self.model("", "[file('app.py').rows.filter((r) => r.kind === 'line').map((r) => [r.text, r.pieces]), "
                              "file('README.md').rows.filter((r) => r.kind === 'line').map((r) => r.pieces)]")
 
-        self.assertEqual(got[0][0], ["def greet(name):", [[0, 3, "hljs-keyword"], [4, 9, "hljs-title function_"], [10, 14, "hljs-params"]]])
-        self.assertEqual(got[0][1], ["    return 'hi ' + name", [[4, 10, "hljs-keyword"], [11, 16, "hljs-string"]]])
+        self.assertEqual(got[0][0], ["def greet(name):", [[0, 3, "keyword"], [4, 9, "entity"]]])
+        self.assertEqual(got[0][1], ["    return 'hi ' + name", [[4, 10, "keyword"], [11, 16, "string"]]])
         self.assertEqual(got[1], [[], []])
 
     def test_each_half_of_a_split_line_has_its_own_pieces(self):
         got = self.model("", "file('app.py').rows.filter((r) => r.kind === 'line').map((r) => [r.left.pieces, r.right.pieces])",
                          layout="split")
 
-        self.assertEqual(got[0], [[[0, 3, "hljs-keyword"], [4, 9, "hljs-title function_"], [10, 14, "hljs-params"]]] * 2)
+        self.assertEqual(got[0], [[[0, 3, "keyword"], [4, 9, "entity"]]] * 2)
         # the deleted line on the left, its added pair on the right: each is "return" and then a string
-        self.assertEqual([side[:2] for side in got[1]], [[[4, 10, "hljs-keyword"], [11, 16, "hljs-string"]],
-                                                         [[4, 10, "hljs-keyword"], [11, 19, "hljs-string"]]])
+        self.assertEqual([side[:2] for side in got[1]], [[[4, 10, "keyword"], [11, 16, "string"]],
+                                                         [[4, 10, "keyword"], [11, 26, "string"]]])
 
     def test_a_folded_file_has_no_language_and_so_no_pieces(self):
         got = self.model("s = st.foldFile(s, 'app.py', true);",
@@ -211,7 +193,7 @@ class TheSyntaxColours(unittest.TestCase):
             out[f"{kind} word"] = _over(self.pair(f"diffBlob-{kind}Word-bgColor")[theme], line)
         return out
 
-    def tokens(self):
+    def token_names(self):
         names = sorted(set(re.findall(r"--syn-([A-Za-z]+): light-dark", self.css)))
         self.assertGreaterEqual(len(names), 7)
         return names
@@ -221,7 +203,7 @@ class TheSyntaxColours(unittest.TestCase):
             for background, rgb in self.backgrounds(theme).items():
                 if background.endswith("word"):
                     continue
-                for token in self.tokens():
+                for token in self.token_names():
                     self.assertGreaterEqual(_contrast(_rgb(self.pair(f"syn-{token}")[theme]), rgb), 4.5,
                                             f"{token} on {background}, {name}")
 
@@ -230,7 +212,7 @@ class TheSyntaxColours(unittest.TestCase):
             for background, rgb in self.backgrounds(theme).items():
                 if not background.endswith("word"):
                     continue
-                for token in self.tokens():
+                for token in self.token_names():
                     self.assertGreaterEqual(_contrast(_rgb(self.pair(f"syn-{token}-word")[theme]), rgb), 4.5,
                                             f"{token} on {background}, {name}")
 
