@@ -46,7 +46,7 @@ class Unread(unittest.TestCase):
 
 @unittest.skipUnless(shutil.which("node"), "needs node")
 class TheDotOnACard(Unread):
-    def test_a_thread_has_it_for_an_agent_reply_or_a_failed_run_the_reviewer_has_not_seen(self):
+    def test_a_thread_has_it_for_a_coding_agents_reply_or_a_failed_run_the_reviewer_has_not_seen(self):
         failed = said("n2", "difftate", "progress")
 
         got = self.page([thread("replied"), thread("failed", ASKED, failed, state="failed")])
@@ -64,7 +64,7 @@ class TheDotOnACard(Unread):
 
         self.assertEqual(got, {"held": None, "working": None, "resolved": None, "dismissed": None})
 
-    def test_a_reviewer_who_replied_after_it_has_seen_it_until_the_agent_replies_again(self):
+    def test_a_reviewer_who_replied_after_it_has_seen_it_until_the_coding_agent_replies_again(self):
         again = said("c2", "reviewer")
         steps = f"""
 const replied = dots();
@@ -86,6 +86,31 @@ polled([{json.dumps(closed)}]);
 polled([{json.dumps(reopened)}]);"""
 
                 self.assertEqual(self.page([reopened], steps), {"t1": None})
+
+    def test_a_reply_that_arrives_once_the_thread_is_resolved_is_not_seen_with_it(self):
+        # resolved while a run worked on it: its reply, or its failure, comes after
+        working = thread("t1", ASKED, NOTE, state="working")
+        closed = thread("t1", ASKED, NOTE, status="resolved")
+        for name, comments, state, news in (("a reply", [ASKED, NOTE, REPLY], "replied", "r1"),
+                                            ("a failed run", [ASKED, NOTE], "failed", "n1")):
+            with self.subTest(name):
+                steps = f"""
+polled([{json.dumps(closed)}]);
+polled([{json.dumps(thread("t1", *comments, status="resolved"))}]);
+polled([{json.dumps(thread("t1", *comments, state=state))}]);"""
+
+                self.assertEqual(self.page([working], steps), {"t1": news})
+
+    def test_a_thread_resolved_again_is_seen_to_its_end_again(self):
+        longer = [ASKED, NOTE, REPLY, said("n2", "difftate", "progress"), said("r2", "agent")]
+        steps = f"""
+polled([{json.dumps(thread("t1", status="resolved"))}]);
+polled([{json.dumps(thread("t1"))}]);
+polled([{json.dumps(thread("t1", *longer))}]);
+polled([{json.dumps(thread("t1", *longer, status="resolved"))}]);
+polled([{json.dumps(thread("t1", *longer))}]);"""
+
+        self.assertEqual(self.page([thread("t1")], steps), {"t1": None})
 
 
 @unittest.skipUnless(shutil.which("node"), "needs node")
@@ -142,7 +167,7 @@ class OnScreenForAboutASecond(Unread):
 
         self.assertEqual(got, [])
 
-    def test_once_seen_the_thread_has_no_dot_until_the_agent_replies_again(self):
+    def test_once_seen_the_thread_has_no_dot_until_the_coding_agent_replies_again(self):
         again = thread("t1", ASKED, NOTE, REPLY, said("n2", "difftate", "progress"), said("r2", "agent"))
         steps = f"""
 s = st.sawComment(s, "t1", "r1");
@@ -152,6 +177,13 @@ polled([{json.dumps(again)}]);"""
         got = self.page([thread()], steps, "[...after, dots().t1]")
 
         self.assertEqual(got, [None, 0, "r2"])
+
+    def test_nothing_is_read_under_a_dialog_or_the_submit_review_panel(self):
+        got = self.page([thread()], """
+const shown = [st.pageCovered(s), st.pageCovered(st.openSubmit(s, true)), st.pageCovered(st.askLive(s))];""", "shown",
+                        mode={"mode": "batched", "held": []})
+
+        self.assertEqual(got, [False, True, True])
 
     def test_a_reply_is_on_screen_whole_or_filling_half_the_room_below_the_headers(self):
         # a window 800 high under a pinned header of 100: in a file, whose header covers 44 more,
@@ -210,6 +242,18 @@ const otherReview = dots().t1;
 reload("/repo");""", show="[elsewhere, otherReview, dots().t1]")
 
         self.assertEqual(got, ["r1", "r1", None])
+
+    def test_a_reply_that_arrived_once_resolved_is_still_unread_after_a_reload(self):
+        got = self.reloading("""
+const t = first.threads[0];
+const working = { ...t, state: "working", comments: t.comments.slice(0, 2) };
+reload(folder, first.review, storage, [working]);
+change(st.polled(s, { ...s.server, threads: [{ ...working, status: "resolved", state: null }] }));
+reload(folder, first.review, storage, [{ ...t, status: "resolved", state: null }]);
+change(s);
+reload();""")
+
+        self.assertEqual(got, {"t1": "r1"})
 
     def test_what_resolving_saw_is_kept_too(self):
         got = self.reloading("""

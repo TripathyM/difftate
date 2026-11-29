@@ -41,14 +41,14 @@ class TheNeedsYouFilter(unittest.TestCase):
         self.assertEqual(got, [every, [["replied", "failed"], ["2 need you", True]], every, ["2 need you", False]])
 
     def test_the_tab_says_that_threads_are_hidden_and_how_many(self):
-        got = self.page("const off = m.pageModel(s).body.filtered; press();",
-                        "[off, m.pageModel(s).body.filtered, m.pageModel(s).body.empty]")
+        got = self.page("const off = m.pageModel(s).body.filterNote; press();",
+                        "[off, m.pageModel(s).body.filterNote, m.pageModel(s).body.empty]")
 
         self.assertEqual(got, ["", "Showing only the threads that need you: 2 are hidden.", ""])
 
     def test_with_none_left_that_needs_you_the_label_stays_to_turn_it_off_and_the_tab_says_so(self):
         got = self.page(f"press(); polled([{json.dumps(THREADS[2])}]);",
-                        "[label(), shown(), m.pageModel(s).body.empty, m.pageModel(s).body.filtered]")
+                        "[label(), shown(), m.pageModel(s).body.empty, m.pageModel(s).body.filterNote]")
 
         self.assertEqual(got, [["0 need you", True], [], "No thread needs you.",
                                "Showing only the threads that need you: 1 is hidden."])
@@ -81,6 +81,20 @@ reload();""", "[on, shown().length, label()[1]]")
 press();
 s = drafts.typeIn(s, drafts.replyKey("replied"), "Half a reply");
 polled(first.threads.map((t) => (t.id === "replied" ? { ...t, state: "working" } : t)));""")
+
+        self.assertEqual(got, ["replied", "failed"])
+
+    def test_a_reply_box_cleared_to_write_again_keeps_its_card_in_sight(self):
+        got = self.page("""
+press();
+s = drafts.typeIn(s, drafts.replyKey("replied"), "Half a reply");
+s = drafts.typeIn(s, drafts.replyKey("replied"), "");
+polled(first.threads.map((t) => (t.id === "replied" ? { ...t, state: "working" } : t)));""")
+
+        self.assertEqual(got, ["replied", "failed"])
+
+    def test_pressed_it_leaves_no_thread_the_vim_keys_went_to_before(self):
+        got = self.page('s = st.withVim(s, { focus: "waiting" }); press();')
 
         self.assertEqual(got, ["replied", "failed"])
 
