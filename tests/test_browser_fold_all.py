@@ -6,6 +6,7 @@ import shutil
 import unittest
 
 from browser import answers, run_js
+from test_browser_vim import Keys
 
 
 @unittest.skipUnless(shutil.which("node"), "needs node")
@@ -43,18 +44,15 @@ press();""", show="[start, collapsed, [control(), folded()]]", poll=answers(view
         self.assertIsNone(got)
 
 
-import test_browser_vim as vim  # noqa: E402  (its harness: the page, a fake screen and API)
-
-
 @unittest.skipUnless(shutil.which("node"), "needs node")
-class TheVimKey(vim.Keys):
+class TheVimKey(Keys):
     def test_Space_r_z_collapses_all_then_expands_all_and_says_which(self):
         got = self.run_keys("""
 const seen = [];
 for (let i = 0; i < 2; i++) { await leader("z"); seen.push([files().map((f) => f.folded), vim().line]); }
 out(seen);""")
 
-        self.assertEqual(got, [[[True, True], "Every file is folded"], [[False, False], "Every file is open"]])
+        self.assertEqual(got, [[[True, True], "Every file is collapsed"], [[False, False], "Every file is expanded"]])
 
     def test_on_the_conversation_tab_there_are_no_files_to_fold(self):
         got = self.run_keys("""
