@@ -1760,6 +1760,48 @@ class ThreadMotions(ReviewOfTwoFiles, unittest.TestCase):
         self.assertIn("Overall: add tests", nvim.float_lines())
 
 
+@needs(MISSING_NVIM)
+class DiffsWithNoFileLines(NeovimHarness, unittest.TestCase):
+    """diff.parse on files whose diff, as git writes it, has no ---/+++ lines."""
+
+    def paths(self, diff):
+        """[(old, new)] of the files diff.parse reads in <diff>."""
+        files = self.nvim().lua(f"""return vim.tbl_map(function(f) return {{ f.old or false, f.new or false }} end,
+            require('difftate.diff').parse(vim.json.decode([==[{json.dumps(diff)}]==])))""")
+        return [(old or None, new or None) for old, new in files]
+
+    def test_an_empty_new_file_has_no_old_path(self):
+        self.assertEqual(self.paths("diff --git a/x/__init__.py b/x/__init__.py\nnew file mode 100644\n"
+                                    "index 0000000..e69de29\n"), [(None, "x/__init__.py")])
+
+    def test_a_pure_rename_has_the_paths_of_its_rename_lines(self):
+        self.assertEqual(self.paths("diff --git a/old name.py b/new b/name.py\nsimilarity index 100%\n"
+                                    "rename from old name.py\nrename to new b/name.py\n"),
+                         [("old name.py", "new b/name.py")])
+
+    def test_a_copy_has_the_paths_of_its_copy_lines(self):
+        # git writes these when the reviewer's git config sets diff.renames to "copies"
+        self.assertEqual(self.paths("diff --git a/one.py b/two.py\nsimilarity index 100%\n"
+                                    "copy from one.py\ncopy to two.py\n"), [("one.py", "two.py")])
+
+    def test_a_mode_change_alone_has_both_paths_even_with_b_slash_in_the_name(self):
+        self.assertEqual(self.paths("diff --git a/a b/run.sh b/a b/run.sh\nold mode 100644\nnew mode 100755\n"),
+                         [("a b/run.sh", "a b/run.sh")])
+
+    def test_binary_files_have_the_paths_their_header_lines_give(self):
+        diff = ("diff --git a/logo.png b/logo.png\nindex 1111111..2222222 100644\n"
+                "Binary files a/logo.png and b/logo.png differ\n"
+                "diff --git a/new.png b/new.png\nnew file mode 100644\nindex 0000000..2222222\n"
+                "Binary files /dev/null and b/new.png differ\n"
+                "diff --git a/old.png b/old.png\ndeleted file mode 100644\nindex 1111111..0000000\n"
+                "Binary files a/old.png and /dev/null differ\n")
+        self.assertEqual(self.paths(diff), [("logo.png", "logo.png"), (None, "new.png"), ("old.png", None)])
+
+    def test_an_empty_deleted_file_has_no_new_path(self):
+        self.assertEqual(self.paths("diff --git a/x/__init__.py b/x/__init__.py\ndeleted file mode 100644\n"
+                                    "index e69de29..0000000\n"), [("x/__init__.py", None)])
+
+
 @needs(MISSING_GITSIGNS)
 class ThePickers(ReviewOfTwoFiles, unittest.TestCase):
     def test_leader_rs_lists_every_thread_with_status_and_state_general_ones_at_the_top(self):
@@ -1829,6 +1871,15 @@ class ThePickers(ReviewOfTwoFiles, unittest.TestCase):
         self.assertEqual(menu["lines"], ["  app.py  +1 −1", "✓ util.py  +6 −0 · viewed"])
         nvim.pick(2)
         self.settle(nvim, ["util.py", 1])
+
+    def test_leader_rf_lists_an_empty_new_file(self):
+        self.write("empty.py", "")  # git writes its diff with no ---/+++ lines
+        nvim = self.a_review_of_two_files(before=FAKE_SELECT)
+
+        nvim.keys("<leader>rf")
+
+        wait_for("the picker", lambda: nvim.menu())
+        self.assertIn("  empty.py  +0 −0", nvim.menu()["lines"])
 
     def a_review_path(self, text):
         """review-path.md in the folder, kept out of the changeset as the "write a review path" skill does."""
