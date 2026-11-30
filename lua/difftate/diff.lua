@@ -14,6 +14,18 @@ local function path_of(raw, prefix)
   return path:sub(1, #prefix) == prefix and path:sub(#prefix + 1) or path
 end
 
+-- The path of "diff --git a/<p> b/<p>", from what follows "diff --git ": it names the
+-- same path twice, so each half holds it, even when <p> has " b/" in it. nil for two
+-- different paths (a rename or copy, whose own lines name them).
+local function header_path(rest)
+  local half = (#rest - 1) / 2
+  if half % 1 ~= 0 then
+    return nil
+  end
+  local old, new = path_of(rest:sub(1, half), "a/"), path_of(rest:sub(half + 2), "b/")
+  return old == new and old or nil
+end
+
 --- The files of the diff <text>: { { old = path or nil, new = path or nil, hunks = {...} } }.
 --- A hunk: { old_start, old_count, new_start, new_count, body = the lines' first
 --- characters: " " (both sides), "-" (old only), "+" (new only) }.
@@ -21,8 +33,17 @@ function M.parse(text)
   local files, file, hunk, old_left, new_left = {}, nil, nil, 0, 0
   for line in ((text or "") .. "\n"):gmatch("(.-)\n") do
     if line:sub(1, 11) == "diff --git " then
-      file, hunk = { hunks = {} }, nil
+      local path = header_path(line:sub(12))
+      file, hunk = { old = path, new = path, hunks = {} }, nil
       table.insert(files, file)
+    elseif file and not hunk and line:sub(1, 14) == "new file mode " then
+      file.old = nil
+    elseif file and not hunk and line:sub(1, 18) == "deleted file mode " then
+      file.new = nil
+    elseif file and not hunk and (line:match("^rename from ") or line:match("^copy from ")) then
+      file.old = path_of(line:match("from (.*)$"), "")
+    elseif file and not hunk and (line:match("^rename to ") or line:match("^copy to ")) then
+      file.new = path_of(line:match(" to (.*)$"), "")
     elseif file and not hunk and line:sub(1, 4) == "--- " then
       file.old = path_of(line:sub(5), "a/")
     elseif file and not hunk and line:sub(1, 4) == "+++ " then
