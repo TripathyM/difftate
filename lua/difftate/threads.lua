@@ -17,6 +17,15 @@ local INDENT = "  "
 local QUOTED_MAX = 8 -- lines of quoted code
 local NOTE_MAX = 6 -- lines of a note: its steps while it works can be long
 local MIN_COLUMNS = 20
+-- A thread with more comments than this is long. The browser view has the same rule (long_threads.js)
+local LONG = 3
+-- A line that stands for fewer hidden comments than this saves no room
+local WORTH_HIDING = 2
+
+-- A comment or a reply, not a note of difftate's
+local function is_written(comment)
+  return comment.kind == "comment" or comment.kind == "reply"
+end
 
 -- Who wrote a comment, as a thread shows it, and how: the reviewer's name (or "reviewer"
 -- for a comment written before reviewer names), "agent", or "note" for difftate's own
@@ -37,7 +46,7 @@ end
 --- Whether the thread shrinks to one line unless the reviewer expands them all:
 --- resolved and dismissed threads do. An open outdated thread stays in full: its code
 --- changed, but its question still waits for an answer.
-function M.is_collapsible(thread)
+function M.is_one_line(thread)
   return thread.status ~= "open"
 end
 
@@ -45,7 +54,7 @@ end
 function M.count(thread)
   local n = 0
   for _, c in ipairs(thread.comments or {}) do
-    if c.kind == "comment" or c.kind == "reply" then
+    if is_written(c) then
       n = n + 1
     end
   end
@@ -119,11 +128,43 @@ local function quoted(code, mark, columns)
   return out
 end
 
+-- The comments of a long thread that are not drawn: from, to (the indexes of the first and last
+-- of them, notes between them too) and count (comments and replies among them); nil for a
+-- thread that is not long
+local function hidden_run(thread)
+  local written = {}
+  for i, c in ipairs(thread.comments or {}) do
+    if is_written(c) then
+      table.insert(written, i)
+    end
+  end
+  if #written <= LONG then
+    return nil
+  end
+  -- Shown: the first comment, and all from the coding agent's newest reply on (the last
+  -- comment, if there is none), notes too: what needs the reviewer is there
+  local tail = written[#written]
+  for _, i in ipairs(written) do
+    if thread.comments[i].author == "agent" then
+      tail = i
+    end
+  end
+  local from, to = written[1] + 1, tail - 1
+  local count = 0
+  for _, i in ipairs(written) do
+    if i >= from and i <= to then
+      count = count + 1
+    end
+  end
+  return count >= WORTH_HIDING and { from = from, to = to, count = count } or nil
+end
+
 --- The lines drawn for <thread> in <columns> columns (after the bar): { { text, hl } }.
---- <expanded>: a resolved or dismissed thread is drawn in full too.
+--- <expanded>: every thread is drawn in full; without it a resolved or dismissed one is one
+--- line, and a long open one hides comments behind a line that counts them.
 function M.lines(thread, columns, expanded)
   columns = math.max(columns, MIN_COLUMNS)
-  if M.is_collapsible(thread) and not expanded then
+  if M.is_one_line(thread) and not expanded then
     return { { text = M.summary(thread, columns), hl = "DifftateDim" } }
   end
   local out = { { text = head_text(thread), hl = thread.status == "open" and "DifftateHead" or "DifftateDim" } }
@@ -134,7 +175,14 @@ function M.lines(thread, columns, expanded)
     table.insert(out, { text = "code when written (it changed since)", hl = "DifftateDim" })
     vim.list_extend(out, quoted(anchor.code, ">", columns))
   end
-  for _, c in ipairs(thread.comments or {}) do
+  local hidden = not expanded and hidden_run(thread)
+  for i, c in ipairs(thread.comments or {}) do
+    if hidden and i >= hidden.from and i <= hidden.to then
+      if i == hidden.from then
+        table.insert(out, { text = ("… %d more comments"):format(hidden.count), hl = "DifftateDim" })
+      end
+      goto continue
+    end
     local who, hl = who_of(c)
     local body = c.body or ""
     if who == "note" then
@@ -148,6 +196,7 @@ function M.lines(thread, columns, expanded)
     for _, text in ipairs(wrap.wrap(body, columns - #INDENT)) do
       table.insert(out, { text = INDENT .. text, hl = hl == "DifftateNote" and "DifftateNote" or "DifftateBody" })
     end
+    ::continue::
   end
   return out
 end
