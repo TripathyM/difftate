@@ -836,6 +836,88 @@ class WrappingThreads(NeovimHarness, unittest.TestCase):
         self.assertEqual("".join(line[len("│   "):] for line in lines[2:]).replace(" ", ""), "see" + "x" * 200 + "there")
 
 
+def a_long_thread(who, **fields):
+    """An open thread's JSON with one entry for each of <who>: "r" a comment of the reviewer's, "a" a
+    reply of the coding agent's, "n" a note of difftate's. Each body is the letter and its place (r0, a1)."""
+    kinds = {"r": ("reviewer", "comment"), "a": ("agent", "reply"), "n": ("difftate", "final")}
+    comments = [{"author": kinds[w][0], "kind": kinds[w][1], "body": f"{w}{i}"} for i, w in enumerate(who)]
+    return {"id": "t1", "status": "open", "state": "replied", "comments": comments, **fields}
+
+
+@needs(MISSING_NVIM)
+class LongThreads(NeovimHarness, unittest.TestCase):
+    def shown(self, thread, expanded=False):
+        """What threads.lua draws of <thread> after its head, in 80 columns: the text of each line."""
+        if not hasattr(self, "one"):
+            self.one = self.nvim()
+            wait_for("Neovim to start", lambda: self.one.expr("v:vim_did_enter") == "1")
+        return self.one.lua(f"local t = vim.json.decode([==[{json.dumps(thread)}]==]); return vim.tbl_map("
+                        f"function(l) return l.text end, require('difftate.threads').lines(t, 80, {str(expanded).lower()}))")[1:]
+
+    def test_over_the_limit_it_shows_the_first_comment_a_line_for_the_hidden_ones_and_the_last(self):
+        self.assertEqual(self.shown(a_long_thread("rrrr")),
+                         ["reviewer", "  r0", "… 2 more comments", "reviewer", "  r3"])
+
+    def test_the_tail_starts_at_the_agents_newest_reply(self):
+        self.assertEqual(self.shown(a_long_thread("rarar")),
+                         ["reviewer", "  r0", "… 2 more comments", "agent", "  a3", "reviewer", "  r4"])
+
+    def test_three_comments_and_notes_are_not_over_the_limit(self):
+        self.assertEqual(self.shown(a_long_thread("rnanrn")),
+                         ["reviewer", "  r0", "note", "  n1", "agent", "  a2", "note", "  n3",
+                          "reviewer", "  r4", "note", "  n5"])
+
+    def test_with_fewer_than_two_to_hide_every_comment_is_shown(self):
+        self.assertEqual(self.shown(a_long_thread("rrar")),
+                         ["reviewer", "  r0", "reviewer", "  r1", "agent", "  a2", "reviewer", "  r3"])
+
+    def test_notes_in_the_hidden_run_are_hidden_and_not_counted_and_the_last_note_stays(self):
+        self.assertEqual(self.shown(a_long_thread("rnrnrnan")),
+                         ["reviewer", "  r0", "… 2 more comments", "agent", "  a6", "note", "  n7"])
+
+    def test_expanded_it_shows_every_comment(self):
+        self.assertEqual(self.shown(a_long_thread("rrrr"), expanded=True),
+                         ["reviewer", "  r0", "reviewer", "  r1", "reviewer", "  r2", "reviewer", "  r3"])
+
+    def test_an_outdated_one_keeps_its_quoted_code(self):
+        thread = a_long_thread("rrrr", outdated=True,
+                               anchor={"file": "app.py", "side": "new", "startLine": 2, "endLine": 2, "code": "was = 1"})
+
+        self.assertEqual(self.shown(thread), ["code when written (it changed since)", "> was = 1",
+                                              "reviewer", "  r0", "… 2 more comments", "reviewer", "  r3"])
+
+
+@needs(MISSING_GITSIGNS)
+class LongThreadsInTheReview(NeovimHarness, unittest.TestCase):
+    def test_the_toggle_expands_it_and_the_read_float_always_shows_it_all(self):
+        self.commit()
+        self.start_watcher()
+        self.batched()
+        tid = self.a_thread("First")
+        for body in ("Second", "Third", "Fourth"):
+            self.api("POST", f"/api/threads/{tid}/comments", {"body": body})
+        nvim = self.nvim()
+        nvim.command("DifftateOpen")
+        collapsed = self.drawn(nvim)
+        self.assertEqual(collapsed[0]["lines"][1:],
+                         ["│ Test", "│   First", "│ … 2 more comments", "│ Test", "│   Fourth"])
+        nvim.command("2")
+
+        nvim.keys("<leader>rt")
+        wait_for("the float", lambda: nvim.float_lines())
+        float_lines = nvim.float_lines()
+        self.assertEqual([body for body in float_lines if body in ("First", "Second", "Third", "Fourth")],
+                         ["First", "Second", "Third", "Fourth"])
+        nvim.keys("q")
+        nvim.keys("<leader>re")
+        wait_for("it to expand", lambda: len(nvim.threads()[0]["lines"]) == 9)
+        self.assertIn("Every thread is expanded", nvim.messages())
+        nvim.keys("<leader>re")
+
+        wait_for("it to collapse", lambda: nvim.threads() == collapsed)
+        self.assertIn("Long, resolved and dismissed threads are collapsed", nvim.messages())
+
+
 @needs(MISSING_GITSIGNS)
 class OneLineThreads(NeovimHarness, unittest.TestCase):
     def a_review_of_a_resolved_a_dismissed_and_an_outdated_thread(self):

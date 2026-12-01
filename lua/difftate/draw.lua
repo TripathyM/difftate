@@ -227,7 +227,7 @@ function M.where(thread, files)
   return { path = at.path, row = math.max(1, at.row) }
 end
 
---- Expand every collapsible thread, or collapse them again: whether they are expanded now.
+--- Expand every long, resolved and dismissed thread, or collapse them again: whether they are expanded now.
 function M.toggle_expanded()
   if not drawn then
     return false
