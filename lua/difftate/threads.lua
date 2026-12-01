@@ -46,7 +46,7 @@ end
 --- Whether the thread shrinks to one line unless the reviewer expands them all:
 --- resolved and dismissed threads do. An open outdated thread stays in full: its code
 --- changed, but its question still waits for an answer.
-function M.is_collapsible(thread)
+function M.is_one_line(thread)
   return thread.status ~= "open"
 end
 
@@ -164,7 +164,7 @@ end
 --- line, and a long open one hides comments behind a line that counts them.
 function M.lines(thread, columns, expanded)
   columns = math.max(columns, MIN_COLUMNS)
-  if M.is_collapsible(thread) and not expanded then
+  if M.is_one_line(thread) and not expanded then
     return { { text = M.summary(thread, columns), hl = "DifftateDim" } }
   end
   local out = { { text = head_text(thread), hl = thread.status == "open" and "DifftateHead" or "DifftateDim" } }
