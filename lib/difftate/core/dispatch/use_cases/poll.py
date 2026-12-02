@@ -24,8 +24,8 @@ def poll(dispatch: Dispatch, agent: ForAskingTheCodingAgent, report: ForReportin
     and an outdated thread never recovers. Between runs: <between_runs> first
     (the watcher may switch dispatch.review there), then the threads move with
     their code, Done is cleared by a new commit, and the waiting threads are
-    dispatched. A run
-    whose end the store couldn't keep is kept before anything else."""
+    dispatched. A run whose end the store couldn't keep is kept before
+    anything else."""
     run = dispatch.run
     if run is not None:
         exited = read_news(dispatch, report)
