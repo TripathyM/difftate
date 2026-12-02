@@ -701,7 +701,8 @@ class TheReviewKeys(NeovimHarness, unittest.TestCase):
             "resolve": "<leader>gS", "reopen": "<leader>gO", "general": "<leader>gG",
             "threads": "<leader>gP", "files": "<leader>gF", "next": "<leader>gN", "previous": "<leader>gB",
             "mode": "<leader>gM", "agent": "<leader>gH", "submit": "<leader>gU", "done": "<leader>gD", "export": "<leader>gX", "viewed": "<leader>gV", "views": "<leader>gW",
-            "browser": "<leader>gY", "side_by_side": "<leader>gZ", "files_sidebar": "<leader>gQ"}})
+            "browser": "<leader>gY", "side_by_side": "<leader>gZ", "files_sidebar": "<leader>gQ",
+            "file_threads": "<leader>gL"}})
 
         self.assertEqual(nvim.lua("return require('which-key').added"), [])
 
@@ -712,7 +713,7 @@ class TheReviewKeys(NeovimHarness, unittest.TestCase):
 
         self.assertEqual(after["options"], before["options"])
         self.assertEqual(set(after["keys"]) - set(before["keys"]), {"n  rr", "n  re", "n  rt", "n  rc", "x  rc", "n  ra", "n  rR", "n  rO", "n  rG",
-                                                                 "n  rs", "n  rf", "n ]r", "n [r", "n  rM", "n  rA", "n  rS", "n  rD", "n  rE", "n  rv", "n  rV",
+                                                                 "n  rs", "n  rT", "n  rf", "n ]r", "n [r", "n  rM", "n  rA", "n  rS", "n  rD", "n  rE", "n  rv", "n  rV",
                                                                  "n  rB", "n  rd", "n  rF"})
         self.assertEqual({k: v for k, v in after["keys"].items() if k in before["keys"]}, before["keys"])
 
@@ -1940,6 +1941,19 @@ class ThePickers(ReviewOfTwoFiles, unittest.TestCase):
         ])
         nvim.pick(2)
         self.settle(nvim, ["util.py", 6])
+
+    def test_with_snacks_leader_rT_lists_the_files_groups_and_a_heading_does_nothing(self):
+        nvim = self.a_review_of_two_files(before=FAKE_SNACKS)
+        nvim.command("edit util.py")
+
+        nvim.keys("<leader>rT")
+
+        wait_for("the picker", lambda: nvim.menu())
+        self.assertEqual(nvim.menu()["via"], "snacks")
+        self.assertEqual(nvim.menu()["lines"][0], "Open (2)")
+        nvim.pick(1)
+        self.assertEqual(nvim.at(), ["util.py", 1])
+        self.assertIsNone(nvim.float_lines())
 
     def test_leader_rT_in_a_file_with_no_threads_says_so_and_opens_nothing(self):
         nvim = self.a_review_of_two_files(before=FAKE_SELECT)
@@ -4318,7 +4332,7 @@ class ChoosingTheView(NeovimHarness, unittest.TestCase):
             "● notes.py:5 · open · held until you submit · Is this edit needed?",
         ])
 
-        nvim.pick(1)  # a thread that is listed but on no line opens in its float
+        nvim.pick(2)  # a thread that is listed but on no line opens in its float
 
         wait_for("its float", lambda: nvim.float_lines())
         self.assertIn("Why drop line 4?", nvim.float_lines())
