@@ -32,9 +32,14 @@ function M.copied_message(text)
   return "Export copied" .. holds .. ": paste it into an agent session"
 end
 
+--- Said after one thread's export is copied.
+function M.thread_copied_message()
+  return "Thread copied: paste it into an agent session"
+end
+
 --- Said when no clipboard provider is there and the export went to the unnamed register.
-function M.in_register_message()
-  return "No system clipboard here: the export is in the unnamed register (paste it with p)"
+function M.in_register_message(what)
+  return ("No system clipboard here: the %s is in the unnamed register (paste it with p)"):format(what or "export")
 end
 
 --- Said when the export could not be fetched; <message> is what went wrong.

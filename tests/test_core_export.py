@@ -15,7 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from core_fakes import FakeCode, FakeHistory  # noqa: E402
 from difftate.adapters.outbound.memory_store import MemoryStore  # noqa: E402
-from difftate.core.review.model import Anchor, CouldNotRead, NotesInProgress  # noqa: E402
+from difftate.core.review.model import Anchor, CouldNotRead, NotesInProgress, NotFound  # noqa: E402
 from difftate.core.review.use_cases.add_comment import add_comment  # noqa: E402
 from difftate.core.review.use_cases.end_run import end_run  # noqa: E402
 from difftate.core.review.use_cases.export_review import export_review  # noqa: E402
@@ -51,8 +51,8 @@ class ExportTest(unittest.TestCase):
         add_comment(self.store, self.notes, self.history, "agent", tid, "reply", body)
         end_run(self.store, self.notes, self.history, "done")
 
-    def export(self, folder=None, code=None):
-        return export_review(self.store, self.notes, code or self.code, reply_command, folder)
+    def export(self, folder=None, code=None, thread=None):
+        return export_review(self.store, self.notes, code or self.code, reply_command, folder, thread)
 
     def section(self, text, heading):
         """The part of <text> under <heading> (its line starts with it), up to the next heading."""
@@ -235,6 +235,36 @@ class TheRules(ExportTest):
 
         self.assertEqual(self.store.load(), events)
         self.assertEqual(self.history.recorded, recorded)
+
+
+class OneThread(ExportTest):
+    def test_keeps_the_intro_the_commit_messages_that_thread_in_full_and_how_to_reply(self):
+        wanted = self.a_thread("Why an f-string?")
+        other = self.a_thread("Rename it to hi?")
+        self.reply(wanted, "Because it reads better.")
+
+        for given in (wanted, wanted[:8]):
+            text = self.export(thread=given)
+
+            self.assertIn("# Review export", text)
+            self.assertIn("Spell out three", text)
+            self.assertIn(f"### Thread {wanted[:8]} — app.py:2 — open", text)
+            self.assertIn("coding agent: Because it reads better.", text)
+            self.assertNotIn(f"Thread {other[:8]}", text)
+            self.assertNotIn("Rename it to hi?", text)
+            self.assertIn("## How to reply", text)
+
+    def test_a_thread_that_is_not_in_the_review_is_refused(self):
+        self.a_thread()
+
+        with self.assertRaises(NotFound):
+            self.export(thread="deadbeef")
+
+    def test_an_empty_thread_id_is_refused_not_taken_for_every_thread(self):
+        self.a_thread()
+
+        with self.assertRaises(NotFound):
+            self.export(thread="")
 
 
 if __name__ == "__main__":

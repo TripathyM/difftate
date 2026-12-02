@@ -12,7 +12,7 @@ EXPORT = released("GET", "/api/export")
 
 @unittest.skipUnless(shutil.which("node"), "needs node")
 class Exporting(unittest.TestCase):
-    def export(self, reply=None, copies=True, on_branch=None):
+    def export(self, reply=None, copies=True, on_branch=None, thread=None):
         """(whether it was taken, the URLs asked for, what was copied, the page's notice and
         problem) after an export of a review whose folder is /home/me/my repo, with the API
         answering <reply> and a clipboard that <copies>, or refuses."""
@@ -37,7 +37,7 @@ const use = {{
   api, state: () => s, update: (change) => {{ s = change(s); }}, refresh: async () => {{}},
   copy: async (text) => {{ {'copied.push(text);' if copies else 'throw new Error("the browser refused to copy");'} }},
 }};
-const took = await m.exportReview(use);
+const took = await {"m.exportThread(use, %s)" % json.dumps(thread) if thread else "m.exportReview(use)"};
 console.log(JSON.stringify([took, asked, copied, noticeOf(pageModel(s)), problemOf(pageModel(s))]));""")
 
     def test_it_copies_the_export_whose_reply_command_names_the_reviews_folder(self):
@@ -70,6 +70,18 @@ console.log(JSON.stringify([took, asked, copied, noticeOf(pageModel(s)), problem
         took, _, _, notice, problem = self.export(copies=False)
 
         self.assertEqual((took, notice, problem), (False, "", "Could not export: the browser refused to copy"))
+
+    def test_a_thread_is_copied_alone_by_its_id_with_the_reply_command_naming_the_folder(self):
+        took, asked, copied, notice, problem = self.export(thread="t 1")
+
+        self.assertEqual(asked, ["/api/export?thread=t%201&reply_folder=%2Fhome%2Fme%2Fmy%20repo&folder=%2Fhome%2Fme%2Fmy%20repo"])
+        self.assertEqual((took, copied, notice, problem), (True, [EXPORT], "Thread copied: paste it into an agent session.", ""))
+
+    def test_a_refused_thread_export_copies_nothing_and_says_why(self):
+        took, _, copied, notice, problem = self.export(
+            {"status": 404, "type": "application/json", "text": json.dumps({"error": "no thread t1"})}, thread="t1")
+
+        self.assertEqual((took, copied, notice, problem), (False, [], "", "Could not export: no thread t1"))
 
 
 if __name__ == "__main__":

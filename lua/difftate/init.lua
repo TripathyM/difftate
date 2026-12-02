@@ -143,6 +143,7 @@ end
 function M.setup(opts)
   M.config = vim.tbl_deep_extend("force", vim.deepcopy(defaults), opts or {})
   map_keys(M.config.keys)
+  require("difftate.float").export_key = M.config.keys.export or nil
   add_which_key_group()
 end
 
