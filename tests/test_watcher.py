@@ -1394,6 +1394,7 @@ class WatcherTest(Harness, unittest.TestCase):
         self.assertEqual(thread["anchor"]["code"], code)
 
     def test_a_thread_written_before_snapshots_existed_starts_following_its_code(self):
+        self.release_agent()  # no run is working: threads move only between runs
         self.write("long.py", self.LONG)
         self.start_watcher()
         tid = self.open_thread("Why 12?", line=12, file="long.py")["id"]
