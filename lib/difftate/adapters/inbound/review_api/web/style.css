@@ -361,3 +361,7 @@ kbd { min-width: 24px; padding: 0 4px; border: 1px solid var(--borderColor-defau
   .columns { grid-template-columns: minmax(0, 1fr); }
   .sidebar { position: static; max-height: 40vh; }
 }
+.file-threads { color: var(--fgColor-accent); font-size: 12px; white-space: nowrap; }
+.file-threads:hover { text-decoration: underline; }
+.chip { padding: 0 var(--space-sm); border: 1px solid var(--borderColor-default); border-radius: 999px; background: var(--bgColor-muted); font: 600 12px var(--fontStack-monospace); color: var(--fgColor-default); }
+.thread-group { margin: var(--space-md) 0 var(--space-xs); font-size: 12px; font-weight: 600; color: var(--fgColor-muted); }

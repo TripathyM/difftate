@@ -701,7 +701,8 @@ class TheReviewKeys(NeovimHarness, unittest.TestCase):
             "resolve": "<leader>gS", "reopen": "<leader>gO", "general": "<leader>gG",
             "threads": "<leader>gP", "files": "<leader>gF", "next": "<leader>gN", "previous": "<leader>gB",
             "mode": "<leader>gM", "agent": "<leader>gH", "submit": "<leader>gU", "done": "<leader>gD", "export": "<leader>gX", "viewed": "<leader>gV", "views": "<leader>gW",
-            "browser": "<leader>gY", "side_by_side": "<leader>gZ", "files_sidebar": "<leader>gQ"}})
+            "browser": "<leader>gY", "side_by_side": "<leader>gZ", "files_sidebar": "<leader>gQ",
+            "file_threads": "<leader>gL"}})
 
         self.assertEqual(nvim.lua("return require('which-key').added"), [])
 
@@ -712,7 +713,7 @@ class TheReviewKeys(NeovimHarness, unittest.TestCase):
 
         self.assertEqual(after["options"], before["options"])
         self.assertEqual(set(after["keys"]) - set(before["keys"]), {"n  rr", "n  re", "n  rt", "n  rc", "x  rc", "n  ra", "n  rR", "n  rO", "n  rG",
-                                                                 "n  rs", "n  rf", "n ]r", "n [r", "n  rM", "n  rA", "n  rS", "n  rD", "n  rE", "n  rv", "n  rV",
+                                                                 "n  rs", "n  rT", "n  rf", "n ]r", "n [r", "n  rM", "n  rA", "n  rS", "n  rD", "n  rE", "n  rv", "n  rV",
                                                                  "n  rB", "n  rd", "n  rF"})
         self.assertEqual({k: v for k, v in after["keys"].items() if k in before["keys"]}, before["keys"])
 
@@ -1886,7 +1887,7 @@ class DiffsWithNoFileLines(NeovimHarness, unittest.TestCase):
 
 @needs(MISSING_GITSIGNS)
 class ThePickers(ReviewOfTwoFiles, unittest.TestCase):
-    def test_leader_rs_lists_every_thread_with_status_and_state_general_ones_at_the_top(self):
+    def test_leader_rs_lists_every_thread_by_thread_status_general_ones_first_in_each_group(self):
         nvim = self.a_review_of_two_files(before=FAKE_SELECT)
         self.api("PATCH", f"/api/threads/{self.in_util}/status", {"status": "resolved", "reviewer": "security-bot"})
         outdated = self.a_thread("Is this the style we want?", line=3, anchor_code="Another style")
@@ -1900,21 +1901,75 @@ class ThePickers(ReviewOfTwoFiles, unittest.TestCase):
         self.assertEqual(menu["via"], "ui.select")
         self.assertEqual(menu["title"], "Review threads")
         self.assertEqual(menu["lines"], [
+            "Open (4)",
             "● general · open · held until you submit · Overall: add tests",
-            "○ general · dismissed by Test · Also: a changelog",
             "● app.py:2 · open · held until you submit · Why not an f-string?",
             "● app.py:3 · open · held until you submit · outdated · Is this the style we want?",
             "● util.py:6 · open · held until you submit · Cover whisper",
+            "Resolved (1)",
             "○ util.py:1 · resolved by security-bot · Name this better",
+            "Dismissed (1)",
+            "○ general · dismissed by Test · Also: a changelog",
         ])
         self.assertIsNotNone(outdated)
+
+    def test_picking_a_group_heading_does_nothing(self):
+        nvim = self.a_review_of_two_files(before=FAKE_SELECT)
+        nvim.keys("<leader>rs")
+        wait_for("the picker", lambda: nvim.menu())
+
+        nvim.pick(1)
+
+        self.assertEqual(nvim.at(), ["app.py", 1])
+        self.assertIsNone(nvim.float_lines())
+
+    def test_leader_rT_lists_only_the_threads_of_the_current_file_by_thread_status(self):
+        nvim = self.a_review_of_two_files(before=FAKE_SELECT)
+        self.api("PATCH", f"/api/threads/{self.in_util}/status", {"status": "resolved", "reviewer": "security-bot"})
+        nvim.command("edit util.py")
+
+        nvim.keys("<leader>rT")
+
+        wait_for("the picker", lambda: nvim.menu())
+        menu = nvim.menu()
+        self.assertEqual(menu["title"], "Threads of util.py")
+        self.assertEqual(menu["lines"], [
+            "Open (1)",
+            "● util.py:6 · open · held until you submit · Cover whisper",
+            "Resolved (1)",
+            "○ util.py:1 · resolved by security-bot · Name this better",
+        ])
+        nvim.pick(2)
+        self.settle(nvim, ["util.py", 6])
+
+    def test_with_snacks_leader_rT_lists_the_files_groups_and_a_heading_does_nothing(self):
+        nvim = self.a_review_of_two_files(before=FAKE_SNACKS)
+        nvim.command("edit util.py")
+
+        nvim.keys("<leader>rT")
+
+        wait_for("the picker", lambda: nvim.menu())
+        self.assertEqual(nvim.menu()["via"], "snacks")
+        self.assertEqual(nvim.menu()["lines"][0], "Open (2)")
+        nvim.pick(1)
+        self.assertEqual(nvim.at(), ["util.py", 1])
+        self.assertIsNone(nvim.float_lines())
+
+    def test_leader_rT_in_a_file_with_no_threads_says_so_and_opens_nothing(self):
+        nvim = self.a_review_of_two_files(before=FAKE_SELECT)
+        nvim.command("edit plain.py")
+
+        nvim.keys("<leader>rT")
+
+        wait_for("the message", lambda: "No threads in plain.py" in nvim.messages())
+        self.assertIsNone(nvim.menu())
 
     def test_picking_a_line_thread_goes_to_it_in_its_file(self):
         nvim = self.a_review_of_two_files(before=FAKE_SELECT)
         nvim.keys("<leader>rs")
         wait_for("the picker", lambda: nvim.menu())
 
-        nvim.pick(4)
+        nvim.pick(5)
 
         self.settle(nvim, ["util.py", 6])
 
@@ -1923,7 +1978,7 @@ class ThePickers(ReviewOfTwoFiles, unittest.TestCase):
         nvim.keys("<leader>rs")
         wait_for("the picker", lambda: nvim.menu())
 
-        nvim.pick(1)
+        nvim.pick(2)
 
         wait_for("the float", lambda: nvim.float_lines())
         self.assertIn("Overall: add tests", nvim.float_lines())
@@ -2347,8 +2402,8 @@ class ThePickers(ReviewOfTwoFiles, unittest.TestCase):
         wait_for("the picker", lambda: nvim.menu())
         self.assertEqual(nvim.menu()["via"], "snacks")
         self.assertEqual(nvim.menu()["title"], "Review threads")
-        self.assertEqual(nvim.menu()["lines"][0], "● general · open · held until you submit · Overall: add tests")
-        nvim.pick(2)
+        self.assertEqual(nvim.menu()["lines"][:2], ["Open (4)", "● general · open · held until you submit · Overall: add tests"])
+        nvim.pick(3)
         self.settle(nvim, ["app.py", 2])
         nvim.keys("<leader>rf")
         wait_for("the picker", lambda: nvim.menu())
@@ -2387,7 +2442,7 @@ class ThePickers(ReviewOfTwoFiles, unittest.TestCase):
         self.settle(nvim, ["app.py", 2])
         nvim.keys("<leader>rs")
         wait_for("the picker", lambda: nvim.menu())
-        nvim.pick(1)
+        nvim.pick(2)
         wait_for("the float", lambda: nvim.float_lines())
         nvim.keys("q")
         nvim.keys("<leader>rf")
@@ -2700,7 +2755,7 @@ class ReviewModeAndSubmit(NeovimHarness, unittest.TestCase):
         wait_for("the count in the note", lambda: nvim.status() == self.batched_note(1))
         nvim.keys("<leader>rs")
         wait_for("the picker", lambda: nvim.menu())
-        self.assertEqual(nvim.menu()["lines"], ["● app.py:2 · open · held until you submit · Name the greeting first"])
+        self.assertEqual(nvim.menu()["lines"], ["Open (1)", "● app.py:2 · open · held until you submit · Name the greeting first"])
         self.no_run_started()
 
     def test_a_comment_in_a_thread_of_a_batched_review_is_held_too_and_in_a_live_one_it_is_sent(self):
@@ -4272,11 +4327,12 @@ class ChoosingTheView(NeovimHarness, unittest.TestCase):
         nvim.keys("<leader>rs")
         wait_for("the picker", lambda: nvim.menu())
         self.assertEqual(nvim.menu()["lines"], [
+            "Open (2)",
             "● notes.py:4 (deleted) · open · held until you submit · not in this view · Why drop line 4?",
             "● notes.py:5 · open · held until you submit · Is this edit needed?",
         ])
 
-        nvim.pick(1)  # a thread that is listed but on no line opens in its float
+        nvim.pick(2)  # a thread that is listed but on no line opens in its float
 
         wait_for("its float", lambda: nvim.float_lines())
         self.assertIn("Why drop line 4?", nvim.float_lines())
