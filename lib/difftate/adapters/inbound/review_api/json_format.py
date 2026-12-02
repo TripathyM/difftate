@@ -173,7 +173,8 @@ def review_path_json(path: Optional[ReviewPath]) -> Dict[str, Any]:
     [{"file", "viewed", "ranges", "text", "in_changeset"}], "children": [stops]}),
     the files skipped on purpose ({"file", "reason", "in_changeset"}),
     "in_changeset" false for a file with no changes (the path is out of date), "not_on_the_path": the changed
-    files it names nowhere, and "sections": [{"name", "text"}], the path sections."""
+    files it names nowhere, and "sections": [{"name", "text"}], the path sections, and "intro": the text before the first stop
+    (the overview, "" for none)."""
     if path is None:
         return {"path": None}
     return {"path": {
@@ -181,6 +182,7 @@ def review_path_json(path: Optional[ReviewPath]) -> Dict[str, Any]:
         "skipped": [{"file": s.file, "reason": s.reason, "in_changeset": s.in_changeset} for s in path.skipped],
         "not_on_the_path": list(path.not_on_the_path),
         "sections": [{"name": s.name, "text": s.text} for s in path.sections],
+        "intro": path.intro,
     }}
 
 

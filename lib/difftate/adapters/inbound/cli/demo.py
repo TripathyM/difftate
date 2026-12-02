@@ -60,7 +60,10 @@ SECOND_COMMIT = ("Greet a nameless caller as a friend", {
     "greet.py": FIRST_COMMIT[1]["greet.py"].replace('{name}"', '{name or \'friend\'}"'),
 })
 # Written beside the files and kept out of git, so it is no change of its own
-REVIEW_PATH = """## 1 `greet.py:4-6` ★
+REVIEW_PATH = """Overview: `greet.py` has the new behaviour (a language code); `test_greet.py` shows it.
+`README.md` only says how to ask. `greetings.lock` is generated: skip it.
+
+## 1 `greet.py:4-6` ★
 
 ### What does this change?
 `greet()` takes a language code. See "The fallback".

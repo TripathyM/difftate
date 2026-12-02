@@ -5997,7 +5997,8 @@
       "name": "Greeting",
       "text": "It is an f-string."
      }
-    ]
+    ],
+    "intro": "Mostly new behaviour in `app.py`; `lib.py` moved."
    }
   }
  },
@@ -6020,7 +6021,8 @@
       "name": "Greeting",
       "text": "It is an f-string."
      }
-    ]
+    ],
+    "intro": "Mostly new behaviour in `app.py`; `lib.py` moved."
    }
   }
  },

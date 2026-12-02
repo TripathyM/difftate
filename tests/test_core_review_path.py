@@ -216,6 +216,23 @@ class ReadingTheReviewPath(unittest.TestCase):
     def test_a_side_file_keeps_the_text_under_it(self):
         self.assertEqual(self.read(A_PATH).stops[0].side_files[0].text, "Layout only.")
 
+    def test_the_text_before_the_first_heading_is_the_intro_the_frontmatter_left_out(self):
+        path = self.read(A_PATH)
+
+        self.assertEqual(path.intro, 'Review path for "Show trail cards" (made up).')
+        self.assertEqual(self.read("Look at `a.py` first.\n\nA move.\n\n## 1 `a.py`\n\n### A?\nx\n").intro,
+                         "Look at `a.py` first.\n\nA move.")
+
+    def test_a_path_with_no_text_before_the_first_heading_has_an_empty_intro(self):
+        self.assertEqual(self.read("---\nbranch: b\n---\n\n## 1 `a.py`\n\n### A?\nx\n").intro, "")
+        self.assertEqual(self.read("").intro, "")
+
+    def test_the_intro_ends_at_the_first_stop_and_a_heading_in_a_code_block_is_text_of_it(self):
+        path = self.read("Intro.\n\n```\n## 1 `x.py`\n```\n\n## 1 `a.py`\n\n### A?\nx\n")
+
+        self.assertEqual(path.intro, "Intro.\n\n```\n## 1 `x.py`\n```")
+        self.assertEqual([s.file for s in path.stops], ["a.py"])
+
     def test_the_path_sections_come_with_their_text_in_order_a_deeper_heading_being_text(self):
         path = self.read(A_PATH + "")
 

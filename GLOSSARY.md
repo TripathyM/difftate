@@ -145,6 +145,10 @@ _Avoid_: handoff, dump, snapshot
 The coding agent's reading order for a review's changed files: a tree of stops, each with questions and answers, in `review-path.md` at the worktree root. The coding agent writes it; a viewer follows it.
 _Avoid_: tour, walkthrough, guide
 
+**Overview**:
+The text before the first stop in `review-path.md`: the coding agent's general note on the path, such as which stops have new behaviour, which are moves, what to skim. A viewer shows it above the stops, and nothing when there is none.
+_Avoid_: intro (that is the API field's name), preamble, summary
+
 **Stop**:
 A numbered file on the review path, with its questions and optional line ranges. The numbers are the reading order.
 _Avoid_: step (that is one action in a run), node

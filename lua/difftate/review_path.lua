@@ -103,7 +103,7 @@ end
 --- The entries of the changed files picker ({ { text, folder, value } }, value a file of
 --- nav.files; none for a heading) for the review path <written> (the "path" of
 --- GET /api/review-path) over the changeset's <files>, <viewed> { [path] = true }: the stops in
---- reading order as a tree (side files, then the stops under a stop, below it with ├─ and └─),
+--- reading order (after an "Overview" row, when the path has an intro) as a tree (side files, then the stops under a stop, below it with ├─ and └─),
 --- then a "Skipped" heading with the files the path skips and their reasons, then a "Not on the
 --- path" heading with the changed files the path names nowhere, in the changeset's order.
 function M.entries(written, files, viewed)
@@ -123,6 +123,10 @@ function M.entries(written, files, viewed)
     sections[section.name] = section
   end
   local entries = {}
+  -- The overview: the text before the first stop. Its row has no value, so choosing it does nothing
+  if written.intro and written.intro ~= "" then
+    table.insert(entries, { text = "Overview", preview = written.intro })
+  end
 
   -- <stop>'s rows, then its side files' and children's below it, <prefix> being the drawing so far
   local function add_stop(stop, prefix, connector)
