@@ -186,6 +186,31 @@ function M.picker_threads(all, files)
   end, on_files)))
 end
 
+local STATUSES = { "open", "resolved", "dismissed" }
+
+--- <threads> (in the order given) as the pickers group them: { { status, label, threads } } in the
+--- order of the glossary's thread statuses, a status with no thread left out; label is "Open (3)".
+function M.by_status(threads)
+  local groups = {}
+  for _, status in ipairs(STATUSES) do
+    local members = vim.tbl_filter(function(thread)
+      return thread.status == status
+    end, threads)
+    if #members > 0 then
+      table.insert(groups, { status = status, label = ("%s (%d)"):format(status:sub(1, 1):upper() .. status:sub(2), #members),
+        threads = members })
+    end
+  end
+  return groups
+end
+
+--- The threads of <path> as the file's picker lists them (in review order, so by line).
+function M.picker_file_threads(all, files, path)
+  return vim.tbl_filter(function(thread)
+    return thread.anchor and thread.anchor.file == path
+  end, M.picker_threads(all, files))
+end
+
 local function first_line(thread)
   local first = thread.comments and thread.comments[1] and thread.comments[1].body or ""
   return wrap.truncate(vim.trim(first:match("[^\n]*")), FIRST_LINE_MAX)

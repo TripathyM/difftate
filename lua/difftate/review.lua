@@ -1071,8 +1071,21 @@ function M.step_thread(direction)
   end)
 end
 
---- The threads picker: every thread, outdated ones too, general threads at the top. A
---- thread on a line is gone to; a general one opens in the read float.
+--- The rows of a threads picker: <threads> under a heading per thread status, with its count.
+--- A heading has no value, so picking it does nothing.
+local function grouped_entries(threads)
+  local entries = {}
+  for _, group in ipairs(nav.by_status(threads)) do
+    table.insert(entries, { text = group.label, hl = "Title" })
+    for _, thread in ipairs(group.threads) do
+      table.insert(entries, { text = nav.thread_row(thread), value = thread })
+    end
+  end
+  return entries
+end
+
+--- The threads picker: every thread, outdated ones too, by thread status, general threads first
+--- in each group. A thread on a line is gone to; a general one opens in the read float.
 function M.pick_thread()
   local review = open_review("list its threads")
   if not review then
@@ -1083,10 +1096,32 @@ function M.pick_thread()
       say("No threads in this review")
       return
     end
-    local entries = vim.tbl_map(function(thread)
-      return { text = nav.thread_row(thread), value = thread }
-    end, nav.picker_threads(listed, files))
-    pick.choose(entries, "Review threads", function(thread)
+    pick.choose(grouped_entries(nav.picker_threads(listed, files)), "Review threads", function(thread)
+      if current == review then
+        go_to(review, thread, parsed)
+      end
+    end)
+  end)
+end
+
+--- The threads of the file in the current window, by thread status, in a picker: picking one goes to it.
+function M.pick_file_threads()
+  local review = open_review("list its threads")
+  if not review then
+    return
+  end
+  local path, why = path_in_review(review, vim.api.nvim_get_current_buf())
+  if not path then
+    say(why, vim.log.levels.WARN)
+    return
+  end
+  snapshot(review, function(listed, files, parsed)
+    local threads = nav.picker_file_threads(listed, files, path)
+    if #threads == 0 then
+      say("No threads in " .. path)
+      return
+    end
+    pick.choose(grouped_entries(threads), "Threads of " .. path, function(thread)
       if current == review then
         go_to(review, thread, parsed)
       end

@@ -96,6 +96,72 @@ class TheTimeline(Conversation):
         self.assertEqual(self.body([])["empty"], "No threads yet.")
 
 
+@unittest.skipUnless(shutil.which("node"), "needs node")
+class TheGroups(Conversation):
+    def threads(self):
+        return [at(general(), 1, id="o1"), at(outdated(), 2, id="r1", status="resolved"),
+                at(replied(), 3, id="o2"), at(general(), 4, id="r2", status="resolved"),
+                at(general(), 5, id="d1", status="dismissed")]
+
+    def groups(self, body):
+        return [(g["status"], g["label"], [t["id"] for t in g["threads"]]) for g in body["groups"]]
+
+    def test_threads_are_grouped_by_thread_status_each_with_its_count_the_one_opened_first_at_the_top(self):
+        body = self.body(self.threads())
+
+        self.assertEqual(self.groups(body), [("open", "Open (2)", ["o1", "o2"]),
+                                             ("resolved", "Resolved (2)", ["r1", "r2"]),
+                                             ("dismissed", "Dismissed (1)", ["d1"])])
+        self.assertEqual([t["id"] for t in body["threads"]], ["o1", "o2", "r1", "r2", "d1"])
+
+    def test_a_group_with_no_thread_is_left_out(self):
+        body = self.body([at(general(), 1, id="d1", status="dismissed"), at(general(), 2, id="o1")])
+
+        self.assertEqual(self.groups(body), [("open", "Open (1)", ["o1"]), ("dismissed", "Dismissed (1)", ["d1"])])
+
+    def test_only_a_files_threads_show_while_the_tab_is_filtered_to_it_with_a_chip_to_clear_it(self):
+        line = outdated()
+        other = dict(line, id="other", anchor=dict(line["anchor"], file="gone.py"))
+        threads = [at(general(), 1, id="g"), at(line, 2, id="mine"), at(other, 3, id="theirs")]
+        file = line["anchor"]["file"]
+
+        body = self.body(threads, f's = st.onlyFile(s, {json.dumps(file)});')
+
+        self.assertEqual(self.groups(body), [("open", "Open (1)", ["mine"])])
+        self.assertEqual(body["onlyFile"], {"path": file, "text": f"only {file}"})
+        cleared = self.body(threads, f's = st.clearOnlyFile(st.onlyFile(s, {json.dumps(file)}));')
+        self.assertIsNone(cleared["onlyFile"])
+        self.assertEqual([t["id"] for t in cleared["threads"]], ["g", "mine", "theirs"])
+
+    def test_a_file_with_no_thread_says_so(self):
+        body = self.body([at(general(), 1)], 's = st.onlyFile(s, "quiet.py");')
+
+        self.assertEqual(body["groups"], [])
+        self.assertEqual(body["empty"], "No threads in quiet.py.")
+
+    def test_choosing_a_file_brings_the_conversation_tab(self):
+        tab = run_js("page", f"""
+import * as st from "{{STATE}}";
+let s = st.polled(st.initialState("files"), {json.dumps(answers(threads=[]))});
+s = st.onlyFile(s, "app.py");
+console.log(JSON.stringify(m.pageModel(s).tab));""")
+
+        self.assertEqual(tab, "conversation")
+
+    def test_a_file_header_counts_its_threads_of_any_status(self):
+        line = outdated()
+        file = line["anchor"]["file"]
+        threads = [at(line, 1, id="a"), at(line, 2, id="b", status="resolved"), at(general(), 3, id="g")]
+
+        files = run_js("page", f"""
+import * as st from "{{STATE}}";
+const s = st.polled(st.initialState("files"), {json.dumps(answers(threads=threads))});
+console.log(JSON.stringify(m.pageModel(s).body.files.map((f) => [f.path, f.threadCount])));""")
+
+        self.assertIn([file, 2], files)
+        self.assertTrue(all(count == 0 for path, count in files if path != file))
+
+
 def on_lines(start, end, **changes):
     """An open thread on the lines <start> to <end> of long.py, a new file of 20 lines."""
     base = outdated()
