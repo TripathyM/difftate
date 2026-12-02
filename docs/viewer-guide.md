@@ -85,7 +85,7 @@ A thread, as every call returns it:
 
 ### 3.2 Review path
 
-**What it is.** The **review path** is the coding agent's reading order for the review's changed files: a tree of **stops**, each with **questions** and their answers, written by the coding agent in `review-path.md` at the folder's top. A stop is a numbered file (`"1"`, `"1.1"`, `"2"`: the numbers are the reading order), with optional line ranges. A **key stop** (★, `key: true`) is one where the reviewer should slow down. A **side file** is read together with its stop and has no number. A **skipped file** is a changed file the path names as not worth reading, with a reason. **Not on the path** are the changed files the path names nowhere, listed after the last stop. **Path sections** are named text after the stops that a stop's answers point to (`see`). The **overview** (`intro`, markdown) is the text before the first stop: a general note on the path, `""` when there is none; show it above the stops, and nothing when it is empty. A **spec** is a test a stop names.
+**What it is.** The **review path** is the coding agent's reading order for the review's changed files: a tree of **stops**, each with **questions** and their answers, written by the coding agent in `review-path.md` at the folder's top. A stop is a numbered file (`"1"`, `"1.1"`, `"2"`: the numbers are the reading order), with optional line ranges. A **key stop** (★, `key: true`) is one where the reviewer should slow down. A stop's **depth** (`depth`) is `"read"` or `"skim"`, and its **minutes** (`minutes`) are the agent's estimate for the stop and its side files; both are `null` for a stop with no `Depth:` line (an old path) or one the watcher does not know, and `minutes` is `null` for `skim` with no minutes. A **side file** is read together with its stop and has no number. A **skipped file** is a changed file the path names as not worth reading, with a reason. **Not on the path** are the changed files the path names nowhere, listed after the last stop. **Path sections** are named text after the stops that a stop's answers point to (`see`). The **overview** (`intro`, markdown) is the text before the first stop: a general note on the path, `""` when there is none; show it above the stops, and nothing when it is empty. A **spec** is a test a stop names.
 
 **Calls.**
 
@@ -94,6 +94,7 @@ A thread, as every call returns it:
 ```json
 {"path": {
   "stops": [{"number": "1", "file": "greet.py", "key": true, "viewed": false, "in_changeset": true,
+             "depth": "read", "minutes": 10,
              "questions": [{"question": "What does this change?", "answer": "…"}],
              "ranges": [[4, 6]], "specs": [{"file": "test_greet.py", "name": "…"}], "see": ["The fallback"],
              "side_files": [{"file": "languages.py", "viewed": false, "ranges": [], "text": "…", "in_changeset": true}],
@@ -101,7 +102,8 @@ A thread, as every call returns it:
   "skipped": [{"file": "greetings.lock", "reason": "generated", "in_changeset": false}],
   "not_on_the_path": ["other.py"],
   "sections": [{"name": "The fallback", "text": "…"}],
-  "intro": "Mostly new behaviour in `greet.py`; …"}}
+  "intro": "Mostly new behaviour in `greet.py`; …",
+  "estimate": {"minutes": 66, "noEstimate": 2}}}
 ```
 
 **Rules.**
@@ -109,6 +111,7 @@ A thread, as every call returns it:
 - Read it again when you poll: the coding agent may rewrite it at any time. Its file lists (`not_on_the_path`, and the files a view keeps) may lag a file that was just added by up to one second, while the changeset already has it: the next poll has it. No call order is needed. With `"path": null`, or a 502 from this call, show the changed files in an order of your choosing (the changeset's order, or by folder, as the browser viewer does) and keep the rest of the poll.
 - `ranges` are `[first, last]` new-side lines; `[]` is the whole file. `viewed` is the file's viewed mark (3.4).
 - Show stops in their order and with their numbers, ★ on key stops, side files under their stop, then the skipped files with their reasons, then the files not on the path.
+- Show each stop's `minutes` at the end of its row (`10m`), nothing when `null`; dim a `"skim"` row. `"read"` is the normal look, so never show the word. Show `estimate` on the overview ("66 min, 2 with no estimate"): `minutes` is the stops' minutes added up for the view asked for, `noEstimate` counts the stops with no minutes and the files not on the path (skipped files count 0). Show no total while `minutes` is 0.
 - Show an entry with `"in_changeset": false` marked (red, say) as having no changes, with nothing to open: the reviewer can see the path needs rewriting. It is on the path in every view.
 - In a view, the path is cut down to the view's files, numbers kept. Without `&view=` it is the view viewers show (3.3); `&view=` (empty) is all changes. Ask for the view you display.
 - The viewer reads `review-path.md` through this call only, and never writes it: the coding agent does.

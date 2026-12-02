@@ -5920,6 +5920,8 @@
       "key": true,
       "viewed": false,
       "in_changeset": true,
+      "depth": null,
+      "minutes": null,
       "questions": [
        {
         "question": "What is new?",
@@ -5966,6 +5968,8 @@
         "key": false,
         "viewed": false,
         "in_changeset": true,
+        "depth": null,
+        "minutes": null,
         "questions": [
          {
           "question": "Why?",
@@ -5998,7 +6002,11 @@
       "text": "It is an f-string."
      }
     ],
-    "intro": "Mostly new behaviour in `app.py`; `lib.py` moved."
+    "intro": "Mostly new behaviour in `app.py`; `lib.py` moved.",
+    "estimate": {
+     "minutes": 0,
+     "noEstimate": 4
+    }
    }
   }
  },
@@ -6022,7 +6030,11 @@
       "text": "It is an f-string."
      }
     ],
-    "intro": "Mostly new behaviour in `app.py`; `lib.py` moved."
+    "intro": "Mostly new behaviour in `app.py`; `lib.py` moved.",
+    "estimate": {
+     "minutes": 0,
+     "noEstimate": 1
+    }
    }
   }
  },

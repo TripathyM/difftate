@@ -106,6 +106,30 @@ class ReadingTheReviewPath(unittest.TestCase):
 
         self.assertEqual([s.file for s in path.stops], ["a.py", "b.py"])
 
+    def test_a_depth_line_gives_the_stop_its_depth_and_minutes(self):
+        path = self.read("## 1 `a.py` ★\nDepth: read, 10 min\nSpec: `t.py`\n\n### A?\nx\n\n"
+                         "## 2 `b.py`\nDepth: skim, 2 min\n\n### B?\nx\n\n"
+                         "## 3 `c.py`\nDepth: skim\n\n### C?\nx\n\n"
+                         "## 4 `d.py`\nDepth: deep, 9 min\n\n### D?\nx\n\n"
+                         "## 5 `e.py`\n\n### E?\nx\n")
+
+        self.assertEqual([(s.depth, s.minutes) for s in path.stops],
+                         [("read", 10), ("skim", 2), ("skim", None), (None, None), (None, None)])
+        self.assertEqual(path.stops[0].specs[0].file, "t.py")
+
+    def test_a_depth_line_in_an_answer_is_text(self):
+        path = self.read("## 1 `a.py`\n\n### A?\nDepth: skim, 2 min\n")
+
+        self.assertEqual((path.stops[0].depth, path.stops[0].minutes), (None, None))
+
+    def test_the_estimate_adds_the_minutes_of_the_stops_and_counts_those_with_none_and_the_files_not_on_the_path(self):
+        path = self.read("## 1 `a.py` ★\nDepth: read, 10 min\n\n### A?\nx\n\n## 1.1 `b.py`\nDepth: skim, 2 min\n\n### B?\nx\n\n"
+                         "## 2 `c.py`\n\n### C?\nx\n\n## Skipped\n- `d.py` — generated\n",
+                         {f: "x\n" for f in ("a.py", "b.py", "c.py", "d.py", "e.py")})
+
+        self.assertEqual(path.estimate(), (12, 2))
+        self.assertEqual(path.cut_to(["b.py", "c.py"]).estimate(), (2, 2))
+
     def test_a_star_marks_a_key_stop(self):
         path = self.read("## 1 `a.py` ★\n\n### A?\nx\n\n## 2 `b.py:3-4` ★\n\n### B?\nx\n\n## 3 `c.py`\n\n### C?\nx\n")
 

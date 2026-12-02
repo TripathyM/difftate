@@ -75,6 +75,26 @@ class TheFileTree(unittest.TestCase):
             {"kind": "list", "ordered": False, "items": [[{"text": "b.py moved"}]]}])
         self.assertEqual(got[1:], [[], [], []])
 
+    def test_a_stop_row_has_its_minutes_and_whether_to_skim_it(self):
+        written = {"stops": [
+            {"number": "1", "file": "a.py", "key": True, "depth": "read", "minutes": 10, "children": [
+                {"number": "1.1", "file": "b.py", "depth": "skim", "minutes": 2}]},
+            {"number": "2", "file": "c.py", "depth": None, "minutes": None}]}
+        files = [{"path": f, "status": "modified"} for f in ("a.py", "b.py", "c.py")]
+
+        rows = run_js("file_tree", f"""const w = {json.dumps(written)};
+console.log(JSON.stringify(m.treeRows({{ files: {json.dumps(files)}, listed: m.readingOrder(w, {json.dumps(files)}) }})
+  .map((r) => [r.path, r.minutes, r.skim])));""")
+
+        self.assertEqual(rows, [["a.py", 10, False], ["b.py", 2, True], ["c.py", None, False]])
+
+    def test_the_overview_total_is_the_paths_minutes_and_the_files_with_no_estimate_and_nothing_without_minutes(self):
+        got = run_js("file_tree", """console.log(JSON.stringify([
+  m.overviewTotal({ estimate: { minutes: 66, noEstimate: 2 } }), m.overviewTotal({ estimate: { minutes: 12, noEstimate: 0 } }),
+  m.overviewTotal({ estimate: { minutes: 0, noEstimate: 3 } }), m.overviewTotal({}), m.overviewTotal(null)]));""")
+
+        self.assertEqual(got, ["66 min, 2 with no estimate", "12 min", "", "", ""])
+
 
 if __name__ == "__main__":
     unittest.main()

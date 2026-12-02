@@ -157,6 +157,10 @@ _Avoid_: step (that is one action in a run), node
 A stop marked ★: one that matters most, where the reviewer should slow down.
 _Avoid_: important, starred
 
+**Depth**:
+How closely a stop is read: `read` or `skim`, written as `Depth: read, 10 min` under the stop's heading, with the agent's estimate in minutes for the stop and its side files. A key stop is always `read`. A stop with no depth line counts as `read` and has no estimate.
+_Avoid_: priority, effort
+
 **Side file**:
 A file read together with its stop. It has no number of its own.
 _Avoid_: child, sub-stop

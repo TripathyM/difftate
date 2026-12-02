@@ -26,6 +26,9 @@ LINE_RANGES = re.compile(r":\d+(?:-\d+)?(?:,\d+(?:-\d+)?)*$")
 SIDE_FILE = re.compile(r"^### +Side file:(?: *`([^`]+)`)?")
 SKIPPED = re.compile(r"^## +Skipped *$")
 SECTION = re.compile(r"^## +Section: *\S")
+# Depth: read, 10 min    (the minutes are optional)
+DEPTH = re.compile(r"^Depth: *(\w+)(?: *, *(\d+) *min)? *$")
+DEPTHS = ("read", "skim")
 # - `package-lock.json` — lockfile only
 SPEC = re.compile(r'^Spec: +`([^`]+)`(?: +"(.*)")? *$')
 SEE = re.compile(r'\bsee "([^"]+)"', re.IGNORECASE)
@@ -78,6 +81,8 @@ class Stop:
     file. <key>: the agent marked it ★. <ranges>: the (first, last) lines of the
     new file the stop is about, none for the whole file; <specs>: the tests that
     show its behaviour; <see>: the names of the path sections its answers point to.
+    <depth>: "read" or "skim", None for no depth line or one it does not know;
+    <minutes>: the agent's estimate for the stop and its side files, None for none.
     <in_changeset>: False when its file has no changes: the path is out of date."""
     number: str
     file: str
@@ -90,6 +95,8 @@ class Stop:
     specs: Tuple[Spec, ...] = ()
     see: Tuple[str, ...] = ()
     in_changeset: bool = True
+    depth: Optional[str] = None
+    minutes: Optional[int] = None
 
     def walk(self) -> Iterator["Stop"]:
         """This stop, then the stops under it, in reading order."""
@@ -145,6 +152,13 @@ class ReviewPath:
     not_on_the_path: Tuple[str, ...] = ()
     sections: Tuple[Section, ...] = ()
     intro: str = ""
+
+    def estimate(self) -> Tuple[int, int]:
+        """(the minutes of the stops that have them added up, how many have no estimate: the
+        stops with no minutes and the files not on the path). Skipped files count 0."""
+        stops = list(self.all_stops())
+        return (sum(s.minutes for s in stops if s.minutes is not None),
+                sum(1 for s in stops if s.minutes is None) + len(self.not_on_the_path))
 
     def all_stops(self) -> Iterator[Stop]:
         """Every stop, children after their parent: the reading order."""
@@ -295,6 +309,10 @@ def parse(text: str) -> ReviewPath:
                 section_lines.append(line)
             elif side_lines is not None:
                 side_lines.append(line)
+            elif stop is not None and DEPTH.match(line.strip()):
+                found = DEPTH.match(line.strip())
+                if found[1] in DEPTHS:
+                    stop = replace(stop, depth=found[1], minutes=int(found[2]) if found[2] else None)
             elif stop is not None and SPEC.match(line.strip()):
                 found = SPEC.match(line.strip())
                 stop = replace(stop, specs=stop.specs + (Spec(found[1], found[2] or ""),))
