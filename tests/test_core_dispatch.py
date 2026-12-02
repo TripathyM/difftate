@@ -444,6 +444,55 @@ class StoppingARun(DispatchTest):
         self.assertEqual(self.report.of("no_reply"), [(tid, True)])
 
 
+class ThreadsFollowTheirCodeOnlyBetweenRuns(DispatchTest):
+    GREET = "def greet(name):\n    return f'hello {name}'\n"
+
+    def setUp(self):
+        super().setUp()
+        self.tid = self.review.open_thread("reviewer", "Why?", Anchor("app.py", "new", 2, 2)).thread.id
+        self.agent = FakeCodingAgent(FakeRun([[], [Finished(True), Exited(0)]]))
+
+    def thread(self):
+        return next(t.thread for t in self.review.list_threads() if t.thread.id == self.tid)
+
+    def events(self):
+        return [type(e).__name__ for e in self.store.load()]
+
+    def test_a_change_the_run_undid_leaves_the_thread_as_it_was(self):
+        self.poll(self.agent)  # the run starts
+        self.code.files["app.py"] = "def greet(name):\n    return 'hello'\n"  # a temporary edit
+        self.poll(self.agent)
+        self.assertFalse(self.thread().outdated)
+        self.assertNotIn("ThreadOutdated", self.events())
+        self.code.files["app.py"] = self.GREET  # restored
+        self.poll(self.agent, times=2)  # the run ends
+        self.assertIsNone(self.dispatch.run)
+        self.poll(self.agent)  # the first poll after it
+
+        self.assertIsNone(self.dispatch.run)
+        self.assertFalse(self.thread().outdated)
+        self.assertEqual(self.report.of("outdated"), [])
+
+    def test_a_change_the_run_left_makes_the_thread_outdated_after_the_run(self):
+        self.poll(self.agent)
+        self.code.files["app.py"] = "def greet(name):\n    return 'hello'\n"
+        self.poll(self.agent, times=2)  # the run ends
+        self.assertFalse(self.thread().outdated)
+        self.poll(self.agent)  # the first poll after the run
+
+        self.assertTrue(self.thread().outdated)
+        self.assertEqual(self.report.of("outdated"), [(self.tid,)])
+
+    def test_lines_the_run_only_shifted_move_the_thread_after_the_run(self):
+        self.poll(self.agent)
+        self.code.files["app.py"] = "import os\n" + self.GREET
+        self.poll(self.agent, times=2)
+        self.assertEqual(self.thread().anchor.start_line, 2)
+        self.poll(self.agent)
+
+        self.assertEqual((self.thread().anchor.start_line, self.thread().outdated), (3, False))
+
+
 class AStoreThatCantKeepARunsEnd(DispatchTest):
     def setUp(self):
         super().setUp()

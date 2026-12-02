@@ -17,12 +17,14 @@ from .read_news import read_news
 
 def poll(dispatch: Dispatch, agent: ForAskingTheCodingAgent, report: ForReporting,
          between_runs: Callable[[], None] = lambda: None) -> None:
-    """While a run is in progress: its news, its replies, threads moved with
-    their code, a review Done cleared by a new commit (the coding agent
-    commits during a run), queued notes and its progress notes; once it is
-    over, its end. Between runs: <between_runs> first (the watcher may switch
-    dispatch.review there), then the threads move with their code, Done is
-    cleared by a new commit, and the waiting threads are dispatched. A run
+    """While a run is in progress: its news, its replies, a review Done
+    cleared by a new commit (the coding agent commits during a run), queued
+    notes and its progress notes; once it is over, its end. Threads don't move
+    with their code during a run: the agent may change a file and put it back,
+    and an outdated thread never recovers. Between runs: <between_runs> first
+    (the watcher may switch dispatch.review there), then the threads move with
+    their code, Done is cleared by a new commit, and the waiting threads are
+    dispatched. A run
     whose end the store couldn't keep is kept before anything else."""
     run = dispatch.run
     if run is not None:
@@ -33,7 +35,6 @@ def poll(dispatch: Dispatch, agent: ForAskingTheCodingAgent, report: ForReportin
                 report.warning(f"dispatch to {agent.name} failed (exit {exited})")
             end_run(dispatch, report, "failed" if exited else "done")
             return
-        move_with_code(dispatch.review, report)
         clear_done(dispatch.review, report)
         dispatch_waiting(dispatch, agent, report)
         edit_progress_note(dispatch)
