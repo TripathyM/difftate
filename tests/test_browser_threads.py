@@ -134,6 +134,7 @@ s = drafts.showBoxTab(s, drafts.replyKey(thread.id), "preview");""")
 
         self.assertEqual((card["folds"], card["folded"]), (False, False))
         self.assertEqual([(a["text"], a["status"]) for a in card["actions"]], [("Resolve", "resolved"), ("Dismiss", "dismissed")])
+        self.assertEqual(card["copy"], "Copy for agent", "every thread can be copied for an agent session, whatever its status")
         reply = card["reply"]
         self.assertEqual((reply["text"], reply["tab"], reply["send"]), ("And **why**?", "preview", "Comment"))
         self.assertEqual(reply["preview"][0]["spans"][1], {"strong": "why"})
@@ -147,6 +148,7 @@ s = drafts.showBoxTab(s, drafts.replyKey(thread.id), "preview");""")
         self.assertEqual((folded["folds"], folded["folded"], folded["gist"], unfolded["folded"]),
                          (True, True, "Why an f-string?", False))
         self.assertEqual((unfolded["reply"], [a["text"] for a in unfolded["actions"]]), (None, ["Reopen"]))
+        self.assertEqual(unfolded["copy"], "Copy for agent")
 
     def test_a_thread_resolved_through_the_page_folds_even_one_that_was_unfolded_before(self):
         folded = self.card(a_thread(status="resolved", state=None), steps="""s = st.setOpen(s, thread.id, true);

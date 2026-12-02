@@ -194,7 +194,7 @@ A thread, as every call returns it:
 
 **Calls.**
 
-- `GET /api/export` sends nothing; optional `&reply_folder=<folder>`. Returns the export as text (`text/plain`). With `reply_folder` (use `folder` from `GET /api/review`), the reply command in it names that folder.
+- `GET /api/export` sends nothing; optional `&reply_folder=<folder>` and `&thread=<id>`. Returns the export as text (`text/plain`). With `reply_folder` (use `folder` from `GET /api/review`), the reply command in it names that folder. With `thread` (a thread's `id` or its first 8 characters), the export holds that thread alone, with the same intro, commit messages and reply lines: 404 for a thread the review does not have, 400 for a blank one. A viewer can offer it on each thread (**Copy for agent**).
 
 **Rules.**
 

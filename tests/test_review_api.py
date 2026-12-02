@@ -950,6 +950,30 @@ class TheExportRoute(ServedOnFakes, unittest.TestCase):
 
         self.assertRegex(text, r"dt-reply --folder '/work/my demo' <thread> ")
 
+    def test_with_a_thread_answers_that_thread_alone_by_its_id_or_its_first_8_characters(self):
+        self.serve(code=FakeCode({"app.py": "x = 1\n"}, messages=["Start with x"]))
+        wanted, other = self.a_thread("Why x?"), self.a_thread("Why y?")
+
+        for given in (wanted, wanted[:8]):
+            status, text = self.ask("GET", f"/api/export?thread={given}&reply_folder=" + urllib.parse.quote("/work/demo"))
+
+            self.assertEqual(status, 200)
+            self.assertIn("Start with x", text)
+            self.assertIn("Why x?", text)
+            self.assertNotIn(f"Thread {other[:8]}", text)
+            self.assertIn("dt-reply --folder /work/demo <thread> ", text)
+
+    def test_a_thread_that_is_not_in_the_review_is_404(self):
+        self.serve()
+        self.a_thread()
+
+        self.assertEqual(self.ask("GET", "/api/export?thread=deadbeef")[0], 404)
+
+    def test_a_blank_thread_is_400_not_the_whole_review(self):
+        self.serve()
+
+        self.assertEqual(self.ask("GET", "/api/export?thread=")[0], 400)
+
     def test_writes_no_event_and_changes_no_thread(self):
         store = MemoryStore()
         self.serve(store=store)

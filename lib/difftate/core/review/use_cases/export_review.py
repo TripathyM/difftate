@@ -11,7 +11,7 @@ from __future__ import annotations
 from typing import Callable, List, Optional
 
 from ...changes.ports import ForReadingTheCode
-from ..model import ListedThread, NotesInProgress
+from ..model import ListedThread, NotesInProgress, NotFound
 from ..ports import ForKeepingTheReview
 from ..rendering import commits_part, render_full
 from .list_threads import list_threads
@@ -38,12 +38,19 @@ def needs_an_answer(listed: ListedThread) -> bool:
 
 
 def export_review(store: ForKeepingTheReview, notes: NotesInProgress, code: ForReadingTheCode,
-                  reply_command: Callable[[Optional[str]], str], folder: Optional[str] = None) -> str:
+                  reply_command: Callable[[Optional[str]], str], folder: Optional[str] = None,
+                  thread: Optional[str] = None) -> str:
     """The review as text. <reply_command>(folder) is how a session replies,
     ready for its shell: with the <folder> when one was given. Raises
     CouldNotRead when the commit messages can't be read: an export that left
-    them out would look as if the review had none."""
+    them out would look as if the review had none. With a <thread> (its id, or
+    its first 8 characters) the export holds that thread alone; NotFound when
+    no thread, or more than one, has that id."""
     listed = list_threads(store, notes, code)
+    if thread is not None:
+        listed = [t for t in listed if thread and t.thread.id.startswith(thread)]
+        if len(listed) != 1:
+            raise NotFound(f"no thread {thread}" if not listed else f"{thread} matches several threads")
     messages = code.commit_messages()
     needing = [t for t in listed if needs_an_answer(t)]
     others = [t for t in listed if not needs_an_answer(t)]

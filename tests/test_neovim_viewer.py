@@ -3674,6 +3674,52 @@ class ReviewExport(NeovimHarness, unittest.TestCase):
         self.assertEqual(text.rstrip("\n"), self.export_text().rstrip("\n"),
                          "the same text as GET /api/export?reply_folder=<the review's folder>: its reply command works from anywhere")
 
+    def test_leader_rE_in_the_read_float_copies_that_thread_alone_and_outside_it_the_whole_review(self):
+        self.commit()
+        self.start_watcher()
+        self.batched()
+        wanted = self.a_thread("Is this right?", line=2)
+        self.a_thread("Unrelated question?", line=1)
+        nvim = self.nvim()
+        nvim.command("DifftateOpen")
+        self.drawn(nvim)
+        nvim.command("2")
+        nvim.keys("<leader>rt")
+        wait_for("the float", lambda: nvim.float_lines())
+        nvim.command("messages clear")
+
+        nvim.keys("<leader>rE")
+
+        wait_for("the message", lambda: "Thread copied: paste it into an agent session" in nvim.messages())
+        text = self.clipboard(nvim)
+        self.assertIn("Is this right?", text)
+        self.assertNotIn("Unrelated question?", text)
+        self.assertIn(f"### Thread {wanted[:8]}", text)
+        self.assertIn("# Review export", text)
+        self.assertIn("## How to reply", text)
+        nvim.keys("q")
+        nvim.lua("vim.fn.setreg('+', '')")
+        nvim.keys("<leader>rE")
+        wait_for("the whole review", lambda: "Unrelated question?" in self.clipboard(nvim))
+        self.assertIn("Is this right?", self.clipboard(nvim))
+
+    def test_the_float_names_the_key_in_its_footer_and_changes_no_other_key(self):
+        self.commit()
+        self.start_watcher()
+        self.batched()
+        self.a_thread("Is this right?", line=2)
+        nvim = self.nvim()
+        nvim.command("DifftateOpen")
+        self.drawn(nvim)
+        nvim.command("2")
+        nvim.keys("<leader>rt")
+        wait_for("the float", lambda: nvim.float_lines())
+
+        footer = nvim.lua("return vim.inspect(vim.api.nvim_win_get_config(0).footer)")
+
+        self.assertIn("<leader>rE copy for agent", footer)
+        self.assertEqual(nvim.lua("return { vim.fn.maparg('y', 'n', false, true).buffer, vim.fn.maparg('c', 'n', false, true).buffer }"), [])
+
     def test_the_message_counts_the_threads_that_need_an_answer(self):
         self.commit()
         self.start_watcher()

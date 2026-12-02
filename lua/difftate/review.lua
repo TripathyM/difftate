@@ -739,13 +739,17 @@ end
 --- Copy the review's export (GET /api/export) to the system clipboard, for an agent session the
 --- reviewer starts, as the browser does; to the unnamed register where there is no clipboard.
 --- It names the review's folder in its reply command, so the session can reply from anywhere.
---- Exporting changes no thread.
-function M.export()
+--- Exporting changes no thread. With a <thread> (its JSON), the export holds that thread alone
+--- (?thread=<id>): the read float's <leader>rE.
+function M.export(thread)
   local review = open_review("export")
   if not review then
     return
   end
   local path = "/api/export?reply_folder=" .. vim.uri_encode(review.watcher.top, "rfc3986")
+  if thread then
+    path = path .. "&thread=" .. vim.uri_encode(thread.id, "rfc3986")
+  end
   api.request(review.watcher, "GET", path, function(text, err)
     if not text then
       if err.missing then
@@ -759,10 +763,10 @@ function M.export()
     end
     if vim.fn.has("clipboard") == 1 then
       vim.fn.setreg("+", text)
-      say(export.copied_message(text))
+      say(thread and export.thread_copied_message() or export.copied_message(text))
     else
       vim.fn.setreg('"', text)
-      say(export.in_register_message())
+      say(export.in_register_message(thread and "thread" or nil))
     end
   end, nil, true)
 end

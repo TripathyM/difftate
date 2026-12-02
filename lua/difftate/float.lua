@@ -12,6 +12,10 @@ local M = {}
 local MAX_WIDTH = 100
 local current -- { win, buf, thread } of the open float
 
+--- The key that copies the open thread's export (opts.keys.export), set by setup(); nil for none.
+--- Mapped in the float's own buffer: outside it the key keeps copying the whole review.
+M.export_key = nil
+
 --- Close the float, when one is open.
 function M.close()
   local float = current
@@ -67,6 +71,7 @@ function M.open(thread)
     relative = "editor", style = "minimal", border = "rounded", focusable = true,
     width = width, height = 1, row = math.floor((vim.o.lines - 1 - max_height) / 2), col = math.floor((vim.o.columns - width) / 2),
     title = " thread ", title_pos = "center",
+    footer = M.export_key and (" %s copy for agent "):format(M.export_key) or nil, footer_pos = "center",
   })
   current = { win = win, buf = buf, thread = thread }
   local function set(name, value)
@@ -81,6 +86,14 @@ function M.open(thread)
 
   for _, key in ipairs({ "q", "<Esc>" }) do
     vim.keymap.set("n", key, M.close, { buffer = buf, nowait = true, desc = "Close the thread" })
+  end
+  if M.export_key then
+    vim.keymap.set("n", M.export_key, function()
+      local thread = M.thread_in(buf)
+      if thread then
+        require("difftate.review").export(thread)
+      end
+    end, { buffer = buf, nowait = true, desc = "Copy this thread for an agent session" })
   end
   vim.api.nvim_create_autocmd("WinLeave", { buffer = buf, once = true, callback = function()
     vim.schedule(M.close)
