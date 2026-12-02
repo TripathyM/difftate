@@ -272,6 +272,8 @@ class TheDemoReview(DemoHarness, unittest.TestCase):
         self.assertEqual([(s["number"], s["file"], s["key"]) for s in stops],
                          [("1", "greet.py", True), ("1.1", "test_greet.py", False), ("2", "README.md", False)])
         self.assertTrue(all(s["questions"] for s in stops), "each stop has its questions")
+        self.assertEqual([(s["depth"], s["minutes"]) for s in stops], [("read", 10), ("skim", 3), ("skim", 2)])
+        self.assertEqual(path["estimate"], {"minutes": 15, "noEstimate": 0})
         self.assertEqual([f["file"] for f in stops[0]["side_files"]], ["languages.py"])
         self.assertEqual([f["file"] for f in path["skipped"]], ["greetings.lock"])
         self.assertEqual(path["not_on_the_path"], [], "the path names every changed file")

@@ -1027,17 +1027,32 @@ class TheReviewPathRoute(ServedOnFakes, unittest.TestCase):
         self.ask("PUT", "/api/viewed", {"file": "lib.css"})
 
         self.assertEqual(self.ask("GET", "/api/review-path"), (200, {"path": {"stops": [
-            {"number": "1", "file": "lib.py", "key": True, "viewed": False, "in_changeset": True, "questions": [
+            {"number": "1", "file": "lib.py", "key": True, "viewed": False, "in_changeset": True,
+             "depth": None, "minutes": None, "questions": [
                 {"question": "What is new?", "answer": "A helper."},
                 {"question": "Why here?", "answer": "Both callers live here."}],
              "side_files": [{"file": "lib.css", "viewed": True, "ranges": [], "text": "Style.", "in_changeset": True}],
              "ranges": [], "specs": [], "see": [],
              "children": [
-                 {"number": "1.1", "file": "app.py", "key": False, "viewed": True, "in_changeset": True, "questions": [
+                 {"number": "1.1", "file": "app.py", "key": False, "viewed": True, "in_changeset": True,
+                  "depth": None, "minutes": None, "questions": [
                      {"question": "Who calls it?", "answer": "main."}], "side_files": [], "children": [],
                   "ranges": [], "specs": [], "see": []}]},
         ], "skipped": [{"file": "uv.lock", "reason": "lockfile only", "in_changeset": True}], "not_on_the_path": ["notes.md"],
-            "sections": [], "intro": ""}}))
+            "sections": [], "intro": "", "estimate": {"minutes": 0, "noEstimate": 3}}}))
+
+    def test_it_answers_each_stops_depth_and_minutes_and_the_estimate_of_the_view(self):
+        text = ("## 1 `lib.py` ★\nDepth: read, 10 min\n\n### Q?\nA.\n\n"
+                "## 2 `app.py`\nDepth: skim, 2 min\n\n### Q?\nA.\n")
+        self.serve(code=FakeCode({"app.py": "x = 2\n", "lib.py": "y = 1\n", "notes.md": "n\n"}, base={}, review_path=text,
+                                 views={"HEAD": {"app.py": "x = 2\n", "notes.md": "n\n"}}))
+
+        path = self.ask("GET", "/api/review-path")[1]["path"]
+        in_view = self.ask("GET", "/api/review-path?view=HEAD")[1]["path"]
+
+        self.assertEqual([(s["depth"], s["minutes"]) for s in path["stops"]], [("read", 10), ("skim", 2)])
+        self.assertEqual(path["estimate"], {"minutes": 12, "noEstimate": 1})
+        self.assertEqual(in_view["estimate"], {"minutes": 2, "noEstimate": 1})
 
     def test_it_answers_the_text_before_the_first_stop_as_the_intro(self):
         self.serve(code=FakeCode({"lib.py": "y = 1\n"}, base={}, review_path="Skim the move.\n\n## 1 `lib.py`\n\n### Q?\nA.\n"))

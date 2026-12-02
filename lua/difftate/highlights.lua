@@ -11,6 +11,8 @@ local LINKS = {
   DifftateFolder = "Comment",
   -- A row of the review path whose file has no changes: the path is out of date
   DifftateNoChanges = "DiagnosticError",
+  -- A row of the review path the agent marked to skim
+  DifftateSkim = "Comment",
   -- The tint of added and changed lines
   DifftateAdd = "DiffAdd",
 }

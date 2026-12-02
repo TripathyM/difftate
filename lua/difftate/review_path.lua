@@ -18,8 +18,17 @@ end
 local function no_changes(entry)
   return gone(entry) and NO_CHANGES or ""
 end
+-- A stop the agent marked to skim (depth "skim") is dimmed; "read" and no depth are the normal look
 local function hl_of(entry)
-  return gone(entry) and "DifftateNoChanges" or nil
+  if gone(entry) then
+    return "DifftateNoChanges"
+  end
+  return entry.depth == "skim" and "DifftateSkim" or nil
+end
+-- The stop's estimate after its name: " 10m", "" for none. The browser draws it as a span after the name
+-- (draw_tree.js), and its overview total (file_tree.js overviewTotal) has the same words
+local function minutes_text(stop)
+  return stop.minutes and (" %dm"):format(stop.minutes) or ""
 end
 
 -- <path>'s folder, which a row ends with (the picker dims it); nil at the top of the repository
@@ -97,7 +106,7 @@ end
 -- after a long path they were cut off to a word or two.
 local function stop_label(stop)
   local name = nav.name_and_folder(stop.file)
-  return nav.with_folder(("%s %s%s%s"):format(stop.number, name, stop.key and " ★" or "", no_changes(stop)), stop.file)
+  return nav.with_folder(("%s %s%s%s%s"):format(stop.number, name, stop.key and " ★" or "", minutes_text(stop), no_changes(stop)), stop.file)
 end
 
 --- The entries of the changed files picker ({ { text, folder, value } }, value a file of
@@ -125,7 +134,13 @@ function M.entries(written, files, viewed)
   local entries = {}
   -- The overview: the text before the first stop. Its row has no value, so choosing it does nothing
   if written.intro and written.intro ~= "" then
-    table.insert(entries, { text = "Overview", preview = written.intro })
+    local estimate = written.estimate or {}
+    local total = ""
+    if (estimate.minutes or 0) > 0 then
+      total = (" · %d min"):format(estimate.minutes)
+        .. ((estimate.noEstimate or 0) > 0 and (", %d with no estimate"):format(estimate.noEstimate) or "")
+    end
+    table.insert(entries, { text = "Overview" .. total, preview = written.intro })
   end
 
   -- <stop>'s rows, then its side files' and children's below it, <prefix> being the drawing so far

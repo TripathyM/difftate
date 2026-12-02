@@ -5,7 +5,7 @@ description: Write a review path, `review-path.md`, for the current branch. Use 
 
 A **review path** is your reading order for a branch's changed files, with a few questions and answers per file, so the reviewer reads the change top-down with the context you have. You write one file, `review-path.md` at the worktree root. Nothing else: no tool reads your session, and you never run or call difftate.
 
-Terms (see `GLOSSARY.md` if present): **overview** (the text before the first stop), **stop** (a numbered file), **key stop** (★), **side file** (read with its stop, no number), **question** (a question with its answer; never "note"), **path section** (named text after the stops), **not on the path** (changed files the path leaves out).
+Terms (see `GLOSSARY.md` if present): **overview** (the text before the first stop), **stop** (a numbered file), **key stop** (★), **depth** (`read` or `skim`), **side file** (read with its stop, no number), **question** (a question with its answer; never "note"), **path section** (named text after the stops), **not on the path** (changed files the path leaves out).
 
 ## Steps
 
@@ -34,6 +34,7 @@ Terms (see `GLOSSARY.md` if present): **overview** (the text before the first st
    - Start where the change begins (the entry point or the contract), then follow it inward; each stop assumes only the stops before it.
    - A file that exists to serve another (its style, its test helpers, its types) is a side file under that stop. A part of a stop (a view's panel and its tips) is a nested stop.
    - Mark ★ on the few stops where the reviewer should slow down: a decision, a risk, the heart of the change.
+   - Give each stop a **depth** and minutes (see "Depth and minutes").
    - Per stop, write the questions the reviewer would ask on opening the file (what does it do, how is it built, why this way), each with a short, concrete answer about intent, not location: name functions and components, never line numbers. Name the specs that show its behaviour.
    - Put material that spans files (a state flow, an event list) in a path section, and point to it from a stop's answer by its name: `see "State flow"`.
 
@@ -55,6 +56,7 @@ The file is markdown a person can read as it is, and a program reads by these ru
 | Preamble | Any text before the first `##` | The **overview**: what the reviewer reads first (markdown). A short summary of the change and how to read it: which stops have new behaviour, which are moves, what to skim. With no ticket, its first line is exactly `Written without a ticket: from the code only.` |
 | Stop | ``## 2 `path/to/file.ts` ★`` | See below. |
 | Nested stop | ``## 2.1 `path/to/file.ts` `` | Dotted number; the parent (`2`) must come first. Document order is reading order. |
+| Depth | `Depth: read, 10 min` | The first line under a stop's heading, before its `Spec:` lines. `read` or `skim`, then the minutes. One per stop; none for side files. |
 | Spec | ``Spec: `path/to/file.test.ts` "test name"`` | A line directly under a stop's heading, before its first `###`. One line per spec. |
 | Question | `### Is the data good enough?` | Any `###` that is not a side file. The answer is the text under it, up to the next heading. |
 | Side file | ``### Side file: `path/to/file.css` `` | Optional text under it says what it is for. No number, no questions. |
@@ -66,6 +68,12 @@ The file is markdown a person can read as it is, and a program reads by these ru
 - The file is a path from the repository root, forward slashes, as the changeset names it (a renamed file: its new path).
 - No line ranges: a stop is the whole file. The path gives the reading order and the reasons, not where in the file the code is; line numbers go stale with every edit.
 - ★ marks a key stop. It is the last thing on the line.
+
+**Depth and minutes.** Every stop has a `Depth:` line: `Depth: read, 10 min` or `Depth: skim, 2 min`.
+- `read`: new behaviour, a decision, a risk, anything that can break for the user. A key stop (★) is always `read`: never write `skim` on a ★ stop.
+- `skim`: moved code, renames, prop changes, copies, deletions, mechanical test updates.
+- Minutes start from a formula, then change for criticality. lines = lines added + deleted in the stop's file and its side files (`git diff --numstat`). `read`: 10 lines a minute, at least 5 min a stop. `skim`: 50 lines a minute. Change the number where line counts mislead: a 735-line test that is mostly setup is 74 min by the formula, and 25 is fairer; a 16-line file that decides if a page remounts gets at least 5.
+- Write whole minutes. Side files take their stop's depth, and their minutes are in the stop's. Skipped files get no estimate.
 
 **One file, once.** A file is one stop, one side file, or one Skipped line; never two. Side files take no line ranges either.
 
@@ -88,6 +96,7 @@ Review path for "Show a loading flow while the trails download" (PLAT-212).
 The new behaviour is in `LoadingView` and `useTrailData` (stops 1 and 2). `Quiz` and `Tips` are small parts of the view. The analytics stop only sends events. Skim `loading.css` and `tips.json`.
 
 ## 1 `src/loading/LoadingView.tsx` ★
+Depth: read, 12 min
 Spec: `src/loading/LoadingView.test.tsx` "shows the quiz after two seconds"
 
 ### What does the view do?
@@ -100,12 +109,14 @@ Yes. The hook returns an abort function and the view calls it in its cleanup, so
 Layout for the three states. Nothing to review beyond the class names.
 
 ## 1.1 `src/loading/Quiz.tsx`
+Depth: read, 6 min
 Spec: `src/loading/Quiz.test.tsx` "scores one point per right answer"
 
 ### Is the question list good enough for a quiz?
 Yes, if the trail has at least three landmarks. With fewer, `buildQuiz` returns nothing and the view goes straight to the tips.
 
 ## 1.2 `src/loading/Tips.tsx`
+Depth: skim, 2 min
 
 ### Where do the tips come from?
 A fixed list in `tips.json`, picked by the trail's difficulty. No network call.
@@ -114,11 +125,13 @@ A fixed list in `tips.json`, picked by the trail's difficulty. No network call.
 The tip texts. Read for wording only.
 
 ## 2 `src/data/useTrailData.ts`
+Depth: read, 8 min
 
 ### How is the fetch built?
 One request, retried twice with a 500 ms pause. It returns `{ status, trail, cancel }`, where `status` is `idle`, `loading`, `ready` or `failed`.
 
 ## 3 `src/analytics/loadingEvents.ts`
+Depth: skim, 3 min
 Spec: `src/analytics/loadingEvents.test.ts` "sends one event per state change"
 
 ### What do we record?

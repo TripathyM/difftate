@@ -156,6 +156,7 @@ def changeset_json(changeset: Changeset) -> Dict[str, Any]:
 def _stop_json(stop: Stop) -> Dict[str, Any]:
     return {"number": stop.number, "file": stop.file, "key": stop.key, "viewed": stop.viewed,
             "in_changeset": stop.in_changeset,
+            "depth": stop.depth, "minutes": stop.minutes,
             "questions": [{"question": q.question, "answer": q.answer} for q in stop.questions],
             "ranges": [list(r) for r in stop.ranges],
             "specs": [{"file": sp.file, "name": sp.name} for sp in stop.specs], "see": list(stop.see),
@@ -167,22 +168,26 @@ def _stop_json(stop: Stop) -> Dict[str, Any]:
 
 def review_path_json(path: Optional[ReviewPath]) -> Dict[str, Any]:
     """{"path": null} with no review path; else its top-level stops in reading
-    order, each ({"number", "file", "key", "viewed", "in_changeset", "questions": [{"question",
+    order, each ({"number", "file", "key", "viewed", "in_changeset", "depth" ("read", "skim" or null),
+    "minutes" (the agent's estimate or null), "questions": [{"question",
     "answer"}], "ranges": [[first, last]], "specs": [{"file", "name"}], "see":
     [the names of the path sections its answers point to], "side_files":
     [{"file", "viewed", "ranges", "text", "in_changeset"}], "children": [stops]}),
     the files skipped on purpose ({"file", "reason", "in_changeset"}),
     "in_changeset" false for a file with no changes (the path is out of date), "not_on_the_path": the changed
     files it names nowhere, and "sections": [{"name", "text"}], the path sections, "intro": the text before the first stop
-    (the overview, "" for none)."""
+    (the overview, "" for none), and "estimate": {"minutes": the stops' minutes added up, "noEstimate":
+    the stops with no minutes and the files not on the path}, for the view asked for."""
     if path is None:
         return {"path": None}
+    minutes, no_estimate = path.estimate()
     return {"path": {
         "stops": [_stop_json(s) for s in path.stops],
         "skipped": [{"file": s.file, "reason": s.reason, "in_changeset": s.in_changeset} for s in path.skipped],
         "not_on_the_path": list(path.not_on_the_path),
         "sections": [{"name": s.name, "text": s.text} for s in path.sections],
         "intro": path.intro,
+        "estimate": {"minutes": minutes, "noEstimate": no_estimate},
     }}
 
 

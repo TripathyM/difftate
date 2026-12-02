@@ -64,6 +64,7 @@ REVIEW_PATH = """Overview: `greet.py` has the new behaviour (a language code); `
 `README.md` only says how to ask. `greetings.lock` is generated: skip it.
 
 ## 1 `greet.py:4-6` ★
+Depth: read, 10 min
 
 ### What does this change?
 `greet()` takes a language code. See "The fallback".
@@ -72,11 +73,13 @@ REVIEW_PATH = """Overview: `greet.py` has the new behaviour (a language code); `
 The table `greet()` looks the word up in.
 
 ## 1.1 `test_greet.py`
+Depth: skim, 3 min
 
 ### What do the tests show?
 A language the table has, and one it doesn't.
 
 ## 2 `README.md`
+Depth: skim, 2 min
 
 ### What does a caller need to know?
 How to ask for a language.

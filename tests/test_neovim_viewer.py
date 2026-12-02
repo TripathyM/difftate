@@ -2105,6 +2105,34 @@ class ThePickers(ReviewOfTwoFiles, unittest.TestCase):
         self.assertEqual(nvim.at(), where)
         self.assertIsNone(nvim.lua("return T.err"))
 
+    def test_a_stops_minutes_end_its_row_before_the_folder_a_skim_row_is_dimmed_and_the_overview_row_has_the_total(self):
+        nvim = self.a_review_of_two_files(before=FAKE_SNACKS)
+        for name in ("src/pkg/deep.py", "src/pkg/side.css"):
+            os.makedirs(os.path.join(self.repo, os.path.dirname(name)), exist_ok=True)
+            self.write(name, "x\n")
+        self.a_review_path("Look at `deep.py`.\n\n## 1 `src/pkg/deep.py` ★\nDepth: read, 10 min\n\n### Why deep?\nBecause.\n\n"
+                           "### Side file: `src/pkg/side.css`\nStyle.\n\n"
+                           "## 2 `util.py`\nDepth: skim, 2 min\n\n### Who calls it?\napp.py.\n")
+
+        nvim.keys("<leader>rf")
+
+        wait_for("the picker", lambda: nvim.menu())
+        menu = nvim.menu()
+        self.assertEqual(menu["lines"], [
+            "Overview · 12 min, 1 with no estimate", "  1 deep.py ★ 10m  src/pkg", "  └─ side.css  src/pkg",
+            "  2 util.py 2m", "Not on the path", "  └─ app.py  +1 −1"])
+        self.assertEqual(menu["drawn"][1], [["  1 deep.py ★ 10m  "], ["src/pkg", "DifftateFolder"]])
+        self.assertEqual(menu["drawn"][3], [["  2 util.py 2m", "DifftateSkim"]])
+
+    def test_a_path_with_no_depth_lines_shows_no_minutes_and_no_total(self):
+        nvim = self.a_review_of_two_files(before=FAKE_SNACKS)
+        self.a_review_path("Look at `util.py`.\n\n## 1 `util.py`\n\n### Q?\nA.\n")
+
+        nvim.keys("<leader>rf")
+
+        wait_for("the picker", lambda: nvim.menu())
+        self.assertEqual(nvim.menu()["lines"], ["Overview", "  1 util.py", "Not on the path", "  └─ app.py  +1 −1"])
+
     def test_a_path_with_no_intro_has_no_overview_row(self):
         nvim = self.a_review_of_two_files(before=FAKE_SNACKS)
         self.a_review_path("## 1 `util.py`\n\n### Q?\nA.\n")
@@ -2419,6 +2447,18 @@ class TheFilesSidebar(ReviewOfTwoFiles, unittest.TestCase):
 
         wait_for("the path rows", lambda: self.sidebar_lines(nvim) == [
             "  1 util.py ★", "Not on the path", "  └─ app.py  +1 −1"])
+
+    def test_it_shows_each_stops_minutes_and_the_total_on_the_overview_row(self):
+        nvim = self.a_review_of_two_files(before=FAKE_SNACKS)
+        self.shown(nvim)
+        exclude = os.path.join(self.repo, ".git", "info", "exclude")
+        os.makedirs(os.path.dirname(exclude), exist_ok=True)
+        with open(exclude, "a") as f:
+            f.write("review-path.md\n")
+        self.write("review-path.md", "See `util.py`.\n\n## 1 `util.py` ★\nDepth: read, 10 min\n\n### Q?\nA.\n")
+
+        wait_for("the path rows", lambda: self.sidebar_lines(nvim) == [
+            "Overview · 10 min, 1 with no estimate", "  1 util.py ★ 10m", "Not on the path", "  └─ app.py  +1 −1"])
 
     def test_leader_rF_hides_it_and_shows_it_again(self):
         nvim = self.a_review_of_two_files(before=FAKE_SNACKS)
