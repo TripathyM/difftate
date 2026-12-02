@@ -85,7 +85,7 @@ A thread, as every call returns it:
 
 ### 3.2 Review path
 
-**What it is.** The **review path** is the coding agent's reading order for the review's changed files: a tree of **stops**, each with **questions** and their answers, written by the coding agent in `review-path.md` at the folder's top. A stop is a numbered file (`"1"`, `"1.1"`, `"2"`: the numbers are the reading order), with optional line ranges. A **key stop** (★, `key: true`) is one where the reviewer should slow down. A **side file** is read together with its stop and has no number. A **skipped file** is a changed file the path names as not worth reading, with a reason. **Not on the path** are the changed files the path names nowhere, listed after the last stop. **Path sections** are named text after the stops that a stop's answers point to (`see`). A **spec** is a test a stop names.
+**What it is.** The **review path** is the coding agent's reading order for the review's changed files: a tree of **stops**, each with **questions** and their answers, written by the coding agent in `review-path.md` at the folder's top. A stop is a numbered file (`"1"`, `"1.1"`, `"2"`: the numbers are the reading order), with optional line ranges. A **key stop** (★, `key: true`) is one where the reviewer should slow down. A **side file** is read together with its stop and has no number. A **skipped file** is a changed file the path names as not worth reading, with a reason. **Not on the path** are the changed files the path names nowhere, listed after the last stop. **Path sections** are named text after the stops that a stop's answers point to (`see`). The **overview** (`intro`, markdown) is the text before the first stop: a general note on the path, `""` when there is none; show it above the stops, and nothing when it is empty. A **spec** is a test a stop names.
 
 **Calls.**
 
@@ -100,7 +100,8 @@ A thread, as every call returns it:
              "children": [{"number": "1.1", "file": "test_greet.py", "…": "…"}]}],
   "skipped": [{"file": "greetings.lock", "reason": "generated", "in_changeset": false}],
   "not_on_the_path": ["other.py"],
-  "sections": [{"name": "The fallback", "text": "…"}]}}
+  "sections": [{"name": "The fallback", "text": "…"}],
+  "intro": "Mostly new behaviour in `greet.py`; …"}}
 ```
 
 **Rules.**

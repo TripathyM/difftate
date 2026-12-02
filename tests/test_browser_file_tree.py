@@ -66,6 +66,15 @@ class TheFileTree(unittest.TestCase):
         self.assertEqual(got, [[["a.py", {"additions": 12, "deletions": 3}]],
                                [["a.py", {"additions": 12, "deletions": 3}], ["gone.py", None]]])
 
+    def test_the_review_paths_intro_is_the_overview_as_markdown_blocks_and_nothing_without_one(self):
+        got = run_js("file_tree", """console.log(JSON.stringify([
+  m.overview({ intro: "New behaviour in `a.py`.\\n\\n- b.py moved" }), m.overview({ intro: "" }), m.overview({}), m.overview(null)]));""")
+
+        self.assertEqual(got[0], [
+            {"kind": "paragraph", "spans": [{"text": "New behaviour in "}, {"code": "a.py"}, {"text": "."}]},
+            {"kind": "list", "ordered": False, "items": [[{"text": "b.py moved"}]]}])
+        self.assertEqual(got[1:], [[], [], []])
+
 
 if __name__ == "__main__":
     unittest.main()

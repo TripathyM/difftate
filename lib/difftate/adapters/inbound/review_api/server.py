@@ -61,7 +61,8 @@ watcher serves. Naming another base switches the folder's review to it.
                                         "children": [stops, numbered "1.1"]}] in reading order,
                                         "skipped": [{"file", "reason", "in_changeset"}], "not_on_the_path": [file]:
                                         the changed files it names nowhere, "sections": [{"name",
-                                        "text"}]: the path sections}}. In a view (default: the one
+                                        "text"}]: the path sections, "intro": the text before the first stop, the overview
+                                        ("" for none)}}. In a view (default: the one
                                         viewers show) the path is cut down to the view's files,
                                         numbers kept, and "skipped" and "not_on_the_path" are the
                                         view's files only (?view= is all changes)

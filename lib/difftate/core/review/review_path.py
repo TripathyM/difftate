@@ -138,11 +138,13 @@ class Skipped:
 class ReviewPath:
     """<stops>: the top-level stops in reading order, the others under them.
     <not_on_the_path>: the changed files the path names nowhere (a side file or
-    a skipped file is on the path), in the changeset's order."""
+    a skipped file is on the path), in the changeset's order. <intro>: the
+    text before the first `##` heading, the path's overview ("" for none)."""
     stops: Tuple[Stop, ...]
     skipped: Tuple[Skipped, ...] = ()
     not_on_the_path: Tuple[str, ...] = ()
     sections: Tuple[Section, ...] = ()
+    intro: str = ""
 
     def all_stops(self) -> Iterator[Stop]:
         """Every stop, children after their parent: the reading order."""
@@ -249,6 +251,8 @@ def parse(text: str) -> ReviewPath:
     section: Optional[str] = None
     section_lines: List[str] = []
     side_lines: Optional[List[str]] = None  # the text under the side file just read
+    intro: List[str] = []
+    started = False  # a `##` heading has been read: what follows is no longer the intro
 
     def end_side():
         nonlocal stop, side_lines
@@ -280,6 +284,10 @@ def parse(text: str) -> ReviewPath:
     headings = _headings(text)
     first_line = len(text.splitlines()) - len(headings) + 1  # the frontmatter is not in <headings>
     for at, (heading, line) in enumerate(headings, first_line):
+        if not started and (heading is None or not heading.startswith("## ")):
+            intro.append(line)
+            continue
+        started = True
         if heading is None:
             if question is not None:
                 answer.append(line)
@@ -333,4 +341,4 @@ def parse(text: str) -> ReviewPath:
     names = {s.name for s in sections}
     stops = [replace(s, see=tuple(dict.fromkeys(
         n for q in s.questions for n in SEE.findall(q.answer) if n in names))) for s in stops]
-    return ReviewPath(_nest(stops), tuple(skipped), sections=tuple(sections))
+    return ReviewPath(_nest(stops), tuple(skipped), sections=tuple(sections), intro="\n".join(intro).strip())

@@ -2089,6 +2089,31 @@ class ThePickers(ReviewOfTwoFiles, unittest.TestCase):
         self.assertEqual(menu["lines"][2:], ["Skipped", "  └─ app.py — one line"])
         self.assertEqual(menu["previews"][3], "# app.py\nSkipped: one line")
 
+    def test_the_picker_starts_with_an_overview_row_whose_preview_is_the_paths_intro_and_picking_it_does_nothing(self):
+        nvim = self.a_review_of_two_files(before=FAKE_SNACKS)
+        self.a_review_path("Look at `util.py`: new behaviour.\n\n## 1 `util.py`\n\n### Q?\nA.\n")
+        where = nvim.at()
+
+        nvim.keys("<leader>rf")
+
+        wait_for("the picker", lambda: nvim.menu())
+        menu = nvim.menu()
+        self.assertEqual(menu["lines"], ["Overview", "  1 util.py", "Not on the path", "  └─ app.py  +1 −1"])
+        self.assertEqual(menu["previews"][0], "Look at `util.py`: new behaviour.")
+        nvim.pick(1)
+        time.sleep(0.5)
+        self.assertEqual(nvim.at(), where)
+        self.assertIsNone(nvim.lua("return T.err"))
+
+    def test_a_path_with_no_intro_has_no_overview_row(self):
+        nvim = self.a_review_of_two_files(before=FAKE_SNACKS)
+        self.a_review_path("## 1 `util.py`\n\n### Q?\nA.\n")
+
+        nvim.keys("<leader>rf")
+
+        wait_for("the picker", lambda: nvim.menu())
+        self.assertEqual(nvim.menu()["lines"], ["  1 util.py", "Not on the path", "  └─ app.py  +1 −1"])
+
     def test_with_no_review_path_the_picker_has_no_preview(self):
         nvim = self.a_review_of_two_files(before=FAKE_SNACKS)
 

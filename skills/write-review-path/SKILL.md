@@ -5,7 +5,7 @@ description: Write a review path, `review-path.md`, for the current branch. Use 
 
 A **review path** is your reading order for a branch's changed files, with a few questions and answers per file, so the reviewer reads the change top-down with the context you have. You write one file, `review-path.md` at the worktree root. Nothing else: no tool reads your session, and you never run or call difftate.
 
-Terms (see `GLOSSARY.md` if present): **stop** (a numbered file), **key stop** (★), **side file** (read with its stop, no number), **question** (a question with its answer; never "note"), **path section** (named text after the stops), **not on the path** (changed files the path leaves out).
+Terms (see `GLOSSARY.md` if present): **overview** (the text before the first stop), **stop** (a numbered file), **key stop** (★), **side file** (read with its stop, no number), **question** (a question with its answer; never "note"), **path section** (named text after the stops), **not on the path** (changed files the path leaves out).
 
 ## Steps
 
@@ -39,6 +39,8 @@ Terms (see `GLOSSARY.md` if present): **stop** (a numbered file), **key stop** (
 
 5. **Account for every changed file.** Each changed file, including new files, appears exactly once, as a stop, a side file or in Skipped with a reason (`lockfile only`, `generated`, `rename with no change`). Never name a file that is not in the changeset.
 
+   Then write the **overview**: two to five sentences, not a second copy of the stops. Say what the change does, which stops carry new behaviour, which only move or rename code, and what is safe to skim.
+
 6. **Write `review-path.md`** in the exact shape below, then check it against the rules. Done when every changed file is accounted for, and every heading matches one of the forms.
 
 7. **Reply** with one line: the file's path and the number of stops. Write the file, then stop.
@@ -50,7 +52,7 @@ The file is markdown a person can read as it is, and a program reads by these ru
 | Part | Form | Rules |
 |---|---|---|
 | Frontmatter | `---`, `branch: <name>`, `createdAt: <UTC time>`, `---` | First lines of the file. `createdAt` is `YYYY-MM-DDTHH:MM:SSZ`; get it with `date -u +%Y-%m-%dT%H:%M:%SZ`. |
-| Preamble | Any text before the first `##` | Free text for a person. With no ticket, its first line is exactly `Written without a ticket: from the code only.` |
+| Preamble | Any text before the first `##` | The **overview**: what the reviewer reads first (markdown). A short summary of the change and how to read it: which stops have new behaviour, which are moves, what to skim. With no ticket, its first line is exactly `Written without a ticket: from the code only.` |
 | Stop | ``## 2 `path/to/file.ts` ★`` | See below. |
 | Nested stop | ``## 2.1 `path/to/file.ts` `` | Dotted number; the parent (`2`) must come first. Document order is reading order. |
 | Spec | ``Spec: `path/to/file.test.ts` "test name"`` | A line directly under a stop's heading, before its first `###`. One line per spec. |
@@ -82,6 +84,8 @@ createdAt: 2026-11-22T06:10:00Z
 ---
 
 Review path for "Show a loading flow while the trails download" (PLAT-212).
+
+The new behaviour is in `LoadingView` and `useTrailData` (stops 1 and 2). `Quiz` and `Tips` are small parts of the view. The analytics stop only sends events. Skim `loading.css` and `tips.json`.
 
 ## 1 `src/loading/LoadingView.tsx` ★
 Spec: `src/loading/LoadingView.test.tsx` "shows the quiz after two seconds"

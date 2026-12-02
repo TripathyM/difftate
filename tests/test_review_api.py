@@ -59,7 +59,7 @@ from difftate.main import bind_review  # noqa: E402
 FIXTURE = os.path.join(ROOT, "tests", "fixtures", "review_api_script.json")
 RELEASED = os.path.join(ROOT, "tests", "fixtures", "review_api_released.json")
 LONG = "".join(f"line_{n} = {n}\n" for n in range(1, 21))
-REVIEW_PATH = ("## 1 `app.py:1-2,4` ★\nSpec: `app.test.py` \"greets\"\n\n### What is new?\nSee \"Greeting\".\n\n"
+REVIEW_PATH = ("Mostly new behaviour in `app.py`; `lib.py` moved.\n\n## 1 `app.py:1-2,4` ★\nSpec: `app.test.py` \"greets\"\n\n### What is new?\nSee \"Greeting\".\n\n"
                "### Side file: `README.md:1-2`\nWhat it says.\n\n## 1.1 `lib.py`\n\n### Why?\nBecause.\n\n"
                "## Section: Greeting\nIt is an f-string.\n\n## Skipped\n- `long.py` — numbers only\n")
 
@@ -1037,7 +1037,12 @@ class TheReviewPathRoute(ServedOnFakes, unittest.TestCase):
                      {"question": "Who calls it?", "answer": "main."}], "side_files": [], "children": [],
                   "ranges": [], "specs": [], "see": []}]},
         ], "skipped": [{"file": "uv.lock", "reason": "lockfile only", "in_changeset": True}], "not_on_the_path": ["notes.md"],
-            "sections": []}}))
+            "sections": [], "intro": ""}}))
+
+    def test_it_answers_the_text_before_the_first_stop_as_the_intro(self):
+        self.serve(code=FakeCode({"lib.py": "y = 1\n"}, base={}, review_path="Skim the move.\n\n## 1 `lib.py`\n\n### Q?\nA.\n"))
+
+        self.assertEqual(self.ask("GET", "/api/review-path")[1]["path"]["intro"], "Skim the move.")
 
     def test_it_answers_ranges_specs_the_sections_a_stop_points_to_and_the_sections_text(self):
         text = ("## 1 `lib.py:3-9,20` ★\nSpec: `lib.test.py` \"adds\"\nSpec: `edge.test.py`\n\n"
