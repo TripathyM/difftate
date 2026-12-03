@@ -713,7 +713,7 @@ class TheReviewKeys(NeovimHarness, unittest.TestCase):
 
         self.assertEqual(after["options"], before["options"])
         self.assertEqual(set(after["keys"]) - set(before["keys"]), {"n  rr", "n  re", "n  rt", "n  rc", "x  rc", "n  ra", "n  rR", "n  rO", "n  rG",
-                                                                 "n  rs", "n  rT", "n  rf", "n ]r", "n [r", "n  rM", "n  rA", "n  rS", "n  rD", "n  rE", "n  rv", "n  rV",
+                                                                 "n  rs", "n  rT", "n  rf", "n ]r", "n [r", "n  rM", "n  rA", "n  rS", "n  rD", "n  ry", "n  rv", "n  rV",
                                                                  "n  rB", "n  rd", "n  rF"})
         self.assertEqual({k: v for k, v in after["keys"].items() if k in before["keys"]}, before["keys"])
 
@@ -3776,7 +3776,7 @@ class ReviewExport(NeovimHarness, unittest.TestCase):
     def clipboard(self, nvim):
         return nvim.lua("return vim.fn.getreg('+')")
 
-    def test_leader_rE_copies_the_export_to_the_clipboard_and_says_what_it_holds(self):
+    def test_leader_ry_copies_the_export_to_the_clipboard_and_says_what_it_holds(self):
         self.commit()
         self.start_watcher()
         self.batched()
@@ -3786,7 +3786,7 @@ class ReviewExport(NeovimHarness, unittest.TestCase):
         self.drawn(nvim)
         nvim.command("messages clear")
 
-        nvim.keys("<leader>rE")
+        nvim.keys("<leader>ry")
 
         wait_for("the message", lambda: "Export copied (1 thread needs an answer): paste it into an agent session" in nvim.messages())
         text = self.clipboard(nvim)
@@ -3794,7 +3794,7 @@ class ReviewExport(NeovimHarness, unittest.TestCase):
         self.assertEqual(text.rstrip("\n"), self.export_text().rstrip("\n"),
                          "the same text as GET /api/export?reply_folder=<the review's folder>: its reply command works from anywhere")
 
-    def test_leader_rE_in_the_read_float_copies_that_thread_alone_and_outside_it_the_whole_review(self):
+    def test_leader_ry_in_the_read_float_copies_that_thread_alone_and_outside_it_the_whole_review(self):
         self.commit()
         self.start_watcher()
         self.batched()
@@ -3808,7 +3808,7 @@ class ReviewExport(NeovimHarness, unittest.TestCase):
         wait_for("the float", lambda: nvim.float_lines())
         nvim.command("messages clear")
 
-        nvim.keys("<leader>rE")
+        nvim.keys("<leader>ry")
 
         wait_for("the message", lambda: "Thread copied: paste it into an agent session" in nvim.messages())
         text = self.clipboard(nvim)
@@ -3819,7 +3819,7 @@ class ReviewExport(NeovimHarness, unittest.TestCase):
         self.assertIn("## How to reply", text)
         nvim.keys("q")
         nvim.lua("vim.fn.setreg('+', '')")
-        nvim.keys("<leader>rE")
+        nvim.keys("<leader>ry")
         wait_for("the whole review", lambda: "Unrelated question?" in self.clipboard(nvim))
         self.assertIn("Is this right?", self.clipboard(nvim))
 
@@ -3837,7 +3837,7 @@ class ReviewExport(NeovimHarness, unittest.TestCase):
 
         footer = nvim.lua("return vim.inspect(vim.api.nvim_win_get_config(0).footer)")
 
-        self.assertIn("<leader>rE copy for agent", footer)
+        self.assertIn("<leader>ry copy for agent", footer)
         self.assertEqual(nvim.lua("return { vim.fn.maparg('y', 'n', false, true).buffer, vim.fn.maparg('c', 'n', false, true).buffer }"), [])
 
     def test_the_message_counts_the_threads_that_need_an_answer(self):
@@ -3851,7 +3851,7 @@ class ReviewExport(NeovimHarness, unittest.TestCase):
         self.drawn(nvim)
         nvim.command("messages clear")
 
-        nvim.keys("<leader>rE")
+        nvim.keys("<leader>ry")
 
         wait_for("the message", lambda: "Export copied (2 threads need an answer): paste it into an agent session" in nvim.messages())
 
@@ -3859,7 +3859,7 @@ class ReviewExport(NeovimHarness, unittest.TestCase):
         nvim = self.an_open_review()
         nvim.command("messages clear")
 
-        nvim.keys("<leader>rE")
+        nvim.keys("<leader>ry")
 
         wait_for("the message", lambda: "Export copied (no thread needs an answer): paste it into an agent session" in nvim.messages())
         self.assertIn("Review export", self.clipboard(nvim))
@@ -3875,7 +3875,7 @@ class ReviewExport(NeovimHarness, unittest.TestCase):
         before = (self.api("GET", "/api/threads?view="), self.thread(tid))
         events = self.events_text()
 
-        nvim.keys("<leader>rE")
+        nvim.keys("<leader>ry")
         wait_for("the export", lambda: "Review export" in self.clipboard(nvim))
 
         self.assertEqual((self.api("GET", "/api/threads?view="), self.thread(tid)), before)
@@ -3890,7 +3890,7 @@ class ReviewExport(NeovimHarness, unittest.TestCase):
         wait_for("the review to open", lambda: nvim.status() != "")
         nvim.command("messages clear")
 
-        nvim.keys("<leader>rE")
+        nvim.keys("<leader>ry")
 
         wait_for("the message", lambda: "No system clipboard here: the export is in the unnamed register (paste it with p)" in nvim.messages())
         self.assertIn("Review export", nvim.lua("return vim.fn.getreg('\"')"))
@@ -3901,7 +3901,7 @@ class ReviewExport(NeovimHarness, unittest.TestCase):
                  " vim.schedule(function() on_answer('') end) end")
         nvim.command("messages clear")
 
-        nvim.keys("<leader>rE")
+        nvim.keys("<leader>ry")
 
         wait_for("the message", lambda: "Could not export: The watcher gave no export (is it up to date?)" in nvim.messages())
         self.assertEqual(self.clipboard(nvim), "")
@@ -3912,7 +3912,7 @@ class ReviewExport(NeovimHarness, unittest.TestCase):
                  " vim.schedule(function() on_answer(nil, { message = 'the commit messages could not be read' }) end) end")
         nvim.command("messages clear")
 
-        nvim.keys("<leader>rE")
+        nvim.keys("<leader>ry")
 
         wait_for("the message", lambda: "Could not export: the commit messages could not be read" in nvim.messages())
         self.assertEqual(self.clipboard(nvim), "")
@@ -3923,7 +3923,7 @@ class ReviewExport(NeovimHarness, unittest.TestCase):
         self.watcher.wait(15)
         nvim.command("messages clear")
 
-        nvim.keys("<leader>rE")
+        nvim.keys("<leader>ry")
 
         wait_for("the message", lambda: "No difftate is running: run `difftate` in a terminal" in nvim.messages())
         self.assertNotIn("Could not export", nvim.messages(), "said once, in the usual words")
@@ -3932,18 +3932,18 @@ class ReviewExport(NeovimHarness, unittest.TestCase):
         nvim = self.nvim()
         nvim.command("messages clear")
 
-        nvim.keys("<leader>rE")
+        nvim.keys("<leader>ry")
 
         wait_for("the message", lambda: "No review is open: open it to export" in nvim.messages())
 
     def test_the_key_is_free_in_lazyvim_core_and_can_be_changed_or_turned_off(self):
         nvim = self.nvim(opts={"keys": {"export": "<leader>gX"}})
-        self.assertEqual(nvim.lua("return vim.fn.maparg('<leader>rE', 'n')"), "")
+        self.assertEqual(nvim.lua("return vim.fn.maparg('<leader>ry', 'n')"), "")
         self.assertNotEqual(nvim.lua("return vim.fn.maparg('<leader>gX', 'n')"), "")
         off = self.nvim(opts={"keys": {"export": False}})
-        self.assertEqual(off.lua("return vim.fn.maparg('<leader>rE', 'n')"), "")
-        taken = self.nvim(before="vim.keymap.set('n', '<leader>rE', '<cmd>echo \"also\"<cr>', { desc = 'Also' })")
-        self.assertIn("<leader>rE is already mapped (Also): set opts.keys.export to another key", taken.messages())
+        self.assertEqual(off.lua("return vim.fn.maparg('<leader>ry', 'n')"), "")
+        taken = self.nvim(before="vim.keymap.set('n', '<leader>ry', '<cmd>echo \"also\"<cr>', { desc = 'Also' })")
+        self.assertIn("<leader>ry is already mapped (Also): set opts.keys.export to another key", taken.messages())
 
 
 @needs(MISSING_GITSIGNS)

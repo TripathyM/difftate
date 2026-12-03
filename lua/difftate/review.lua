@@ -740,7 +740,7 @@ end
 --- reviewer starts, as the browser does; to the unnamed register where there is no clipboard.
 --- It names the review's folder in its reply command, so the session can reply from anywhere.
 --- Exporting changes no thread. With a <thread> (its JSON), the export holds that thread alone
---- (?thread=<id>): the read float's <leader>rE.
+--- (?thread=<id>): the read float's <leader>ry.
 function M.export(thread)
   local review = open_review("export")
   if not review then
