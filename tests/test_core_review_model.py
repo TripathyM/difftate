@@ -253,7 +253,8 @@ class ChangingAThreadStatus(unittest.TestCase):
 
 class TheReviewerName(unittest.TestCase):
     """The reviewer is the role the rules check; the reviewer name says which
-    reviewer wrote a comment or changed a thread status."""
+    reviewer wrote a comment or changed a thread status, and the agent name
+    which coding agent wrote a reply."""
 
     def test_each_reviewers_comment_keeps_the_name_they_gave(self):
         review = Review()
@@ -282,13 +283,32 @@ class TheReviewerName(unittest.TestCase):
         review.set_status("reviewer", tid, "open")
         self.assertIsNone(review.thread(tid).status_by, "a change with no name names no one")
 
-    def test_only_a_reviewer_has_a_reviewer_name(self):
+    def test_a_note_never_has_a_name(self):
         review, tid = a_review_with_a_thread()
 
-        for author, kind in (("agent", "reply"), ("difftate", "progress")):
+        with self.assertRaises(NotAllowed):
+            review.add_comment("difftate", tid, "progress", "Thinking", by="security-bot")
+        self.assertEqual(len(review.thread(tid).comments), 1)
+
+    def test_a_coding_agents_reply_keeps_its_agent_name_and_where_it_came_from(self):
+        review, tid = a_review_with_a_thread()
+
+        review.add_comment("agent", tid, "reply", "Done.", by="opus", via="run")
+        review.add_comment("agent", tid, "reply", "Also done.", by="security-pass", via="session")
+        review.add_comment("agent", tid, "reply", "Old style.")
+
+        self.assertEqual([(c.by, c.via) for c in review.thread(tid).comments[1:]],
+                         [("opus", "run"), ("security-pass", "session"), (None, None)])
+
+    def test_only_a_reply_says_where_it_came_from(self):
+        review, tid = a_review_with_a_thread()
+
+        for author, kind in (("reviewer", "comment"), ("difftate", "progress")):
             with self.subTest(author=author):
                 with self.assertRaises(NotAllowed):
-                    review.add_comment(author, tid, kind, "Not a reviewer", by="security-bot")
+                    review.add_comment(author, tid, kind, "Not a reply", via="run")
+        with self.assertRaises(NotAllowed):
+            review.add_comment("agent", tid, "reply", "Where from?", via="somewhere")
         self.assertEqual(len(review.thread(tid).comments), 1)
 
     def test_a_review_rebuilt_from_its_events_keeps_the_names(self):
@@ -297,6 +317,7 @@ class TheReviewerName(unittest.TestCase):
         tid = events[0].thread_id
         events += review.add_comment("reviewer", tid, "comment", "And the docs?", by="docs-bot")
         events += review.set_status("reviewer", tid, "dismissed", by="docs-bot")
+        events += review.add_comment("agent", tid, "reply", "Done.", by="opus", via="run")
 
         self.assertEqual(Review.from_events(events).thread(tid), review.thread(tid))
 

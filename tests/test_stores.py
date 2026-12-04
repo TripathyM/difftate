@@ -45,7 +45,9 @@ WORK = [RunStarted("run-1", (T1, T2), ("c1", "c2"), {T1: (), T2: ("r0",)}, TIME)
 NAMED = [ThreadOpened(T1, None, TIME), CommentAdded(T1, Comment("c1", "reviewer", "comment", "Ready?", TIME, 1, "Ada")),
          CommentAdded(T1, Comment("c2", "reviewer", "comment", "Tests? ✨", TIME, 2, "security-bot")),
          CommentAdded(T1, Comment("c3", "reviewer", "comment", "No name", TIME, 3)),
-         ThreadStatusChanged(T1, "resolved", TIME, "security-bot"), ThreadStatusChanged(T1, "open", TIME)]
+         ThreadStatusChanged(T1, "resolved", TIME, "security-bot"), ThreadStatusChanged(T1, "open", TIME),
+         CommentAdded(T1, Comment("c4", "agent", "reply", "Done.", TIME, 4, "opus", "run")),
+         CommentAdded(T1, Comment("c5", "agent", "reply", "Also.", TIME, 5, "security-pass", "session"))]
 
 
 class StoreContract:
