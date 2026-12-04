@@ -48,6 +48,12 @@ watcher serves. Naming another base switches the folder's review to it.
   PUT   /api/viewed                     mark a file viewed, or not: {"file", "viewed"?: true|false
                                         (default true)}: {"files"}. 404 for a file
                                         that isn't in the changeset
+  PUT   /api/focus                      the reviewer's focus: the file they have open in a viewer
+                                        now, or none (idle, away, or reading threads): {"file": <a
+                                        file of the changeset> or null, "reviewer"?}: {"file",
+                                        "time"}. 400 for a file that isn't in the changeset. Kept
+                                        as a fact of the review, for the time per file: a viewer
+                                        sends it when the file changes, not on every move
   GET   /api/review-path[?view=<view>]  the review path the coding agent wrote in the folder
                                         (review-path.md, read at each request): {"path": null}
                                         without one, and when the file is broken (that is a warning
@@ -153,7 +159,7 @@ holder can give any name. A reply or note has none (403 for one that gives
 it). Only notes can be edited (403 otherwise). Errors are
 {"error": <message>} with status 400, 403, 404, 409 or 502. While another branch is
 checked out and a run keeps the watcher on this review, opening a thread or
-marking a file viewed gets 409, and every thread with an anchor is listed with
+marking a file viewed or reporting a file as the focus gets 409, and every thread with an anchor is listed with
 "inView": false and its own lines (the code on disk is the other branch's): the
 watcher moves to that branch's review once the run ends.
 
@@ -218,7 +224,7 @@ PAGE_FILES = {
     **{f"/{name}.js": (os.path.join(_HERE, "web", f"{name}.js"), "text/javascript; charset=utf-8")
        for name in ("actions", "api", "banners", "conversation", "cursor", "diff_rows", "dom", "draw_conversation",
                     "draw_files", "draw_header", "draw_markdown", "draw_settings", "draw_threads", "draw_toasts",
-                    "draw_tree", "draw_views", "draw_vim", "drafts", "file_tree", "files_changed", "held_open", "highlight", "keymap", "keys", "long_threads", "main",
+                    "draw_tree", "draw_views", "draw_vim", "drafts", "file_tree", "files_changed", "focus", "held_open", "highlight", "keymap", "keys", "long_threads", "main",
                     "markdown", "page", "picker", "poll", "scroll", "settings", "state", "submit", "tabs", "threads",
                     "toasts", "unread", "views", "vim", "words")},
 }
@@ -374,7 +380,7 @@ class ReviewApi:
     serves for a checked-out folder: an object with review (the use cases of
     the review served now, with its ports bound: main.bind_review: about
     ({"id", "branch", "base"}), list_threads, open_thread, add_comment,
-    edit_note, set_status, mark_viewed, list_viewed, read_review_path, review_path_problem (None, or why
+    edit_note, set_status, mark_viewed, list_viewed, report_focus, read_review_path, review_path_problem (None, or why
     review-path.md can't be used: a warning), set_done, read_done,
     set_mode, read_mode, set_agent_override, read_agent_override, submit,
     export, changeset and checked_out), shown (a ShownView), root (the
@@ -546,6 +552,17 @@ def _handler(folders, token, login, default_reviewer, page_url, on_stop):
         file, viewed = need(p, "file"), fields(p).get("viewed", True)
         return {"files": s.review.mark_viewed(need_text(file, "file"), need_bool(viewed, "viewed"))}
 
+    def put_focus(s, q, p):
+        file = need(p, "file")
+        if file is not None:
+            need_text(file, "file")
+        by = a_reviewer(s, p)
+        try:
+            focus = s.review.report_focus(file, by)
+        except NotFound as e:  # a file that isn't in the changeset is the request's fault
+            raise BadRequest(str(e)) from e
+        return {"file": focus.file, "time": focus.time}
+
     def put_done(s, q, p):
         done, author = need_bool(need(p, "done"), "done"), fields(p).get("author", "reviewer")
         return done_json(s.review.set_done(author, done))
@@ -599,6 +616,7 @@ def _handler(folders, token, login, default_reviewer, page_url, on_stop):
         ("PATCH", r"/api/threads/([^/]+)/status", patch_status, True),
         ("GET", r"/api/viewed", lambda s, q, p: {"files": s.review.list_viewed()}, True),
         ("PUT", r"/api/viewed", put_viewed, True),
+        ("PUT", r"/api/focus", put_focus, True),
         ("GET", r"/api/review-path", get_review_path, True),
         ("GET", r"/api/done", lambda s, q, p: done_json(s.review.read_done()), True),
         ("PUT", r"/api/done", put_done, True),

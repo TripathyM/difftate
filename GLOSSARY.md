@@ -25,6 +25,10 @@ A thread whose anchored code changed after the thread was written. It stays in t
 A file of the changeset that the reviewer marked as read. It stays viewed in every view, across reloads and commits, until the file's diff changes; then the mark is cleared.
 _Avoid_: seen, reviewed, read
 
+**Focus**:
+The file the reviewer has open in a viewer now, or none: idle, away from the viewer, or reading threads. A viewer reports each change; difftate keeps each one in the review and the review history, and reads the time per file from them. The review keeps no current file.
+_Avoid_: current file, active file, presence
+
 **Review mode**:
 How a review sends the reviewer's comments to the coding agent: live or batched. Each review has one, live until the reviewer changes it.
 _Avoid_: setting, flag

@@ -204,6 +204,21 @@ A thread, as every call returns it:
 
 - Offer it as text to copy into an agent session (or to a file the reviewer picks). It needs no coding agent and writes nothing.
 
+### 3.9 Time per file
+
+**What it is.** The reviewer's **focus** is the file they have open in your viewer now, or none: idle, away from the viewer, or reading threads rather than a file. Each change is kept in the review and its review history, so difftate can tell the reviewer how long they spent on each file. It is optional, and only the reviewer's viewer sends it.
+
+**Calls.**
+
+- `PUT /api/focus` sends `{"file": "<path>"}`, or `{"file": null}` for none (optional `reviewer`). Returns `{"file", "time"}`.
+
+**Rules.**
+
+- Send it when the open file changes, not on every move: the file whose diff is at the reading position, or the file of the window the reviewer is in.
+- Send `{"file": null}` when the reviewer leaves the viewer (its window loses the focus or is hidden), when they read threads rather than a file, and after 3 minutes with no key, scroll or click. Send the file again on the next one.
+- Send them one at a time, in order: the newest one counts, from every viewer on the review.
+- 400 for a file that isn't in the changeset; 409 for a file while another branch is checked out (`{"file": null}` is still kept).
+
 ### Calls that are not a capability
 
 - `POST /api/launch` sends `{}`. Returns `{"url"}`: a link that opens the browser viewer on the folder's review, with a single-use code. Your viewer can offer "open in the browser" with it.
