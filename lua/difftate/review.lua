@@ -535,7 +535,14 @@ function report_focus(review, idle_ms)
     end, { file = file })
   end
   return focus.start(function()
-    return (path_in_review(review, vim.api.nvim_get_current_buf()))
+    local buf = vim.api.nvim_get_current_buf()
+    if float.thread_in(buf) then
+      return nil -- reading a thread, not a file
+    end
+    if vim.api.nvim_win_get_config(0).relative ~= "" then
+      return nil, true -- the compose float or a picker over the file: the reviewer still has that one open
+    end
+    return (path_in_review(review, buf))
   end, function(file)
     table.insert(queue, file == nil and vim.NIL or file)
     next_one()

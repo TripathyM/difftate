@@ -153,6 +153,10 @@ class Neovim:
         """Run the Ex <command>, as the reviewer types it."""
         return self.lua(f"vim.cmd({vim_string(command)})")
 
+    def type(self, keys):
+        """Type <keys> as the reviewer does at the keyboard (nvim_input): keys() feeds them, as a plugin would."""
+        self.lua(f"vim.api.nvim_input({vim_string(keys)})")
+
     def keys(self, keys):
         """Press <keys> in normal mode (<leader> is the space, as in LazyVim). The screen is drawn first, as
         Neovim draws it before it waits for a key: what the reviewer sees when pressing one (the width of
@@ -4710,6 +4714,19 @@ class ReviewFocus(NeovimHarness, unittest.TestCase):
 
         self.focused("app.py", None)
 
+    def test_reading_a_thread_in_the_read_float_is_none_and_closing_it_is_the_file_again(self):
+        nvim = self.an_open_review()
+        self.batched()
+        self.a_thread("Why an f-string here?")
+        self.drawn(nvim)
+        self.focused("app.py")
+
+        nvim.command("2")
+        nvim.keys("<leader>rt")
+        self.focused("app.py", None)
+        nvim.keys("q")
+        self.focused("app.py", None, "app.py")
+
     def test_losing_the_focus_is_none_and_the_next_key_reports_the_file_again(self):
         nvim = self.an_open_review()
         self.focused("app.py")
@@ -4719,7 +4736,7 @@ class ReviewFocus(NeovimHarness, unittest.TestCase):
         nvim.command("doautocmd FocusGained")
         time.sleep(0.5)
         self.assertEqual(self.focus(), ["app.py", None])
-        nvim.keys("j")
+        nvim.type("j")
         self.focused("app.py", None, "app.py")
 
     def test_no_key_for_the_idle_time_is_none_and_the_next_key_reports_the_file_again(self):
@@ -4727,8 +4744,17 @@ class ReviewFocus(NeovimHarness, unittest.TestCase):
         self.focused("app.py")
 
         self.focused("app.py", None)
-        nvim.keys("j")
+        nvim.type("j")
         self.focused("app.py", None, "app.py")
+
+    def test_keys_a_plugin_feeds_are_not_the_reviewer_and_leave_them_idle(self):
+        nvim = self.an_open_review(idle_ms=self.IDLE_MS)
+        self.focused("app.py", None)
+
+        nvim.keys("j")
+        time.sleep(0.5)
+
+        self.assertEqual(self.focus(), ["app.py", None])
 
     def test_closing_the_review_is_none_and_nothing_is_reported_after(self):
         nvim = self.an_open_review()
