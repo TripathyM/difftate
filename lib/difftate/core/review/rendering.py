@@ -12,7 +12,7 @@ A thread is shown in full: a link in the middle of a long comment is not lost.
 An outdated thread says so, and shows the code it was written on: that code
 is no longer on its lines. Notes are left out: they cost tokens every time and
 say nothing about the code. Each comment names its reviewer, by reviewer name
-when it has one. Threads are the core's (model.py, Thread).
+when it has one; an export also names a reply's agent, by agent name. Threads are the core's (model.py, Thread).
 """
 from __future__ import annotations
 
@@ -50,21 +50,22 @@ def conversation(t: Thread) -> List[Comment]:
     return [c for c in t.comments if c.kind in ("comment", "reply")]
 
 
-def speaker(c: Comment, new_ids: Collection[str] = (), agent: str = "you") -> str:
-    """Who wrote <c>: the coding agent (<agent>), or the reviewer, with their
-    reviewer name when it has one."""
+def speaker(c: Comment, new_ids: Collection[str] = (), agent: str = "you", named_replies: bool = False) -> str:
+    """Who wrote <c>: the coding agent (<agent>, or "agent <name>" for a reply
+    with an agent name when <named_replies>), or the reviewer, with their
+    reviewer name when it has one. The role always comes before a name."""
     if c.kind == "reply":
-        return agent
+        return f"agent {c.by}" if named_replies and c.by is not None else agent
     reviewer = "reviewer" if c.by is None else f"reviewer {c.by}"
     return f"{reviewer} (new)" if c.id in new_ids else reviewer
 
 
 def render_full(t: Thread, new_ids: Collection[str], with_status: bool = False, state: Optional[str] = None,
-                agent: str = "you") -> str:
+                agent: str = "you", named_replies: bool = False) -> str:
     """<t> with its code and every comment and reply. <with_status> adds its
     thread status to the heading, and <state> its thread state by name (held,
     waiting, replied…), as an open thread has one. The coding agent's replies
-    are <agent>'s lines."""
+    are <agent>'s lines, or their agent's when <named_replies>."""
     outdated = t.outdated
     shown_state = f" ({state})" if state else ""
     lines = [f"### Thread {t.id[:8]} — {location(t)}{f' — {t.status}' if with_status else ''}{shown_state}"
@@ -75,5 +76,5 @@ def render_full(t: Thread, new_ids: Collection[str], with_status: bool = False, 
         if len(code_lines) > ANCHOR_MAX_LINES:
             code_lines = code_lines[:ANCHOR_MAX_LINES] + [f"… ({len(code_lines) - ANCHOR_MAX_LINES} more lines)"]
         lines += ["Code when the thread was written:" if outdated else "Code:", "```", *code_lines, "```"]
-    lines += [f"{speaker(c, new_ids, agent)}: {c.body.strip()}" for c in conversation(t)]
+    lines += [f"{speaker(c, new_ids, agent, named_replies)}: {c.body.strip()}" for c in conversation(t)]
     return "\n".join(lines)

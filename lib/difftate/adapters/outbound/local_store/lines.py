@@ -18,7 +18,8 @@ A line is written with its keys in the order local.py wrote them, so the
 same events give the same bytes as the old LocalStore
 (tests/fixtures/todays-review). A comment or status line with a reviewer
 name has "by" too, after "author" or "status"; a line with none has no "by",
-as no line had before reviewer names.
+as no line had before reviewer names. A reply line that says where it came
+from has "via" after "by" (or "author"), as no line had before agent names.
 """
 from __future__ import annotations
 
@@ -41,7 +42,7 @@ def _anchor(line: Optional[Dict[str, Any]]) -> Optional[Anchor]:
 
 def _comment(line: Dict[str, Any]) -> Comment:
     return Comment(line["id"], line["author"], line["kind"], line["body"], line["time"], line["seq"],
-                   line.get("by"))
+                   line.get("by"), line.get("via"))
 
 
 def event_from_line(line: Dict[str, Any]) -> Event:
@@ -101,13 +102,14 @@ def _anchor_line(anchor: Optional[Anchor]) -> Optional[Dict[str, Any]]:
             "code": anchor.code, "snapshot": anchor.snapshot_id, "view": anchor.view, "commit": anchor.commit}
 
 
-def _by(by: Optional[str]) -> Dict[str, Any]:
-    """The "by" key of a line with a reviewer name; none without one."""
-    return {} if by is None else {"by": by}
+def _names(by: Optional[str], via: Optional[str] = None) -> Dict[str, Any]:
+    """The "by" key of a line with a name, and the "via" key of a reply that
+    says where it came from; none without them."""
+    return {**({} if by is None else {"by": by}), **({} if via is None else {"via": via})}
 
 
 def _comment_line(kind: str, thread_id: str, comment: Comment) -> Dict[str, Any]:
-    return {"id": comment.id, "author": comment.author, **_by(comment.by), "kind": comment.kind,
+    return {"id": comment.id, "author": comment.author, **_names(comment.by, comment.via), "kind": comment.kind,
             "body": comment.body, "time": comment.time, "seq": comment.seq, "type": kind, "thread": thread_id}
 
 
@@ -122,7 +124,7 @@ def line_from_event(event: Event) -> Dict[str, Any]:
         line = _comment_line("note", event.thread_id, event.comment)
         return line if event.final else dict(line, final=False)
     if isinstance(event, ThreadStatusChanged):
-        return {"type": "status", "thread": event.thread_id, "status": event.status, **_by(event.by),
+        return {"type": "status", "thread": event.thread_id, "status": event.status, **_names(event.by),
                 "time": event.time}
     if isinstance(event, ThreadMoved):
         return {"type": "moved", "thread": event.thread_id, "startLine": event.start_line,

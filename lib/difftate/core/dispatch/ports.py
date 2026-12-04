@@ -30,7 +30,7 @@ class CodingAgentRun(Protocol):
 class ForAskingTheCodingAgent(Protocol):
     """The coding agent: Claude Code or OpenCode."""
 
-    name: str  # as the terminal names it ("claude")
+    name: str  # its name in the agent list ("opus"), as the terminal and a run's replies name it
     reply_command: str  # how the coding agent answers a thread, as the prompt names it
 
     def start(self, prompt: str, threads: Sequence[str]) -> CodingAgentRun:
@@ -96,7 +96,8 @@ class ReviewForDispatch(Protocol):
 
     def start_run(self, threads: Sequence[Thread]) -> Run: ...
 
-    def add_comment(self, author: str, thread_id: str, kind: str, body: str) -> Comment: ...
+    def add_comment(self, author: str, thread_id: str, kind: str, body: str,
+                    by: Optional[str] = None, via: Optional[str] = None) -> Comment: ...
 
     def edit_note(self, author: str, note_id: str, kind: str, body: str, final: bool = False) -> Comment: ...
 

@@ -26,9 +26,9 @@ from difftate.core.review.use_cases.set_status import set_status  # noqa: E402
 from difftate.core.review.use_cases.start_run import start_run  # noqa: E402
 
 
-def reply_command(folder=None):
-    """How the fake reply channel names its command: with the folder when one was given."""
-    return "dt-reply" if folder is None else f"dt-reply --folder {folder}"
+def reply_command(folder=None, name=None):
+    """How the fake reply channel names its command: with the folder and the agent name when given."""
+    return "dt-reply" + ("" if folder is None else f" --folder {folder}") + ("" if name is None else f" --by {name}")
 
 
 class ExportTest(unittest.TestCase):
@@ -44,15 +44,15 @@ class ExportTest(unittest.TestCase):
         return open_thread(self.store, self.notes, self.code, self.history, "reviewer", body, anchor,
                            by=by).thread.id
 
-    def reply(self, tid, body="Because it reads better."):
+    def reply(self, tid, body="Because it reads better.", by=None, via=None):
         """A run on the thread answers it: the reply comes after the run took its comments."""
         threads = [t.thread for t in list_threads(self.store, self.notes, self.code) if t.thread.id == tid]
         start_run(self.store, self.notes, self.history, threads)
-        add_comment(self.store, self.notes, self.history, "agent", tid, "reply", body)
+        add_comment(self.store, self.notes, self.history, "agent", tid, "reply", body, by, via)
         end_run(self.store, self.notes, self.history, "done")
 
-    def export(self, folder=None, code=None, thread=None):
-        return export_review(self.store, self.notes, code or self.code, reply_command, folder, thread)
+    def export(self, folder=None, code=None, thread=None, name=None):
+        return export_review(self.store, self.notes, code or self.code, reply_command, folder, thread, name)
 
     def section(self, text, heading):
         """The part of <text> under <heading> (its line starts with it), up to the next heading."""
@@ -112,6 +112,17 @@ class TheThreads(ExportTest):
         self.assertLess(text.index("reviewer Ada: First."), text.index(long_middle))
         self.assertLess(text.index(long_middle), text.index("coding agent: Done."))
         self.assertNotIn("**", text)
+
+    def test_show_a_named_reply_as_agent_and_its_name_and_an_unnamed_one_as_before(self):
+        tid = self.a_thread("Ready?", by="security-bot")
+        self.reply(tid, "From the run.", by="opus", via="run")
+        self.reply(tid, "From a session.", by="security-pass", via="session")
+        self.reply(tid, "From before names.")
+
+        text = self.export()
+
+        self.assertIn("reviewer security-bot: Ready?\nagent opus: From the run.\n"
+                      "agent security-pass: From a session.\ncoding agent: From before names.", text)
 
     def test_show_the_code_they_were_written_on(self):
         self.a_thread()
@@ -207,6 +218,15 @@ class HowToReply(ExportTest):
         how = self.section(self.export(folder="/work/demo"), "## How to reply")
 
         self.assertIn('dt-reply --folder /work/demo <thread> "<answer>"', how)
+
+    def test_names_the_agent_name_in_the_command_when_one_was_given(self):
+        self.a_thread()
+
+        how = self.section(self.export(name="security-pass"), "## How to reply")
+        both = self.section(self.export(folder="/work/demo", name="security-pass"), "## How to reply")
+
+        self.assertIn('dt-reply --by security-pass <thread> "<answer>"', how)
+        self.assertIn('dt-reply --folder /work/demo --by security-pass <thread> "<answer>"', both)
 
     def test_comes_last(self):
         self.a_thread()

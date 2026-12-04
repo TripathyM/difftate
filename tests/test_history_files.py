@@ -74,13 +74,16 @@ class TheReviewHistoryFiles(unittest.TestCase):
 
         HistoryFiles(ABOUT, folder).record([
             CommentAdded("t1", Comment("c1", "reviewer", "comment", "Tests?", time, 1, "security-bot")),
-            ThreadStatusChanged("t1", "resolved", time, "security-bot")])
+            ThreadStatusChanged("t1", "resolved", time, "security-bot"),
+            CommentAdded("t1", Comment("c2", "agent", "reply", "Yes.", time, 2, "opus", "run"))])
 
         self.assertEqual([json.loads(line) for line in lines_in(folder)], [
             dict({"id": "c1", "author": "reviewer", "by": "security-bot", "kind": "comment", "body": "Tests?",
                   "time": time, "seq": 1, "type": "comment", "thread": "t1"}, **ABOUT),
             dict({"type": "status", "thread": "t1", "status": "resolved", "by": "security-bot", "time": time},
-                 **ABOUT)])
+                 **ABOUT),
+            dict({"id": "c2", "author": "agent", "by": "opus", "via": "run", "kind": "reply", "body": "Yes.",
+                  "time": time, "seq": 2, "type": "comment", "thread": "t1"}, **ABOUT)])
 
     def test_every_done_mark_is_a_line_with_its_time_and_commit(self):
         folder = os.path.join(self.tmp, "history")

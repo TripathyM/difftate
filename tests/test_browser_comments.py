@@ -55,7 +55,7 @@ console.log(JSON.stringify(m.pageModel(s).body));""")
                                                and (t["outdated"] or t["anchor"]["endLine"] <= 2)))
         self.assertTrue(under)
         card = next(r for r in app["rows"] if r["kind"] == "below")["threads"][0]
-        self.assertEqual((card["written"], card["comments"][0]["who"]), (None, "Test"))
+        self.assertEqual((card["written"], card["comments"][0]["who"]), (None, "reviewer Test"))
 
     def test_a_draft_is_a_comment_box_under_its_last_line_named_by_its_lines(self):
         body = self.body("pick(spot(5), spot(7));")
