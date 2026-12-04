@@ -7,6 +7,7 @@ DIFFTATE_HOME point into the temporary folder. Focus reports come at once, so
 the times a watcher gives are 0 minutes: the table with real minutes is
 printed from a fixed answer (feedback_lines).
 """
+import datetime
 import json
 import os
 import subprocess
@@ -18,6 +19,8 @@ sys.path.insert(0, os.path.join(ROOT, "lib"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from difftate.adapters.inbound.cli.feedback import feedback_lines  # noqa: E402
+from difftate.adapters.outbound.history_files import HistoryFiles  # noqa: E402
+from difftate.core.review.model import DoneMarked, FileViewed, FocusChanged  # noqa: E402
 from test_watcher import DIFFTATE, Harness  # noqa: E402
 
 
@@ -74,10 +77,10 @@ class TheFeedbackCommand(Harness, unittest.TestCase):
         self.assertEqual((code, out), (1, f"Error: {self.home} is not a git repository\n"))
 
     def test_a_flag_it_does_not_know_is_refused(self):
-        code, out, _ = self.feedback("--week")
+        code, out, _ = self.feedback("--weak")
 
         self.assertEqual(code, 1)
-        self.assertTrue(out.startswith("Unknown flag: --week"), out)
+        self.assertTrue(out.startswith("Unknown flag: --weak"), out)
 
 
 class TheTable(unittest.TestCase):

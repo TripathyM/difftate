@@ -13,6 +13,7 @@ import subprocess
 import tempfile
 import time
 
+from ....core.review.week import DEMO_BRANCH
 from . import one_watcher
 from .difftate import ask, said, stop_running, with_folder
 from .options import Exit
@@ -32,7 +33,7 @@ folder and a watcher: your own difftate folder is never read or written. Running
 replaces the earlier demo. It prints how to open your editor on it, and how to remove it."""
 
 BASE = "main"
-BRANCH = "demo-languages"
+BRANCH = DEMO_BRANCH  # the week's feedback leaves it out
 # How long the demo waits for its watcher to find the outdated thread
 OUTDATING_S = 30
 # The demo's whole agent list: its command does nothing, so nothing real ever replies

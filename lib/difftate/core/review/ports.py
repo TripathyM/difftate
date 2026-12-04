@@ -8,6 +8,7 @@ from __future__ import annotations
 from typing import List, Protocol
 
 from .model import Event
+from .week import ReviewInHistory
 
 
 class ForKeepingTheReview(Protocol):
@@ -33,4 +34,13 @@ class ForRecordingReviewHistory(Protocol):
     def record(self, events: List[Event]) -> None:
         """Add <events> to the review history: the same events the store
         keeps, never a note that isn't final yet."""
+        ...
+
+
+class ForReadingReviewHistory(Protocol):
+    """The review history, read: never changed by reading it."""
+
+    def reviews_since(self, time: str) -> List[ReviewInHistory]:
+        """Each review with events in the review history since about <time>
+        (whole months: the reader picks the events it needs), its events oldest first."""
         ...

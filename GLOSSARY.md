@@ -30,7 +30,7 @@ The file the reviewer has open in a viewer now, or none: idle, away from the vie
 _Avoid_: current file, active file, presence
 
 **Feedback**:
-Where the reviewer's time went in a review, read from its focus when asked: each changed file's minutes beside the review path's estimate (a stop's covers its side files), and the idle time, left out. Facts only: nothing reads the code or the comments.
+Where the reviewer's time went in a review, read from its focus when asked: each changed file's minutes beside the review path's estimate (a stop's covers its side files), and the idle time, left out. Across the last 7 days' reviews in the review history, it is the reviewer's habits: the read and skim stops' time against their estimates, and the kinds of files with no time and no comment. Facts only: nothing reads the code or the comments.
 _Avoid_: report, stats, analytics
 
 **Review mode**:

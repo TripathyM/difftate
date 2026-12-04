@@ -49,6 +49,7 @@ from .core.review.use_cases.read_review_path import read_review_path
 from .core.review.use_cases.review_path_problem import review_path_problem
 from .core.review.use_cases.recover_runs import recover_runs
 from .core.review.use_cases.read_feedback import read_feedback
+from .core.review.use_cases.read_week_feedback import read_week_feedback
 from .core.review.use_cases.report_focus import report_focus
 from .core.review.use_cases.set_agent_override import set_agent_override
 from .core.review.use_cases.set_done import set_done
@@ -333,6 +334,7 @@ def wiring():
         review_api=review_api,
         loop=loop,
         done_status=done_status,
+        week_feedback=lambda: read_week_feedback(REVIEW_HISTORY({}, os.path.join(difftate_home(), "history"))),
     )
 
 
