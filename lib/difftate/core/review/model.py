@@ -6,7 +6,8 @@ rules and returns events: facts in the past tense. apply() is the only place
 the Review's state changes, so a Review rebuilt from its events is the same
 Review. There is one event type for each line type the local store keeps
 ("opened", "comment", "note", "status", "moved", "outdated", "run",
-"run-ended", "viewed", "done", "undone", "done-cleared", "mode", "agent", "submitted").
+"run-ended", "viewed", "done", "undone", "done-cleared", "mode", "agent", "submitted",
+"focus").
 
 The rules:
   1. Only a reviewer opens a thread or changes its thread status, and only
@@ -24,7 +25,8 @@ The rules:
 A thread moves with its code, or is outdated, only as difftate finds it
 (move_with_code). A file stays viewed until its diff in the changeset
 changes. While another branch is checked out, nothing that reads the code
-changes the review.
+changes the review. The reviewer's focus is a fact kept for the feedback: the
+Review keeps no current file.
 """
 from __future__ import annotations
 
@@ -290,6 +292,16 @@ class FileViewed:
 
 
 @dataclass(frozen=True)
+class FocusChanged:
+    """The reviewer has <file> open in a viewer from <time>, or none (None:
+    idle, away from the viewer, or reading threads), as <by> (a reviewer name,
+    or None) (the "focus" line). Only a reviewer reports it."""
+    file: Optional[str]
+    time: str
+    by: Optional[str] = None
+
+
+@dataclass(frozen=True)
 class DoneMarked:
     """A reviewer marked the review Done at <commit> (the "done" line).
     <review_path> is the text of review-path.md as it was then, or None when
@@ -347,7 +359,7 @@ def submitted(events: List[Event]) -> Tuple[str, ...]:
 
 Event = Union[ThreadOpened, CommentAdded, NoteWritten, ThreadStatusChanged, ThreadMoved, ThreadOutdated,
               RunStarted, RunEnded, FileViewed, DoneMarked, DoneUndone, DoneCleared, ModeChanged,
-              AgentOverridden, ReviewSubmitted]
+              AgentOverridden, ReviewSubmitted, FocusChanged]
 
 
 def lasting(events: List[Event]) -> List[Event]:
@@ -631,6 +643,18 @@ class Review:
             self.apply(event)
         return events
 
+    # ── The reviewer's focus ─────────────────────────────────────────────────
+    def report_focus(self, file: Optional[str], changed: Collection[str], on_branch: bool = True,
+                     by: Optional[str] = None) -> List[Event]:
+        """The reviewer has <file> open now, or none (None). <changed>: the
+        files of the changeset now, from the code reader. None needs no code:
+        it is kept while another branch is checked out too."""
+        if file is not None:
+            _need_branch(on_branch)
+            if file not in changed:
+                raise NotFound(f"{file} is not in the changeset")
+        return [FocusChanged(file, _now(), by)]
+
     # ── Done ─────────────────────────────────────────────────────────────────
     def done(self) -> Optional[DoneMark]:
         """The mark that made the review Done (kind "done"), or None when it
@@ -835,6 +859,8 @@ class Review:
             self._done = self._last_mark if kind == "done" else None
         elif isinstance(event, AgentOverridden):
             self._agent = event.agent
+        elif isinstance(event, FocusChanged):
+            pass  # a fact for the time per file: the Review keeps no current file
         elif isinstance(event, ReviewSubmitted):
             self._submitted_at = self._seq
         elif isinstance(event, ModeChanged):

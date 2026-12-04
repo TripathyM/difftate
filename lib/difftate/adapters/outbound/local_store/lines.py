@@ -7,17 +7,19 @@ existing reviews hold):
   run → RunStarted           run-ended → RunEnded       viewed → FileViewed
   done → DoneMarked          undone → DoneUndone        done-cleared → DoneCleared
   mode → ModeChanged         submitted → ReviewSubmitted
-  agent → AgentOverridden
+  agent → AgentOverridden    focus → FocusChanged
 A "done" line has "reviewPath", the review path's text, only when there was a file.
 A "note" line is a note's final body: notes are stored only once final. A
 note given to the store before it is final (the core gives none: lasting)
 keeps "final": false in its line, so it reads back as it was given; no such
 line was ever written before the core.
 
+A "focus" line's "file" is null for none.
+
 A line is written with its keys in the order local.py wrote them, so the
 same events give the same bytes as the old LocalStore
 (tests/fixtures/todays-review). A comment or status line with a reviewer
-name has "by" too, after "author" or "status"; a line with none has no "by",
+name has "by" too, after "author", "status" or a focus's "file"; a line with none has no "by",
 as no line had before reviewer names.
 """
 from __future__ import annotations
@@ -26,7 +28,7 @@ import json
 from typing import Any, Dict, List, Optional
 
 from ....core.review.model import (
-    AgentOverridden, Anchor, Comment, CommentAdded, DoneCleared, DoneMarked, DoneUndone, Event, FileViewed, ModeChanged, NoteWritten,
+    AgentOverridden, Anchor, Comment, CommentAdded, DoneCleared, DoneMarked, DoneUndone, Event, FileViewed, FocusChanged, ModeChanged, NoteWritten,
     ReviewSubmitted, RunEnded, RunStarted, ThreadMoved, ThreadOpened, ThreadOutdated, ThreadStatusChanged,
 )
 
@@ -79,6 +81,8 @@ def event_from_line(line: Dict[str, Any]) -> Event:
         return AgentOverridden(line["agent"], line["time"])
     if kind == "submitted":
         return ReviewSubmitted(tuple(line["threads"]), line["time"])
+    if kind == "focus":
+        return FocusChanged(line["file"], line["time"], line.get("by"))
     raise KeyError(f"no event in a {kind!r} line")
 
 
@@ -152,6 +156,8 @@ def line_from_event(event: Event) -> Dict[str, Any]:
         return {"type": "agent", "agent": event.agent, "time": event.time}
     if isinstance(event, ReviewSubmitted):
         return {"type": "submitted", "threads": list(event.threads), "time": event.time}
+    if isinstance(event, FocusChanged):
+        return {"type": "focus", "file": event.file, **_by(event.by), "time": event.time}
     raise TypeError(f"no line for {event!r}")
 
 

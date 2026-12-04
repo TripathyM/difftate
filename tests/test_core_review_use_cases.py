@@ -17,7 +17,7 @@ from core_fakes import CodeThatCantKeep, FakeCode, FakeHistory, UnreadableCode  
 from difftate.adapters.outbound.memory_store import MemoryStore  # noqa: E402
 from difftate.core.changes.model import FileInView  # noqa: E402
 from difftate.core.review.model import (  # noqa: E402
-    Anchor, Comment, CommentAdded, Conflict, CouldNotRead, NotAllowed, NotFound, NotesInProgress, NoteWritten,
+    Anchor, Comment, CommentAdded, Conflict, CouldNotRead, FocusChanged, NotAllowed, NotFound, NotesInProgress, NoteWritten,
     Review, RunEnded, ThreadOpened,
 )
 from difftate.core.review.use_cases.add_comment import add_comment  # noqa: E402
@@ -29,6 +29,7 @@ from difftate.core.review.use_cases.mark_viewed import mark_viewed  # noqa: E402
 from difftate.core.review.use_cases.move_with_code import move_with_code  # noqa: E402
 from difftate.core.review.use_cases.open_thread import open_thread  # noqa: E402
 from difftate.core.review.use_cases.recover_runs import recover_runs  # noqa: E402
+from difftate.core.review.use_cases.report_focus import report_focus  # noqa: E402
 from difftate.core.review.use_cases.set_status import set_status  # noqa: E402
 from difftate.core.review.use_cases.start_run import start_run  # noqa: E402
 
@@ -313,6 +314,32 @@ class ListingViewedFiles(UseCaseTest):
         self.assertEqual(self.code.reads, 0)
         self.code.checked_out = True
         self.assertEqual(list_viewed(self.store, self.code, self.history), [])
+
+
+class ReportingTheReviewersFocus(UseCaseTest):
+    def test_each_focus_is_kept_and_recorded_with_its_file_or_none_and_the_reviewer_name(self):
+        on_app = report_focus(self.store, self.code, self.history, "app.py", "Ada")
+        idle = report_focus(self.store, self.code, self.history, None, "Ada")
+
+        self.assertEqual((on_app.file, on_app.by, idle.file), ("app.py", "Ada", None))
+        self.assertIsInstance(on_app, FocusChanged)
+        self.assertEqual(self.store.load(), [on_app, idle])
+        self.assertEqual(self.history.recorded, self.store.load())
+
+    def test_a_file_that_is_not_in_the_changeset_is_not_found_and_nothing_is_kept(self):
+        with self.assertRaises(NotFound):
+            report_focus(self.store, self.code, self.history, "gone.py")
+
+        self.assertEqual((self.store.load(), self.history.recorded), ([], []))
+
+    def test_while_another_branch_is_checked_out_a_file_conflicts_and_none_is_still_kept(self):
+        self.code.checked_out = False
+
+        with self.assertRaises(Conflict):
+            report_focus(self.store, self.code, self.history, "app.py")
+        idle = report_focus(self.store, self.code, self.history, None)
+
+        self.assertEqual((self.store.load(), self.code.reads), ([idle], 0))
 
 
 class ForRunningTheLoop(unittest.TestCase):

@@ -23,7 +23,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from difftate.adapters.outbound.history_files import HistoryFiles  # noqa: E402
 from difftate.adapters.outbound.local_store.lines import read_events  # noqa: E402
 from difftate.core.review.model import (  # noqa: E402
-    Comment, CommentAdded, DoneCleared, DoneMarked, DoneUndone, ThreadOpened, ThreadStatusChanged,
+    Comment, CommentAdded, DoneCleared, DoneMarked, DoneUndone, FocusChanged, ThreadOpened, ThreadStatusChanged,
 )
 from test_core_replay import TODAYS_REVIEW  # noqa: E402
 
@@ -81,6 +81,16 @@ class TheReviewHistoryFiles(unittest.TestCase):
                   "time": time, "seq": 1, "type": "comment", "thread": "t1"}, **ABOUT),
             dict({"type": "status", "thread": "t1", "status": "resolved", "by": "security-bot", "time": time},
                  **ABOUT)])
+
+    def test_each_focus_is_a_line_with_its_file_or_none_its_time_and_the_reviewer_name(self):
+        folder = os.path.join(self.tmp, "history")
+        time = "2026-11-07T10:00:00.000Z"
+
+        HistoryFiles(ABOUT, folder).record([FocusChanged("app.py", time, "Ada"), FocusChanged(None, time)])
+
+        self.assertEqual([json.loads(line) for line in lines_in(folder)], [
+            dict({"type": "focus", "file": "app.py", "by": "Ada", "time": time}, **ABOUT),
+            dict({"type": "focus", "file": None, "time": time}, **ABOUT)])
 
     def test_every_done_mark_is_a_line_with_its_time_and_commit(self):
         folder = os.path.join(self.tmp, "history")

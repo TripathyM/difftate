@@ -20,7 +20,7 @@ sys.path.insert(0, os.path.join(ROOT, "lib"))
 from difftate.adapters.outbound.local_store import LocalStore  # noqa: E402
 from difftate.adapters.outbound.memory_store import MemoryStore  # noqa: E402
 from difftate.core.review.model import (  # noqa: E402
-    AgentOverridden, Anchor, Comment, CommentAdded, DoneCleared, DoneMarked, DoneUndone, FileViewed, ModeChanged, NoteWritten,
+    AgentOverridden, Anchor, Comment, CommentAdded, DoneCleared, DoneMarked, DoneUndone, FileViewed, FocusChanged, ModeChanged, NoteWritten,
     ReviewSubmitted, RunEnded, RunStarted, ThreadMoved, ThreadOpened, ThreadOutdated, ThreadStatusChanged,
 )
 
@@ -40,12 +40,13 @@ WORK = [RunStarted("run-1", (T1, T2), ("c1", "c2"), {T1: (), T2: ("r0",)}, TIME)
         ThreadOutdated(T1, TIME), FileViewed("app.py", "c" * 40, TIME), FileViewed("app.py", None, TIME),
         DoneMarked("d" * 40, TIME), DoneUndone("d" * 40, TIME), DoneMarked("d" * 40, TIME, "## 1. app.py\n### Why?\nBecause \u2728\n"),
         DoneCleared("e" * 40, TIME), ModeChanged("batched", TIME), ReviewSubmitted((T1, T2), TIME), ModeChanged("live", TIME),
-        AgentOverridden("work", TIME), AgentOverridden("", TIME)]
-# A reviewer name on comments and status changes, beside ones with none
+        AgentOverridden("work", TIME), AgentOverridden("", TIME), FocusChanged("app.py", TIME), FocusChanged(None, TIME)]
+# A reviewer name on comments, status changes and focus, beside ones with none
 NAMED = [ThreadOpened(T1, None, TIME), CommentAdded(T1, Comment("c1", "reviewer", "comment", "Ready?", TIME, 1, "Ada")),
          CommentAdded(T1, Comment("c2", "reviewer", "comment", "Tests? ✨", TIME, 2, "security-bot")),
          CommentAdded(T1, Comment("c3", "reviewer", "comment", "No name", TIME, 3)),
-         ThreadStatusChanged(T1, "resolved", TIME, "security-bot"), ThreadStatusChanged(T1, "open", TIME)]
+         ThreadStatusChanged(T1, "resolved", TIME, "security-bot"), ThreadStatusChanged(T1, "open", TIME),
+         FocusChanged("app.py", TIME, "Ada"), FocusChanged(None, TIME, "Ada")]
 
 
 class StoreContract:

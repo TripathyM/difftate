@@ -3654,6 +3654,113 @@
  },
  {
   "request": [
+   "PUT",
+   "/api/focus",
+   {
+    "file": "app.py"
+   }
+  ],
+  "status": 200,
+  "answer": {
+   "file": "app.py",
+   "time": "<time>"
+  }
+ },
+ {
+  "request": [
+   "PUT",
+   "/api/focus",
+   {
+    "file": "long.py",
+    "reviewer": "Ada"
+   }
+  ],
+  "status": 200,
+  "answer": {
+   "file": "long.py",
+   "time": "<time>"
+  }
+ },
+ {
+  "request": [
+   "PUT",
+   "/api/focus",
+   {
+    "file": null
+   }
+  ],
+  "status": 200,
+  "answer": {
+   "file": null,
+   "time": "<time>"
+  }
+ },
+ {
+  "request": [
+   "PUT",
+   "/api/focus",
+   {
+    "file": "nope.py"
+   }
+  ],
+  "status": 400,
+  "answer": {
+   "error": "nope.py is not in the changeset"
+  }
+ },
+ {
+  "request": [
+   "PUT",
+   "/api/focus",
+   {}
+  ],
+  "status": 400,
+  "answer": {
+   "error": "missing file"
+  }
+ },
+ {
+  "request": [
+   "PUT",
+   "/api/focus",
+   {
+    "file": ""
+   }
+  ],
+  "status": 400,
+  "answer": {
+   "error": "need file"
+  }
+ },
+ {
+  "request": [
+   "PUT",
+   "/api/focus",
+   {
+    "file": 5
+   }
+  ],
+  "status": 400,
+  "answer": {
+   "error": "need file"
+  }
+ },
+ {
+  "request": [
+   "PUT",
+   "/api/focus",
+   {
+    "file": "app.py",
+    "reviewer": ""
+   }
+  ],
+  "status": 400,
+  "answer": {
+   "error": "reviewer must be a name: one line of text, at most 100 characters"
+  }
+ },
+ {
+  "request": [
    "GET",
    "/api/threads",
    null
@@ -4851,6 +4958,33 @@
    "files": [
     "app.py"
    ]
+  }
+ },
+ {
+  "request": [
+   "PUT",
+   "/api/focus",
+   {
+    "file": "app.py"
+   }
+  ],
+  "status": 409,
+  "answer": {
+   "error": "another branch is checked out: the watcher moves to its review once the run in progress ends"
+  }
+ },
+ {
+  "request": [
+   "PUT",
+   "/api/focus",
+   {
+    "file": null
+   }
+  ],
+  "status": 200,
+  "answer": {
+   "file": null,
+   "time": "<time>"
   }
  },
  {
