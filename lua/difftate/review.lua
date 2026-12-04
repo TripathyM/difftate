@@ -12,6 +12,7 @@ local look = require("difftate.look")
 local mode = require("difftate.mode")
 local done = require("difftate.done")
 local export = require("difftate.export")
+local focus = require("difftate.focus")
 local nav = require("difftate.nav")
 local pick = require("difftate.pick")
 local review_path = require("difftate.review_path")
@@ -22,6 +23,7 @@ local M = {}
 
 local current -- the open review, or the one opening: { watcher, base, ... }
 local show_sidebar, refresh_sidebar -- the changed files sidebar, below
+local report_focus -- the reviewer's focus, below
 
 local function say(message, level)
   vim.notify(message, level or vim.log.levels.INFO, { title = "difftate" })
@@ -368,6 +370,9 @@ function M.open(cwd, opts)
                 look.show(watcher.top, opts.diff)
                 read_threads(review, function()
                   start_polling(review, opts.poll_ms)
+                  if current == review then
+                    review.stop_focus = report_focus(review, opts.idle_ms)
+                  end
                 end)
               end)
             end)
@@ -385,6 +390,9 @@ function M.close()
     return
   end
   stop_polling(current)
+  if current.stop_focus then
+    current.stop_focus()
+  end
   if current.sidebar then
     current.sidebar.close()
   end
@@ -504,6 +512,34 @@ local function path_in_review(review, buf)
     return nil, ("%s is not in %s, the folder of the review"):format(vim.fn.fnamemodify(name, ":~"), review.watcher.top)
   end
   return path:sub(#top + 2)
+end
+
+-- Tell the review API the reviewer's focus in the open <review> (focus.lua) until the returned stop(): the
+-- file of the current window, else none. One report at a time, in order (viewer guide 3.9). A file it
+-- refuses (not in the changeset, another branch checked out) is sent as none, so that no time goes on
+-- counting for the file before; a failed none is dropped: the next change reports again.
+function report_focus(review, idle_ms)
+  local queue, busy = {}, false
+  local function next_one()
+    if busy or #queue == 0 then
+      return
+    end
+    busy = true
+    local file = table.remove(queue, 1)
+    api.request(review.watcher, "PUT", "/api/focus", function(answer)
+      busy = false
+      if not answer and file ~= vim.NIL and #queue == 0 then
+        table.insert(queue, vim.NIL)
+      end
+      next_one()
+    end, { file = file })
+  end
+  return focus.start(function()
+    return (path_in_review(review, vim.api.nvim_get_current_buf()))
+  end, function(file)
+    table.insert(queue, file == nil and vim.NIL or file)
+    next_one()
+  end, idle_ms)
 end
 
 -- The lines of the cursor, or of the visual selection when <visual> (which ends it)

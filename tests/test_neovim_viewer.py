@@ -4649,3 +4649,94 @@ class SideBySide(NeovimHarness, unittest.TestCase):
         self.assertEqual(off.lua("return vim.fn.maparg('<leader>rd', 'n')"), "")
         taken = self.nvim(before="vim.keymap.set('n', '<leader>rd', '<cmd>echo \"also\"<cr>', { desc = 'Also' })")
         self.assertIn("<leader>rd is already mapped (Also): set opts.keys.side_by_side to another key", taken.messages())
+
+
+@needs(MISSING_NVIM)
+class ReviewFocus(NeovimHarness, unittest.TestCase):
+    """PUT /api/focus (viewer guide 3.9): the reviewer's focus, the changed file of the current window or none,
+    and none when Neovim loses the focus or the reviewer is idle, as the browser reports it."""
+
+    IDLE_MS = 1500
+
+    def focus(self):
+        """The focus the review kept, in order: the file of each, or None."""
+        reviews = os.path.join(self.repo, ".git", "difftate", "reviews")
+        lines = []
+        for review in os.listdir(reviews) if os.path.isdir(reviews) else []:
+            events = os.path.join(reviews, review, "events.jsonl")
+            if not os.path.exists(events):
+                continue
+            with open(events) as f:
+                lines += [json.loads(line) for line in f]
+        return [e["file"] for e in lines if e["type"] == "focus"]
+
+    def focused(self, *files):
+        wait_for(f"the focus {list(files)}", lambda: self.focus() == list(files))
+
+    def an_open_review(self, idle_ms=60000):
+        """The review open in Neovim on app.py (changed); notes.txt is on main and the branch alike."""
+        git(self.repo, self.env, "checkout", "-q", "--", "app.py")
+        git(self.repo, self.env, "checkout", "-q", "main")
+        self.write("notes.txt", "Notes\n")
+        self.commit("Add notes")
+        git(self.repo, self.env, "checkout", "-q", "-B", "feature")
+        self.write("app.py", "def greet(name):\n    return f'hello {name}'\n")
+        self.commit("Change app")
+        self.start_watcher()
+        nvim = self.nvim(opts={"poll_ms": 200, "idle_ms": idle_ms})
+        nvim.command("DifftateOpen")
+        wait_for("the review to open", lambda: nvim.status() != "")
+        return nvim
+
+    def test_the_changed_file_of_the_current_window_is_the_focus_and_any_other_buffer_is_none(self):
+        nvim = self.an_open_review()
+        self.focused("app.py")
+
+        nvim.command("edit notes.txt")
+        self.focused("app.py", None)
+        nvim.command("edit app.py")
+        self.focused("app.py", None, "app.py")
+        nvim.command("enew")
+        self.focused("app.py", None, "app.py", None)
+
+    def test_a_float_leaves_the_focus_on_the_file_behind_it(self):
+        nvim = self.an_open_review()
+        self.focused("app.py")
+
+        nvim.keys("<leader>rc")
+        wait_for("the compose float", lambda: nvim.compose_float() is not None)
+        nvim.command("close")
+        nvim.command("edit notes.txt")
+
+        self.focused("app.py", None)
+
+    def test_losing_the_focus_is_none_and_the_next_key_reports_the_file_again(self):
+        nvim = self.an_open_review()
+        self.focused("app.py")
+
+        nvim.command("doautocmd FocusLost")
+        self.focused("app.py", None)
+        nvim.command("doautocmd FocusGained")
+        time.sleep(0.5)
+        self.assertEqual(self.focus(), ["app.py", None])
+        nvim.keys("j")
+        self.focused("app.py", None, "app.py")
+
+    def test_no_key_for_the_idle_time_is_none_and_the_next_key_reports_the_file_again(self):
+        nvim = self.an_open_review(idle_ms=self.IDLE_MS)
+        self.focused("app.py")
+
+        self.focused("app.py", None)
+        nvim.keys("j")
+        self.focused("app.py", None, "app.py")
+
+    def test_closing_the_review_is_none_and_nothing_is_reported_after(self):
+        nvim = self.an_open_review()
+        self.focused("app.py")
+
+        nvim.command("DifftateClose")
+        self.focused("app.py", None)
+        nvim.command("edit notes.txt")
+        nvim.command("edit app.py")
+        time.sleep(0.5)
+        self.assertEqual(self.focus(), ["app.py", None])
