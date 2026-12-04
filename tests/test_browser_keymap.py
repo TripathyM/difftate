@@ -36,8 +36,9 @@ console.log(JSON.stringify({json.dumps(keys)}.map((token) => {{
         self.assertEqual(self.typed(["]", "r", "[", "r"]), ["…", "next", "…", "previous"])
 
     def test_an_action_both_viewers_have_has_the_same_default_key(self):
-        block = re.search(r"\n  keys = \{\n(.*?)\n  \},", NEOVIM_INIT.read_text(), re.S).group(1)
-        neovim = dict(re.findall(r'^\s*(\w+) = "([^"]+)"', block, re.M))
+        block = re.search(r"\n  keys = \{\n(.*?)\n  \},", NEOVIM_INIT.read_text(), re.S)
+        self.assertIsNotNone(block, "no opts.keys defaults table in lua/difftate/init.lua")
+        neovim = dict(re.findall(r'^\s*(\w+) = "([^"]+)"', block.group(1), re.M))
         browser = run_js("keymap", """
 console.log(JSON.stringify(Object.fromEntries(m.allKeys({}).flatMap((g) => g.rows).map((r) => [r.name, r.key]))));""")
 
