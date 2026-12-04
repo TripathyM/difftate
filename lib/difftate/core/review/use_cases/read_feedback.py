@@ -1,8 +1,6 @@
 """Reading the feedback: where the reviewer's time went in the review, from
-its focus events, beside the review path's estimates (GLOSSARY.md, Focus)."""
+its focus events, beside the review path's estimates (GLOSSARY.md, Feedback)."""
 from __future__ import annotations
-
-from typing import Optional
 
 from ...changes.ports import ForReadingTheCode
 from ..feedback import Feedback, feedback
@@ -12,9 +10,9 @@ from ..review_path import BadReviewPath
 from .read_review_path import read_review_path
 
 
-def read_feedback(store: ForKeepingTheReview, code: ForReadingTheCode, history: ForRecordingReviewHistory,
-                  now: Optional[str] = None) -> Feedback:
-    """The feedback on the review at <now> (default: now). A broken
+def read_feedback(store: ForKeepingTheReview, code: ForReadingTheCode,
+                  history: ForRecordingReviewHistory) -> Feedback:
+    """The feedback on the review now. A broken
     review-path.md counts as none: the time is still shown. Raises Conflict
     while another branch is checked out (the changeset on disk isn't this
     review's), and CouldNotRead when the changeset can't be read."""
@@ -25,4 +23,4 @@ def read_feedback(store: ForKeepingTheReview, code: ForReadingTheCode, history: 
         path = read_review_path(store, code, history)
     except BadReviewPath:
         path = None
-    return feedback(store.load(), path, list(code.diff_hashes()), now or _now())
+    return feedback(store.load(), path, list(code.diff_hashes()), _now())

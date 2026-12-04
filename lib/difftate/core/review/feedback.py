@@ -1,4 +1,4 @@
-"""The feedback (GLOSSARY.md, Focus): where the reviewer's time went, read
+"""The feedback (GLOSSARY.md, Feedback): where the reviewer's time went, read
 from the review's focus events when asked, beside the review path's estimates.
 
 Every focus event of the review is one timeline, whichever viewer sent it: the
@@ -14,7 +14,7 @@ Pure: the events, the path and the time now are given.
 from __future__ import annotations
 
 import datetime
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Collection, Dict, List, Optional, Sequence, Tuple
 
 from .model import Event, FocusChanged
@@ -114,4 +114,4 @@ def _marked(rows: List[FileFeedback]) -> List[FileFeedback]:
     under = min(off, key=off.get, default=None)
     marks = {**({under: MOST_UNDER} if under and off[under] < 0 else {}),
              **({over: MOST_OVER} if over and off[over] > 0 else {})}
-    return [FileFeedback(**{**r.__dict__, "mark": marks.get(r.file)}) for r in rows]
+    return [replace(r, mark=marks.get(r.file)) for r in rows]
