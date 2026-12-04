@@ -245,6 +245,7 @@
      "id": "<id-2>",
      "author": "reviewer",
      "by": "Test",
+     "via": null,
      "kind": "comment",
      "body": "Why an f-string?",
      "time": "<time>"
@@ -275,6 +276,7 @@
      "id": "<id-4>",
      "author": "reviewer",
      "by": "Test",
+     "via": null,
      "kind": "comment",
      "body": "Is this ready?",
      "time": "<time>"
@@ -320,6 +322,7 @@
      "id": "<id-6>",
      "author": "reviewer",
      "by": "Test",
+     "via": null,
      "kind": "comment",
      "body": "Why 180?",
      "time": "<time>"
@@ -364,6 +367,7 @@
      "id": "<id-8>",
      "author": "reviewer",
      "by": "Test",
+     "via": null,
      "kind": "comment",
      "body": "Typo?",
      "time": "<time>"
@@ -408,6 +412,7 @@
      "id": "<id-10>",
      "author": "reviewer",
      "by": "Test",
+     "via": null,
      "kind": "comment",
      "body": "Why was this concatenated?",
      "time": "<time>"
@@ -452,6 +457,7 @@
      "id": "<id-12>",
      "author": "reviewer",
      "by": "Test",
+     "via": null,
      "kind": "comment",
      "body": "Why 5 and 6?",
      "time": "<time>"
@@ -495,6 +501,7 @@
      "id": "<id-14>",
      "author": "reviewer",
      "by": "Test",
+     "via": null,
      "kind": "comment",
      "body": "No code sent",
      "time": "<time>"
@@ -667,6 +674,7 @@
    "id": "<id-15>",
    "author": "reviewer",
    "by": "Test",
+   "via": null,
    "kind": "comment",
    "body": "And the name?",
    "time": "<time>"
@@ -686,6 +694,7 @@
    "id": "<id-16>",
    "author": "reviewer",
    "by": "Test",
+   "via": null,
    "kind": "comment",
    "body": "Still?",
    "time": "<time>"
@@ -705,6 +714,7 @@
    "id": "<id-17>",
    "author": "difftate",
    "by": null,
+   "via": null,
    "kind": "progress",
    "body": "⏳ Thinking…",
    "time": "<time>"
@@ -724,6 +734,7 @@
    "id": "<id-18>",
    "author": "difftate",
    "by": null,
+   "via": null,
    "kind": "queued",
    "body": "🕒 Queued",
    "time": "<time>"
@@ -796,6 +807,7 @@
    "id": "<id-17>",
    "author": "difftate",
    "by": null,
+   "via": null,
    "kind": "progress",
    "body": "⏳ Read app.py",
    "time": "<time>"
@@ -815,6 +827,7 @@
    "id": "<id-18>",
    "author": "difftate",
    "by": null,
+   "via": null,
    "kind": "progress",
    "body": "⏳ Picked up",
    "time": "<time>"
@@ -917,6 +930,7 @@
       "id": "<id-2>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why an f-string?",
       "time": "<time>"
@@ -925,6 +939,7 @@
       "id": "<id-15>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "And the name?",
       "time": "<time>"
@@ -933,6 +948,7 @@
       "id": "<id-17>",
       "author": "difftate",
       "by": null,
+      "via": null,
       "kind": "progress",
       "body": "⏳ Read app.py",
       "time": "<time>"
@@ -951,6 +967,7 @@
       "id": "<id-4>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Is this ready?",
       "time": "<time>"
@@ -959,6 +976,7 @@
       "id": "<id-16>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Still?",
       "time": "<time>"
@@ -986,6 +1004,7 @@
       "id": "<id-6>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why 180?",
       "time": "<time>"
@@ -1013,6 +1032,7 @@
       "id": "<id-8>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Typo?",
       "time": "<time>"
@@ -1040,6 +1060,7 @@
       "id": "<id-10>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why was this concatenated?",
       "time": "<time>"
@@ -1048,6 +1069,7 @@
       "id": "<id-18>",
       "author": "difftate",
       "by": null,
+      "via": null,
       "kind": "progress",
       "body": "⏳ Picked up",
       "time": "<time>"
@@ -1075,6 +1097,7 @@
       "id": "<id-12>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why 5 and 6?",
       "time": "<time>"
@@ -1102,6 +1125,7 @@
       "id": "<id-14>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "No code sent",
       "time": "<time>"
@@ -1125,6 +1149,7 @@
    "id": "<id-19>",
    "author": "agent",
    "by": null,
+   "via": "session",
    "kind": "reply",
    "body": "It reads better.",
    "time": "<time>"
@@ -1151,6 +1176,7 @@
      "id": "<id-21>",
      "author": "reviewer",
      "by": "Test",
+     "via": null,
      "kind": "comment",
      "body": "Opened during a run",
      "time": "<time>"
@@ -1187,6 +1213,7 @@
       "id": "<id-2>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why an f-string?",
       "time": "<time>"
@@ -1195,6 +1222,7 @@
       "id": "<id-15>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "And the name?",
       "time": "<time>"
@@ -1203,6 +1231,7 @@
       "id": "<id-17>",
       "author": "difftate",
       "by": null,
+      "via": null,
       "kind": "progress",
       "body": "⏳ Read app.py",
       "time": "<time>"
@@ -1211,6 +1240,7 @@
       "id": "<id-19>",
       "author": "agent",
       "by": null,
+      "via": "session",
       "kind": "reply",
       "body": "It reads better.",
       "time": "<time>"
@@ -1229,6 +1259,7 @@
       "id": "<id-4>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Is this ready?",
       "time": "<time>"
@@ -1237,6 +1268,7 @@
       "id": "<id-16>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Still?",
       "time": "<time>"
@@ -1264,6 +1296,7 @@
       "id": "<id-6>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why 180?",
       "time": "<time>"
@@ -1291,6 +1324,7 @@
       "id": "<id-8>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Typo?",
       "time": "<time>"
@@ -1318,6 +1352,7 @@
       "id": "<id-10>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why was this concatenated?",
       "time": "<time>"
@@ -1326,6 +1361,7 @@
       "id": "<id-18>",
       "author": "difftate",
       "by": null,
+      "via": null,
       "kind": "progress",
       "body": "⏳ Picked up",
       "time": "<time>"
@@ -1353,6 +1389,7 @@
       "id": "<id-12>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why 5 and 6?",
       "time": "<time>"
@@ -1380,6 +1417,7 @@
       "id": "<id-14>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "No code sent",
       "time": "<time>"
@@ -1398,6 +1436,7 @@
       "id": "<id-21>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Opened during a run",
       "time": "<time>"
@@ -1435,6 +1474,7 @@
       "id": "<id-2>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why an f-string?",
       "time": "<time>"
@@ -1443,6 +1483,7 @@
       "id": "<id-15>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "And the name?",
       "time": "<time>"
@@ -1451,6 +1492,7 @@
       "id": "<id-17>",
       "author": "difftate",
       "by": null,
+      "via": null,
       "kind": "progress",
       "body": "⏳ Read app.py",
       "time": "<time>"
@@ -1459,6 +1501,7 @@
       "id": "<id-19>",
       "author": "agent",
       "by": null,
+      "via": "session",
       "kind": "reply",
       "body": "It reads better.",
       "time": "<time>"
@@ -1477,6 +1520,7 @@
       "id": "<id-4>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Is this ready?",
       "time": "<time>"
@@ -1485,6 +1529,7 @@
       "id": "<id-16>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Still?",
       "time": "<time>"
@@ -1512,6 +1557,7 @@
       "id": "<id-6>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why 180?",
       "time": "<time>"
@@ -1539,6 +1585,7 @@
       "id": "<id-8>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Typo?",
       "time": "<time>"
@@ -1566,6 +1613,7 @@
       "id": "<id-10>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why was this concatenated?",
       "time": "<time>"
@@ -1574,6 +1622,7 @@
       "id": "<id-18>",
       "author": "difftate",
       "by": null,
+      "via": null,
       "kind": "progress",
       "body": "⏳ Picked up",
       "time": "<time>"
@@ -1601,6 +1650,7 @@
       "id": "<id-12>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why 5 and 6?",
       "time": "<time>"
@@ -1628,6 +1678,7 @@
       "id": "<id-14>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "No code sent",
       "time": "<time>"
@@ -1646,6 +1697,7 @@
       "id": "<id-21>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Opened during a run",
       "time": "<time>"
@@ -1654,6 +1706,27 @@
     "state": "waiting"
    }
   ]
+ },
+ {
+  "request": [
+   "POST",
+   "/api/threads/<id-9>/comments",
+   {
+    "kind": "reply",
+    "body": "It was dead code.",
+    "by": "security-pass"
+   }
+  ],
+  "status": 200,
+  "answer": {
+   "id": "<id-22>",
+   "author": "agent",
+   "by": "security-pass",
+   "via": "session",
+   "kind": "reply",
+   "body": "It was dead code.",
+   "time": "<time>"
+  }
  },
  {
   "request": [
@@ -1765,6 +1838,7 @@
       "id": "<id-2>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why an f-string?",
       "time": "<time>"
@@ -1773,6 +1847,7 @@
       "id": "<id-15>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "And the name?",
       "time": "<time>"
@@ -1781,6 +1856,7 @@
       "id": "<id-17>",
       "author": "difftate",
       "by": null,
+      "via": null,
       "kind": "progress",
       "body": "⏳ Read app.py",
       "time": "<time>"
@@ -1789,6 +1865,7 @@
       "id": "<id-19>",
       "author": "agent",
       "by": null,
+      "via": "session",
       "kind": "reply",
       "body": "It reads better.",
       "time": "<time>"
@@ -1816,6 +1893,7 @@
       "id": "<id-6>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why 180?",
       "time": "<time>"
@@ -1843,6 +1921,7 @@
       "id": "<id-8>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Typo?",
       "time": "<time>"
@@ -1870,6 +1949,7 @@
       "id": "<id-12>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why 5 and 6?",
       "time": "<time>"
@@ -1897,6 +1977,7 @@
       "id": "<id-14>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "No code sent",
       "time": "<time>"
@@ -1915,6 +1996,7 @@
       "id": "<id-21>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Opened during a run",
       "time": "<time>"
@@ -1943,6 +2025,7 @@
       "id": "<id-4>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Is this ready?",
       "time": "<time>"
@@ -1951,6 +2034,7 @@
       "id": "<id-16>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Still?",
       "time": "<time>"
@@ -1988,6 +2072,7 @@
       "id": "<id-10>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why was this concatenated?",
       "time": "<time>"
@@ -1996,8 +2081,18 @@
       "id": "<id-18>",
       "author": "difftate",
       "by": null,
+      "via": null,
       "kind": "progress",
       "body": "⏳ Picked up",
+      "time": "<time>"
+     },
+     {
+      "id": "<id-22>",
+      "author": "agent",
+      "by": "security-pass",
+      "via": "session",
+      "kind": "reply",
+      "body": "It was dead code.",
       "time": "<time>"
      }
     ],
@@ -2059,6 +2154,7 @@
       "id": "<id-2>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why an f-string?",
       "time": "<time>"
@@ -2067,6 +2163,7 @@
       "id": "<id-15>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "And the name?",
       "time": "<time>"
@@ -2075,6 +2172,7 @@
       "id": "<id-17>",
       "author": "difftate",
       "by": null,
+      "via": null,
       "kind": "progress",
       "body": "⏳ Read app.py",
       "time": "<time>"
@@ -2083,6 +2181,7 @@
       "id": "<id-19>",
       "author": "agent",
       "by": null,
+      "via": "session",
       "kind": "reply",
       "body": "It reads better.",
       "time": "<time>"
@@ -2101,6 +2200,7 @@
       "id": "<id-4>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Is this ready?",
       "time": "<time>"
@@ -2109,6 +2209,7 @@
       "id": "<id-16>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Still?",
       "time": "<time>"
@@ -2136,6 +2237,7 @@
       "id": "<id-6>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why 180?",
       "time": "<time>"
@@ -2163,6 +2265,7 @@
       "id": "<id-8>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Typo?",
       "time": "<time>"
@@ -2190,6 +2293,7 @@
       "id": "<id-10>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why was this concatenated?",
       "time": "<time>"
@@ -2198,8 +2302,18 @@
       "id": "<id-18>",
       "author": "difftate",
       "by": null,
+      "via": null,
       "kind": "progress",
       "body": "⏳ Picked up",
+      "time": "<time>"
+     },
+     {
+      "id": "<id-22>",
+      "author": "agent",
+      "by": "security-pass",
+      "via": "session",
+      "kind": "reply",
+      "body": "It was dead code.",
       "time": "<time>"
      }
     ],
@@ -2225,6 +2339,7 @@
       "id": "<id-12>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why 5 and 6?",
       "time": "<time>"
@@ -2252,6 +2367,7 @@
       "id": "<id-14>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "No code sent",
       "time": "<time>"
@@ -2270,6 +2386,7 @@
       "id": "<id-21>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Opened during a run",
       "time": "<time>"
@@ -2307,6 +2424,7 @@
       "id": "<id-2>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why an f-string?",
       "time": "<time>"
@@ -2315,6 +2433,7 @@
       "id": "<id-15>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "And the name?",
       "time": "<time>"
@@ -2323,6 +2442,7 @@
       "id": "<id-17>",
       "author": "difftate",
       "by": null,
+      "via": null,
       "kind": "progress",
       "body": "⏳ Read app.py",
       "time": "<time>"
@@ -2331,6 +2451,7 @@
       "id": "<id-19>",
       "author": "agent",
       "by": null,
+      "via": "session",
       "kind": "reply",
       "body": "It reads better.",
       "time": "<time>"
@@ -2349,6 +2470,7 @@
       "id": "<id-4>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Is this ready?",
       "time": "<time>"
@@ -2357,6 +2479,7 @@
       "id": "<id-16>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Still?",
       "time": "<time>"
@@ -2384,6 +2507,7 @@
       "id": "<id-6>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why 180?",
       "time": "<time>"
@@ -2411,6 +2535,7 @@
       "id": "<id-8>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Typo?",
       "time": "<time>"
@@ -2438,6 +2563,7 @@
       "id": "<id-10>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why was this concatenated?",
       "time": "<time>"
@@ -2446,8 +2572,18 @@
       "id": "<id-18>",
       "author": "difftate",
       "by": null,
+      "via": null,
       "kind": "progress",
       "body": "⏳ Picked up",
+      "time": "<time>"
+     },
+     {
+      "id": "<id-22>",
+      "author": "agent",
+      "by": "security-pass",
+      "via": "session",
+      "kind": "reply",
+      "body": "It was dead code.",
       "time": "<time>"
      }
     ],
@@ -2473,6 +2609,7 @@
       "id": "<id-12>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why 5 and 6?",
       "time": "<time>"
@@ -2500,6 +2637,7 @@
       "id": "<id-14>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "No code sent",
       "time": "<time>"
@@ -2518,6 +2656,7 @@
       "id": "<id-21>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Opened during a run",
       "time": "<time>"
@@ -2555,6 +2694,7 @@
       "id": "<id-2>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why an f-string?",
       "time": "<time>"
@@ -2563,6 +2703,7 @@
       "id": "<id-15>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "And the name?",
       "time": "<time>"
@@ -2571,6 +2712,7 @@
       "id": "<id-17>",
       "author": "difftate",
       "by": null,
+      "via": null,
       "kind": "progress",
       "body": "⏳ Read app.py",
       "time": "<time>"
@@ -2579,6 +2721,7 @@
       "id": "<id-19>",
       "author": "agent",
       "by": null,
+      "via": "session",
       "kind": "reply",
       "body": "It reads better.",
       "time": "<time>"
@@ -2597,6 +2740,7 @@
       "id": "<id-4>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Is this ready?",
       "time": "<time>"
@@ -2605,6 +2749,7 @@
       "id": "<id-16>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Still?",
       "time": "<time>"
@@ -2632,6 +2777,7 @@
       "id": "<id-6>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why 180?",
       "time": "<time>"
@@ -2659,6 +2805,7 @@
       "id": "<id-8>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Typo?",
       "time": "<time>"
@@ -2686,6 +2833,7 @@
       "id": "<id-10>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why was this concatenated?",
       "time": "<time>"
@@ -2694,8 +2842,18 @@
       "id": "<id-18>",
       "author": "difftate",
       "by": null,
+      "via": null,
       "kind": "progress",
       "body": "⏳ Picked up",
+      "time": "<time>"
+     },
+     {
+      "id": "<id-22>",
+      "author": "agent",
+      "by": "security-pass",
+      "via": "session",
+      "kind": "reply",
+      "body": "It was dead code.",
       "time": "<time>"
      }
     ],
@@ -2722,6 +2880,7 @@
       "id": "<id-12>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why 5 and 6?",
       "time": "<time>"
@@ -2749,6 +2908,7 @@
       "id": "<id-14>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "No code sent",
       "time": "<time>"
@@ -2767,6 +2927,7 @@
       "id": "<id-21>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Opened during a run",
       "time": "<time>"
@@ -2804,6 +2965,7 @@
       "id": "<id-2>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why an f-string?",
       "time": "<time>"
@@ -2812,6 +2974,7 @@
       "id": "<id-15>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "And the name?",
       "time": "<time>"
@@ -2820,6 +2983,7 @@
       "id": "<id-17>",
       "author": "difftate",
       "by": null,
+      "via": null,
       "kind": "progress",
       "body": "⏳ Read app.py",
       "time": "<time>"
@@ -2828,6 +2992,7 @@
       "id": "<id-19>",
       "author": "agent",
       "by": null,
+      "via": "session",
       "kind": "reply",
       "body": "It reads better.",
       "time": "<time>"
@@ -2846,6 +3011,7 @@
       "id": "<id-4>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Is this ready?",
       "time": "<time>"
@@ -2854,6 +3020,7 @@
       "id": "<id-16>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Still?",
       "time": "<time>"
@@ -2881,6 +3048,7 @@
       "id": "<id-6>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why 180?",
       "time": "<time>"
@@ -2909,6 +3077,7 @@
       "id": "<id-8>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Typo?",
       "time": "<time>"
@@ -2936,6 +3105,7 @@
       "id": "<id-10>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why was this concatenated?",
       "time": "<time>"
@@ -2944,8 +3114,18 @@
       "id": "<id-18>",
       "author": "difftate",
       "by": null,
+      "via": null,
       "kind": "progress",
       "body": "⏳ Picked up",
+      "time": "<time>"
+     },
+     {
+      "id": "<id-22>",
+      "author": "agent",
+      "by": "security-pass",
+      "via": "session",
+      "kind": "reply",
+      "body": "It was dead code.",
       "time": "<time>"
      }
     ],
@@ -2972,6 +3152,7 @@
       "id": "<id-12>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why 5 and 6?",
       "time": "<time>"
@@ -2999,6 +3180,7 @@
       "id": "<id-14>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "No code sent",
       "time": "<time>"
@@ -3017,6 +3199,7 @@
       "id": "<id-21>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Opened during a run",
       "time": "<time>"
@@ -3054,6 +3237,7 @@
       "id": "<id-2>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why an f-string?",
       "time": "<time>"
@@ -3062,6 +3246,7 @@
       "id": "<id-15>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "And the name?",
       "time": "<time>"
@@ -3070,6 +3255,7 @@
       "id": "<id-17>",
       "author": "difftate",
       "by": null,
+      "via": null,
       "kind": "progress",
       "body": "⏳ Read app.py",
       "time": "<time>"
@@ -3078,6 +3264,7 @@
       "id": "<id-19>",
       "author": "agent",
       "by": null,
+      "via": "session",
       "kind": "reply",
       "body": "It reads better.",
       "time": "<time>"
@@ -3096,6 +3283,7 @@
       "id": "<id-4>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Is this ready?",
       "time": "<time>"
@@ -3104,6 +3292,7 @@
       "id": "<id-16>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Still?",
       "time": "<time>"
@@ -3131,6 +3320,7 @@
       "id": "<id-6>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why 180?",
       "time": "<time>"
@@ -3158,6 +3348,7 @@
       "id": "<id-8>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Typo?",
       "time": "<time>"
@@ -3185,6 +3376,7 @@
       "id": "<id-10>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why was this concatenated?",
       "time": "<time>"
@@ -3193,8 +3385,18 @@
       "id": "<id-18>",
       "author": "difftate",
       "by": null,
+      "via": null,
       "kind": "progress",
       "body": "⏳ Picked up",
+      "time": "<time>"
+     },
+     {
+      "id": "<id-22>",
+      "author": "agent",
+      "by": "security-pass",
+      "via": "session",
+      "kind": "reply",
+      "body": "It was dead code.",
       "time": "<time>"
      }
     ],
@@ -3221,6 +3423,7 @@
       "id": "<id-12>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why 5 and 6?",
       "time": "<time>"
@@ -3248,6 +3451,7 @@
       "id": "<id-14>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "No code sent",
       "time": "<time>"
@@ -3266,6 +3470,7 @@
       "id": "<id-21>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Opened during a run",
       "time": "<time>"
@@ -3303,6 +3508,7 @@
       "id": "<id-2>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why an f-string?",
       "time": "<time>"
@@ -3311,6 +3517,7 @@
       "id": "<id-15>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "And the name?",
       "time": "<time>"
@@ -3319,6 +3526,7 @@
       "id": "<id-17>",
       "author": "difftate",
       "by": null,
+      "via": null,
       "kind": "progress",
       "body": "⏳ Read app.py",
       "time": "<time>"
@@ -3327,6 +3535,7 @@
       "id": "<id-19>",
       "author": "agent",
       "by": null,
+      "via": "session",
       "kind": "reply",
       "body": "It reads better.",
       "time": "<time>"
@@ -3354,6 +3563,7 @@
       "id": "<id-6>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why 180?",
       "time": "<time>"
@@ -3382,6 +3592,7 @@
       "id": "<id-8>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Typo?",
       "time": "<time>"
@@ -3409,6 +3620,7 @@
       "id": "<id-10>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why was this concatenated?",
       "time": "<time>"
@@ -3417,8 +3629,18 @@
       "id": "<id-18>",
       "author": "difftate",
       "by": null,
+      "via": null,
       "kind": "progress",
       "body": "⏳ Picked up",
+      "time": "<time>"
+     },
+     {
+      "id": "<id-22>",
+      "author": "agent",
+      "by": "security-pass",
+      "via": "session",
+      "kind": "reply",
+      "body": "It was dead code.",
       "time": "<time>"
      }
     ],
@@ -3445,6 +3667,7 @@
       "id": "<id-12>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why 5 and 6?",
       "time": "<time>"
@@ -3472,6 +3695,7 @@
       "id": "<id-14>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "No code sent",
       "time": "<time>"
@@ -3490,6 +3714,7 @@
       "id": "<id-21>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Opened during a run",
       "time": "<time>"
@@ -3787,6 +4012,7 @@
       "id": "<id-2>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why an f-string?",
       "time": "<time>"
@@ -3795,6 +4021,7 @@
       "id": "<id-15>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "And the name?",
       "time": "<time>"
@@ -3803,6 +4030,7 @@
       "id": "<id-17>",
       "author": "difftate",
       "by": null,
+      "via": null,
       "kind": "progress",
       "body": "⏳ Read app.py",
       "time": "<time>"
@@ -3811,6 +4039,7 @@
       "id": "<id-19>",
       "author": "agent",
       "by": null,
+      "via": "session",
       "kind": "reply",
       "body": "It reads better.",
       "time": "<time>"
@@ -3829,6 +4058,7 @@
       "id": "<id-4>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Is this ready?",
       "time": "<time>"
@@ -3837,6 +4067,7 @@
       "id": "<id-16>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Still?",
       "time": "<time>"
@@ -3864,6 +4095,7 @@
       "id": "<id-6>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why 180?",
       "time": "<time>"
@@ -3891,6 +4123,7 @@
       "id": "<id-8>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Typo?",
       "time": "<time>"
@@ -3918,6 +4151,7 @@
       "id": "<id-10>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why was this concatenated?",
       "time": "<time>"
@@ -3926,8 +4160,18 @@
       "id": "<id-18>",
       "author": "difftate",
       "by": null,
+      "via": null,
       "kind": "progress",
       "body": "⏳ Picked up",
+      "time": "<time>"
+     },
+     {
+      "id": "<id-22>",
+      "author": "agent",
+      "by": "security-pass",
+      "via": "session",
+      "kind": "reply",
+      "body": "It was dead code.",
       "time": "<time>"
      }
     ],
@@ -3953,6 +4197,7 @@
       "id": "<id-12>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why 5 and 6?",
       "time": "<time>"
@@ -3980,6 +4225,7 @@
       "id": "<id-14>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "No code sent",
       "time": "<time>"
@@ -3998,6 +4244,7 @@
       "id": "<id-21>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Opened during a run",
       "time": "<time>"
@@ -4035,6 +4282,7 @@
       "id": "<id-2>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why an f-string?",
       "time": "<time>"
@@ -4043,6 +4291,7 @@
       "id": "<id-15>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "And the name?",
       "time": "<time>"
@@ -4051,6 +4300,7 @@
       "id": "<id-17>",
       "author": "difftate",
       "by": null,
+      "via": null,
       "kind": "progress",
       "body": "⏳ Read app.py",
       "time": "<time>"
@@ -4059,6 +4309,7 @@
       "id": "<id-19>",
       "author": "agent",
       "by": null,
+      "via": "session",
       "kind": "reply",
       "body": "It reads better.",
       "time": "<time>"
@@ -4077,6 +4328,7 @@
       "id": "<id-4>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Is this ready?",
       "time": "<time>"
@@ -4085,6 +4337,7 @@
       "id": "<id-16>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Still?",
       "time": "<time>"
@@ -4112,6 +4365,7 @@
       "id": "<id-6>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why 180?",
       "time": "<time>"
@@ -4140,6 +4394,7 @@
       "id": "<id-8>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Typo?",
       "time": "<time>"
@@ -4167,6 +4422,7 @@
       "id": "<id-10>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why was this concatenated?",
       "time": "<time>"
@@ -4175,8 +4431,18 @@
       "id": "<id-18>",
       "author": "difftate",
       "by": null,
+      "via": null,
       "kind": "progress",
       "body": "⏳ Picked up",
+      "time": "<time>"
+     },
+     {
+      "id": "<id-22>",
+      "author": "agent",
+      "by": "security-pass",
+      "via": "session",
+      "kind": "reply",
+      "body": "It was dead code.",
       "time": "<time>"
      }
     ],
@@ -4203,6 +4469,7 @@
       "id": "<id-12>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why 5 and 6?",
       "time": "<time>"
@@ -4230,6 +4497,7 @@
       "id": "<id-14>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "No code sent",
       "time": "<time>"
@@ -4248,6 +4516,7 @@
       "id": "<id-21>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Opened during a run",
       "time": "<time>"
@@ -4298,6 +4567,7 @@
       "id": "<id-2>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why an f-string?",
       "time": "<time>"
@@ -4306,6 +4576,7 @@
       "id": "<id-15>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "And the name?",
       "time": "<time>"
@@ -4314,6 +4585,7 @@
       "id": "<id-17>",
       "author": "difftate",
       "by": null,
+      "via": null,
       "kind": "progress",
       "body": "⏳ Read app.py",
       "time": "<time>"
@@ -4322,6 +4594,7 @@
       "id": "<id-19>",
       "author": "agent",
       "by": null,
+      "via": "session",
       "kind": "reply",
       "body": "It reads better.",
       "time": "<time>"
@@ -4340,6 +4613,7 @@
       "id": "<id-4>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Is this ready?",
       "time": "<time>"
@@ -4348,6 +4622,7 @@
       "id": "<id-16>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Still?",
       "time": "<time>"
@@ -4375,6 +4650,7 @@
       "id": "<id-6>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why 180?",
       "time": "<time>"
@@ -4402,6 +4678,7 @@
       "id": "<id-8>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Typo?",
       "time": "<time>"
@@ -4429,6 +4706,7 @@
       "id": "<id-10>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why was this concatenated?",
       "time": "<time>"
@@ -4437,8 +4715,18 @@
       "id": "<id-18>",
       "author": "difftate",
       "by": null,
+      "via": null,
       "kind": "progress",
       "body": "⏳ Picked up",
+      "time": "<time>"
+     },
+     {
+      "id": "<id-22>",
+      "author": "agent",
+      "by": "security-pass",
+      "via": "session",
+      "kind": "reply",
+      "body": "It was dead code.",
       "time": "<time>"
      }
     ],
@@ -4465,6 +4753,7 @@
       "id": "<id-12>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why 5 and 6?",
       "time": "<time>"
@@ -4492,6 +4781,7 @@
       "id": "<id-14>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "No code sent",
       "time": "<time>"
@@ -4510,6 +4800,7 @@
       "id": "<id-21>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Opened during a run",
       "time": "<time>"
@@ -4694,6 +4985,7 @@
       "id": "<id-2>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why an f-string?",
       "time": "<time>"
@@ -4702,6 +4994,7 @@
       "id": "<id-15>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "And the name?",
       "time": "<time>"
@@ -4710,6 +5003,7 @@
       "id": "<id-17>",
       "author": "difftate",
       "by": null,
+      "via": null,
       "kind": "progress",
       "body": "⏳ Read app.py",
       "time": "<time>"
@@ -4718,6 +5012,7 @@
       "id": "<id-19>",
       "author": "agent",
       "by": null,
+      "via": "session",
       "kind": "reply",
       "body": "It reads better.",
       "time": "<time>"
@@ -4737,6 +5032,7 @@
       "id": "<id-4>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Is this ready?",
       "time": "<time>"
@@ -4745,6 +5041,7 @@
       "id": "<id-16>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Still?",
       "time": "<time>"
@@ -4772,6 +5069,7 @@
       "id": "<id-6>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why 180?",
       "time": "<time>"
@@ -4800,6 +5098,7 @@
       "id": "<id-8>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Typo?",
       "time": "<time>"
@@ -4828,6 +5127,7 @@
       "id": "<id-10>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why was this concatenated?",
       "time": "<time>"
@@ -4836,8 +5136,18 @@
       "id": "<id-18>",
       "author": "difftate",
       "by": null,
+      "via": null,
       "kind": "progress",
       "body": "⏳ Picked up",
+      "time": "<time>"
+     },
+     {
+      "id": "<id-22>",
+      "author": "agent",
+      "by": "security-pass",
+      "via": "session",
+      "kind": "reply",
+      "body": "It was dead code.",
       "time": "<time>"
      }
     ],
@@ -4864,6 +5174,7 @@
       "id": "<id-12>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why 5 and 6?",
       "time": "<time>"
@@ -4892,6 +5203,7 @@
       "id": "<id-14>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "No code sent",
       "time": "<time>"
@@ -4911,6 +5223,7 @@
       "id": "<id-21>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Opened during a run",
       "time": "<time>"
@@ -5054,7 +5367,7 @@
   ],
   "status": 200,
   "answer": {
-   "id": "<id-22>",
+   "id": "<id-23>",
    "anchor": {
     "file": "app.py",
     "side": "new",
@@ -5070,9 +5383,10 @@
    "statusBy": null,
    "comments": [
     {
-     "id": "<id-23>",
+     "id": "<id-24>",
      "author": "reviewer",
      "by": "Test",
+     "via": null,
      "kind": "comment",
      "body": "Shown before the import",
      "time": "<time>"
@@ -5153,7 +5467,7 @@
     "<id-11>",
     "<id-13>",
     "<id-20>",
-    "<id-22>"
+    "<id-23>"
    ],
    "submitted": []
   }
@@ -5169,16 +5483,17 @@
   ],
   "status": 200,
   "answer": {
-   "id": "<id-24>",
+   "id": "<id-25>",
    "anchor": null,
    "outdated": false,
    "status": "open",
    "statusBy": null,
    "comments": [
     {
-     "id": "<id-25>",
+     "id": "<id-26>",
      "author": "reviewer",
      "by": "Test",
+     "via": null,
      "kind": "comment",
      "body": "Held until I submit",
      "time": "<time>"
@@ -5197,9 +5512,10 @@
   ],
   "status": 200,
   "answer": {
-   "id": "<id-26>",
+   "id": "<id-27>",
    "author": "reviewer",
    "by": "Test",
+   "via": null,
    "kind": "comment",
    "body": "A follow-up, held too",
    "time": "<time>"
@@ -5227,8 +5543,8 @@
     "<id-11>",
     "<id-13>",
     "<id-20>",
-    "<id-22>",
-    "<id-24>"
+    "<id-23>",
+    "<id-25>"
    ],
    "folder": "<repo>",
    "warnings": []
@@ -5262,6 +5578,7 @@
       "id": "<id-2>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why an f-string?",
       "time": "<time>"
@@ -5270,6 +5587,7 @@
       "id": "<id-15>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "And the name?",
       "time": "<time>"
@@ -5278,6 +5596,7 @@
       "id": "<id-17>",
       "author": "difftate",
       "by": null,
+      "via": null,
       "kind": "progress",
       "body": "⏳ Read app.py",
       "time": "<time>"
@@ -5286,14 +5605,16 @@
       "id": "<id-19>",
       "author": "agent",
       "by": null,
+      "via": "session",
       "kind": "reply",
       "body": "It reads better.",
       "time": "<time>"
      },
      {
-      "id": "<id-26>",
+      "id": "<id-27>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "A follow-up, held too",
       "time": "<time>"
@@ -5321,6 +5642,7 @@
       "id": "<id-6>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why 180?",
       "time": "<time>"
@@ -5348,6 +5670,7 @@
       "id": "<id-8>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Typo?",
       "time": "<time>"
@@ -5375,6 +5698,7 @@
       "id": "<id-10>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why was this concatenated?",
       "time": "<time>"
@@ -5383,8 +5707,18 @@
       "id": "<id-18>",
       "author": "difftate",
       "by": null,
+      "via": null,
       "kind": "progress",
       "body": "⏳ Picked up",
+      "time": "<time>"
+     },
+     {
+      "id": "<id-22>",
+      "author": "agent",
+      "by": "security-pass",
+      "via": "session",
+      "kind": "reply",
+      "body": "It was dead code.",
       "time": "<time>"
      }
     ],
@@ -5410,6 +5744,7 @@
       "id": "<id-12>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why 5 and 6?",
       "time": "<time>"
@@ -5437,6 +5772,7 @@
       "id": "<id-14>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "No code sent",
       "time": "<time>"
@@ -5455,6 +5791,7 @@
       "id": "<id-21>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Opened during a run",
       "time": "<time>"
@@ -5463,7 +5800,7 @@
     "state": "held"
    },
    {
-    "id": "<id-22>",
+    "id": "<id-23>",
     "anchor": {
      "file": "app.py",
      "side": "new",
@@ -5479,9 +5816,10 @@
     "statusBy": null,
     "comments": [
      {
-      "id": "<id-23>",
+      "id": "<id-24>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Shown before the import",
       "time": "<time>"
@@ -5490,16 +5828,17 @@
     "state": "held"
    },
    {
-    "id": "<id-24>",
+    "id": "<id-25>",
     "anchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
     "comments": [
      {
-      "id": "<id-25>",
+      "id": "<id-26>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Held until I submit",
       "time": "<time>"
@@ -5578,8 +5917,8 @@
     "<id-11>",
     "<id-13>",
     "<id-20>",
-    "<id-22>",
-    "<id-24>"
+    "<id-23>",
+    "<id-25>"
    ]
   }
  },
@@ -5611,6 +5950,7 @@
       "id": "<id-2>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why an f-string?",
       "time": "<time>"
@@ -5619,6 +5959,7 @@
       "id": "<id-15>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "And the name?",
       "time": "<time>"
@@ -5627,6 +5968,7 @@
       "id": "<id-17>",
       "author": "difftate",
       "by": null,
+      "via": null,
       "kind": "progress",
       "body": "⏳ Read app.py",
       "time": "<time>"
@@ -5635,14 +5977,16 @@
       "id": "<id-19>",
       "author": "agent",
       "by": null,
+      "via": "session",
       "kind": "reply",
       "body": "It reads better.",
       "time": "<time>"
      },
      {
-      "id": "<id-26>",
+      "id": "<id-27>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "A follow-up, held too",
       "time": "<time>"
@@ -5670,6 +6014,7 @@
       "id": "<id-6>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why 180?",
       "time": "<time>"
@@ -5697,6 +6042,7 @@
       "id": "<id-8>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Typo?",
       "time": "<time>"
@@ -5724,6 +6070,7 @@
       "id": "<id-10>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why was this concatenated?",
       "time": "<time>"
@@ -5732,8 +6079,18 @@
       "id": "<id-18>",
       "author": "difftate",
       "by": null,
+      "via": null,
       "kind": "progress",
       "body": "⏳ Picked up",
+      "time": "<time>"
+     },
+     {
+      "id": "<id-22>",
+      "author": "agent",
+      "by": "security-pass",
+      "via": "session",
+      "kind": "reply",
+      "body": "It was dead code.",
       "time": "<time>"
      }
     ],
@@ -5759,6 +6116,7 @@
       "id": "<id-12>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Why 5 and 6?",
       "time": "<time>"
@@ -5786,6 +6144,7 @@
       "id": "<id-14>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "No code sent",
       "time": "<time>"
@@ -5804,6 +6163,7 @@
       "id": "<id-21>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Opened during a run",
       "time": "<time>"
@@ -5812,7 +6172,7 @@
     "state": "waiting"
    },
    {
-    "id": "<id-22>",
+    "id": "<id-23>",
     "anchor": {
      "file": "app.py",
      "side": "new",
@@ -5828,9 +6188,10 @@
     "statusBy": null,
     "comments": [
      {
-      "id": "<id-23>",
+      "id": "<id-24>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Shown before the import",
       "time": "<time>"
@@ -5839,16 +6200,17 @@
     "state": "waiting"
    },
    {
-    "id": "<id-24>",
+    "id": "<id-25>",
     "anchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
     "comments": [
      {
-      "id": "<id-25>",
+      "id": "<id-26>",
       "author": "reviewer",
       "by": "Test",
+      "via": null,
       "kind": "comment",
       "body": "Held until I submit",
       "time": "<time>"
@@ -5897,16 +6259,17 @@
   ],
   "status": 200,
   "answer": {
-   "id": "<id-27>",
+   "id": "<id-28>",
    "anchor": null,
    "outdated": false,
    "status": "open",
    "statusBy": null,
    "comments": [
     {
-     "id": "<id-28>",
+     "id": "<id-29>",
      "author": "reviewer",
      "by": "Test",
+     "via": null,
      "kind": "comment",
      "body": "Held, then live",
      "time": "<time>"
@@ -5922,7 +6285,7 @@
    null
   ],
   "status": 200,
-  "answer": "# Review export\n\nA copy of a code review as it stands now: its commit messages, then every thread in full. The reviewer tells you what to do with it.\n\nLines starting 'reviewer' are reviewers' comments, with the reviewer's name when it has one ('reviewer security-bot:'). Lines starting 'coding agent:' are replies. A thread's heading names its thread status (open, resolved or dismissed) and, for an open one, its thread state in parentheses: held, waiting, queued, working, replied or failed. A thread marked 'outdated' was written on code that changed since: its code block is the code then, not the file now.\n\n## The decisions behind the code: the review's commit messages (1), oldest first\n\nEach commit from the base to the branch. Read them to know why the code is as it is.\n\n### Commit 1\nsecond\n\n## Threads that need an answer (10)\n\n### Thread <id-1:8> — app.py:2 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: Why an f-string?\nreviewer Test: And the name?\ncoding agent: It reads better.\nreviewer Test: A follow-up, held too\n\n### Thread <id-5:8> — long.py:20 — open (waiting)\nCode:\n```\nline_18 = 180\n```\nreviewer Test: Why 180?\n\n### Thread <id-7:8> — app.py:1 — open (waiting) — outdated: its code changed after the thread was written\nCode when the thread was written:\n```\ndef greet(nam):\n```\nreviewer Test: Typo?\n\n### Thread <id-9:8> — app.py:2 (old side, before the change) — open (waiting)\nCode:\n```\n    return 'hi ' + name\n```\nreviewer Test: Why was this concatenated?\n\n### Thread <id-11:8> — long.py:7-8 — open (waiting) — outdated: its code changed after the thread was written\nCode when the thread was written:\n```\nline_5 = 5\nline_6 = 6\n```\nreviewer Test: Why 5 and 6?\n\n### Thread <id-13:8> — app.py:2 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: No code sent\n\n### Thread <id-20:8> — general thread (not tied to a line) — open (waiting)\nreviewer Test: Opened during a run\n\n### Thread <id-22:8> — app.py:4 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: Shown before the import\n\n### Thread <id-24:8> — general thread (not tied to a line) — open (waiting)\nreviewer Test: Held until I submit\n\n### Thread <id-27:8> — general thread (not tied to a line) — open (held)\nreviewer Test: Held, then live\n\n## Other threads (1)\n\n### Thread <id-3:8> — general thread (not tied to a line) — resolved\nreviewer Test: Is this ready?\nreviewer Test: Still?\n\n## How to reply\n\nReply to a thread with: <dt-reply> <thread> \"<answer>\"\n<thread> is the 8 characters after 'Thread'. Write only the answer: difftate posts it as a reply. A reply changes no thread status.\nFor an answer with quotes or several lines, pass it on stdin: <dt-reply> <thread> <<'EOF' … EOF\n"
+  "answer": "# Review export\n\nA copy of a code review as it stands now: its commit messages, then every thread in full. The reviewer tells you what to do with it.\n\nLines starting 'reviewer' are reviewers' comments, with the reviewer's name when it has one ('reviewer security-bot:'). Lines starting 'coding agent:' are replies, and lines starting 'agent' are replies with the agent's name ('agent opus:'). A thread's heading names its thread status (open, resolved or dismissed) and, for an open one, its thread state in parentheses: held, waiting, queued, working, replied or failed. A thread marked 'outdated' was written on code that changed since: its code block is the code then, not the file now.\n\n## The decisions behind the code: the review's commit messages (1), oldest first\n\nEach commit from the base to the branch. Read them to know why the code is as it is.\n\n### Commit 1\nsecond\n\n## Threads that need an answer (10)\n\n### Thread <id-1:8> — app.py:2 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: Why an f-string?\nreviewer Test: And the name?\ncoding agent: It reads better.\nreviewer Test: A follow-up, held too\n\n### Thread <id-5:8> — long.py:20 — open (waiting)\nCode:\n```\nline_18 = 180\n```\nreviewer Test: Why 180?\n\n### Thread <id-7:8> — app.py:1 — open (waiting) — outdated: its code changed after the thread was written\nCode when the thread was written:\n```\ndef greet(nam):\n```\nreviewer Test: Typo?\n\n### Thread <id-9:8> — app.py:2 (old side, before the change) — open (waiting)\nCode:\n```\n    return 'hi ' + name\n```\nreviewer Test: Why was this concatenated?\nagent security-pass: It was dead code.\n\n### Thread <id-11:8> — long.py:7-8 — open (waiting) — outdated: its code changed after the thread was written\nCode when the thread was written:\n```\nline_5 = 5\nline_6 = 6\n```\nreviewer Test: Why 5 and 6?\n\n### Thread <id-13:8> — app.py:2 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: No code sent\n\n### Thread <id-20:8> — general thread (not tied to a line) — open (waiting)\nreviewer Test: Opened during a run\n\n### Thread <id-23:8> — app.py:4 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: Shown before the import\n\n### Thread <id-25:8> — general thread (not tied to a line) — open (waiting)\nreviewer Test: Held until I submit\n\n### Thread <id-28:8> — general thread (not tied to a line) — open (held)\nreviewer Test: Held, then live\n\n## Other threads (1)\n\n### Thread <id-3:8> — general thread (not tied to a line) — resolved\nreviewer Test: Is this ready?\nreviewer Test: Still?\n\n## How to reply\n\nReply to a thread with: <dt-reply> <thread> \"<answer>\"\n<thread> is the 8 characters after 'Thread'. Write only the answer: difftate posts it as a reply. A reply changes no thread status.\nFor an answer with quotes or several lines, pass it on stdin: <dt-reply> <thread> <<'EOF' … EOF\n"
  },
  {
   "request": [
@@ -5931,7 +6294,27 @@
    null
   ],
   "status": 200,
-  "answer": "# Review export\n\nA copy of a code review as it stands now: its commit messages, then every thread in full. The reviewer tells you what to do with it.\n\nLines starting 'reviewer' are reviewers' comments, with the reviewer's name when it has one ('reviewer security-bot:'). Lines starting 'coding agent:' are replies. A thread's heading names its thread status (open, resolved or dismissed) and, for an open one, its thread state in parentheses: held, waiting, queued, working, replied or failed. A thread marked 'outdated' was written on code that changed since: its code block is the code then, not the file now.\n\n## The decisions behind the code: the review's commit messages (1), oldest first\n\nEach commit from the base to the branch. Read them to know why the code is as it is.\n\n### Commit 1\nsecond\n\n## Threads that need an answer (10)\n\n### Thread <id-1:8> — app.py:2 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: Why an f-string?\nreviewer Test: And the name?\ncoding agent: It reads better.\nreviewer Test: A follow-up, held too\n\n### Thread <id-5:8> — long.py:20 — open (waiting)\nCode:\n```\nline_18 = 180\n```\nreviewer Test: Why 180?\n\n### Thread <id-7:8> — app.py:1 — open (waiting) — outdated: its code changed after the thread was written\nCode when the thread was written:\n```\ndef greet(nam):\n```\nreviewer Test: Typo?\n\n### Thread <id-9:8> — app.py:2 (old side, before the change) — open (waiting)\nCode:\n```\n    return 'hi ' + name\n```\nreviewer Test: Why was this concatenated?\n\n### Thread <id-11:8> — long.py:7-8 — open (waiting) — outdated: its code changed after the thread was written\nCode when the thread was written:\n```\nline_5 = 5\nline_6 = 6\n```\nreviewer Test: Why 5 and 6?\n\n### Thread <id-13:8> — app.py:2 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: No code sent\n\n### Thread <id-20:8> — general thread (not tied to a line) — open (waiting)\nreviewer Test: Opened during a run\n\n### Thread <id-22:8> — app.py:4 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: Shown before the import\n\n### Thread <id-24:8> — general thread (not tied to a line) — open (waiting)\nreviewer Test: Held until I submit\n\n### Thread <id-27:8> — general thread (not tied to a line) — open (held)\nreviewer Test: Held, then live\n\n## Other threads (1)\n\n### Thread <id-3:8> — general thread (not tied to a line) — resolved\nreviewer Test: Is this ready?\nreviewer Test: Still?\n\n## How to reply\n\nReply to a thread with: <dt-reply> --folder <repo> <thread> \"<answer>\"\n<thread> is the 8 characters after 'Thread'. Write only the answer: difftate posts it as a reply. A reply changes no thread status.\nFor an answer with quotes or several lines, pass it on stdin: <dt-reply> --folder <repo> <thread> <<'EOF' … EOF\n"
+  "answer": "# Review export\n\nA copy of a code review as it stands now: its commit messages, then every thread in full. The reviewer tells you what to do with it.\n\nLines starting 'reviewer' are reviewers' comments, with the reviewer's name when it has one ('reviewer security-bot:'). Lines starting 'coding agent:' are replies, and lines starting 'agent' are replies with the agent's name ('agent opus:'). A thread's heading names its thread status (open, resolved or dismissed) and, for an open one, its thread state in parentheses: held, waiting, queued, working, replied or failed. A thread marked 'outdated' was written on code that changed since: its code block is the code then, not the file now.\n\n## The decisions behind the code: the review's commit messages (1), oldest first\n\nEach commit from the base to the branch. Read them to know why the code is as it is.\n\n### Commit 1\nsecond\n\n## Threads that need an answer (10)\n\n### Thread <id-1:8> — app.py:2 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: Why an f-string?\nreviewer Test: And the name?\ncoding agent: It reads better.\nreviewer Test: A follow-up, held too\n\n### Thread <id-5:8> — long.py:20 — open (waiting)\nCode:\n```\nline_18 = 180\n```\nreviewer Test: Why 180?\n\n### Thread <id-7:8> — app.py:1 — open (waiting) — outdated: its code changed after the thread was written\nCode when the thread was written:\n```\ndef greet(nam):\n```\nreviewer Test: Typo?\n\n### Thread <id-9:8> — app.py:2 (old side, before the change) — open (waiting)\nCode:\n```\n    return 'hi ' + name\n```\nreviewer Test: Why was this concatenated?\nagent security-pass: It was dead code.\n\n### Thread <id-11:8> — long.py:7-8 — open (waiting) — outdated: its code changed after the thread was written\nCode when the thread was written:\n```\nline_5 = 5\nline_6 = 6\n```\nreviewer Test: Why 5 and 6?\n\n### Thread <id-13:8> — app.py:2 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: No code sent\n\n### Thread <id-20:8> — general thread (not tied to a line) — open (waiting)\nreviewer Test: Opened during a run\n\n### Thread <id-23:8> — app.py:4 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: Shown before the import\n\n### Thread <id-25:8> — general thread (not tied to a line) — open (waiting)\nreviewer Test: Held until I submit\n\n### Thread <id-28:8> — general thread (not tied to a line) — open (held)\nreviewer Test: Held, then live\n\n## Other threads (1)\n\n### Thread <id-3:8> — general thread (not tied to a line) — resolved\nreviewer Test: Is this ready?\nreviewer Test: Still?\n\n## How to reply\n\nReply to a thread with: <dt-reply> --folder <repo> <thread> \"<answer>\"\n<thread> is the 8 characters after 'Thread'. Write only the answer: difftate posts it as a reply. A reply changes no thread status.\nFor an answer with quotes or several lines, pass it on stdin: <dt-reply> --folder <repo> <thread> <<'EOF' … EOF\n"
+ },
+ {
+  "request": [
+   "GET",
+   "/api/export?reply_name=security-pass",
+   null
+  ],
+  "status": 200,
+  "answer": "# Review export\n\nA copy of a code review as it stands now: its commit messages, then every thread in full. The reviewer tells you what to do with it.\n\nLines starting 'reviewer' are reviewers' comments, with the reviewer's name when it has one ('reviewer security-bot:'). Lines starting 'coding agent:' are replies, and lines starting 'agent' are replies with the agent's name ('agent opus:'). A thread's heading names its thread status (open, resolved or dismissed) and, for an open one, its thread state in parentheses: held, waiting, queued, working, replied or failed. A thread marked 'outdated' was written on code that changed since: its code block is the code then, not the file now.\n\n## The decisions behind the code: the review's commit messages (1), oldest first\n\nEach commit from the base to the branch. Read them to know why the code is as it is.\n\n### Commit 1\nsecond\n\n## Threads that need an answer (10)\n\n### Thread <id-1:8> — app.py:2 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: Why an f-string?\nreviewer Test: And the name?\ncoding agent: It reads better.\nreviewer Test: A follow-up, held too\n\n### Thread <id-5:8> — long.py:20 — open (waiting)\nCode:\n```\nline_18 = 180\n```\nreviewer Test: Why 180?\n\n### Thread <id-7:8> — app.py:1 — open (waiting) — outdated: its code changed after the thread was written\nCode when the thread was written:\n```\ndef greet(nam):\n```\nreviewer Test: Typo?\n\n### Thread <id-9:8> — app.py:2 (old side, before the change) — open (waiting)\nCode:\n```\n    return 'hi ' + name\n```\nreviewer Test: Why was this concatenated?\nagent security-pass: It was dead code.\n\n### Thread <id-11:8> — long.py:7-8 — open (waiting) — outdated: its code changed after the thread was written\nCode when the thread was written:\n```\nline_5 = 5\nline_6 = 6\n```\nreviewer Test: Why 5 and 6?\n\n### Thread <id-13:8> — app.py:2 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: No code sent\n\n### Thread <id-20:8> — general thread (not tied to a line) — open (waiting)\nreviewer Test: Opened during a run\n\n### Thread <id-23:8> — app.py:4 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: Shown before the import\n\n### Thread <id-25:8> — general thread (not tied to a line) — open (waiting)\nreviewer Test: Held until I submit\n\n### Thread <id-28:8> — general thread (not tied to a line) — open (held)\nreviewer Test: Held, then live\n\n## Other threads (1)\n\n### Thread <id-3:8> — general thread (not tied to a line) — resolved\nreviewer Test: Is this ready?\nreviewer Test: Still?\n\n## How to reply\n\nReply to a thread with: <dt-reply> --by security-pass <thread> \"<answer>\"\n<thread> is the 8 characters after 'Thread'. Write only the answer: difftate posts it as a reply. A reply changes no thread status.\nFor an answer with quotes or several lines, pass it on stdin: <dt-reply> --by security-pass <thread> <<'EOF' … EOF\n"
+ },
+ {
+  "request": [
+   "GET",
+   "/api/export?reply_name=%20",
+   null
+  ],
+  "status": 400,
+  "answer": {
+   "error": "reply_name must be a name: one line of text, at most 100 characters"
+  }
  },
  {
   "request": [
@@ -5947,7 +6330,7 @@
    "mode": "live",
    "held": [],
    "submitted": [
-    "<id-27>"
+    "<id-28>"
    ]
   }
  },
@@ -5970,7 +6353,7 @@
    null
   ],
   "status": 200,
-  "answer": "# Review export\n\nA copy of a code review as it stands now: its commit messages, then every thread in full. The reviewer tells you what to do with it.\n\nLines starting 'reviewer' are reviewers' comments, with the reviewer's name when it has one ('reviewer security-bot:'). Lines starting 'coding agent:' are replies. A thread's heading names its thread status (open, resolved or dismissed) and, for an open one, its thread state in parentheses: held, waiting, queued, working, replied or failed. A thread marked 'outdated' was written on code that changed since: its code block is the code then, not the file now.\n\n## The decisions behind the code: the review's commit messages (1), oldest first\n\nEach commit from the base to the branch. Read them to know why the code is as it is.\n\n### Commit 1\nsecond\n\n## Threads that need an answer (10)\n\n### Thread <id-1:8> — app.py:2 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: Why an f-string?\nreviewer Test: And the name?\ncoding agent: It reads better.\nreviewer Test: A follow-up, held too\n\n### Thread <id-5:8> — long.py:20 — open (waiting)\nCode:\n```\nline_18 = 180\n```\nreviewer Test: Why 180?\n\n### Thread <id-7:8> — app.py:1 — open (waiting) — outdated: its code changed after the thread was written\nCode when the thread was written:\n```\ndef greet(nam):\n```\nreviewer Test: Typo?\n\n### Thread <id-9:8> — app.py:2 (old side, before the change) — open (waiting)\nCode:\n```\n    return 'hi ' + name\n```\nreviewer Test: Why was this concatenated?\n\n### Thread <id-11:8> — long.py:7-8 — open (waiting) — outdated: its code changed after the thread was written\nCode when the thread was written:\n```\nline_5 = 5\nline_6 = 6\n```\nreviewer Test: Why 5 and 6?\n\n### Thread <id-13:8> — app.py:2 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: No code sent\n\n### Thread <id-20:8> — general thread (not tied to a line) — open (waiting)\nreviewer Test: Opened during a run\n\n### Thread <id-22:8> — app.py:4 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: Shown before the import\n\n### Thread <id-24:8> — general thread (not tied to a line) — open (waiting)\nreviewer Test: Held until I submit\n\n### Thread <id-27:8> — general thread (not tied to a line) — open (waiting)\nreviewer Test: Held, then live\n\n## Other threads (1)\n\n### Thread <id-3:8> — general thread (not tied to a line) — resolved\nreviewer Test: Is this ready?\nreviewer Test: Still?\n\n## How to reply\n\nReply to a thread with: <dt-reply> <thread> \"<answer>\"\n<thread> is the 8 characters after 'Thread'. Write only the answer: difftate posts it as a reply. A reply changes no thread status.\nFor an answer with quotes or several lines, pass it on stdin: <dt-reply> <thread> <<'EOF' … EOF\n"
+  "answer": "# Review export\n\nA copy of a code review as it stands now: its commit messages, then every thread in full. The reviewer tells you what to do with it.\n\nLines starting 'reviewer' are reviewers' comments, with the reviewer's name when it has one ('reviewer security-bot:'). Lines starting 'coding agent:' are replies, and lines starting 'agent' are replies with the agent's name ('agent opus:'). A thread's heading names its thread status (open, resolved or dismissed) and, for an open one, its thread state in parentheses: held, waiting, queued, working, replied or failed. A thread marked 'outdated' was written on code that changed since: its code block is the code then, not the file now.\n\n## The decisions behind the code: the review's commit messages (1), oldest first\n\nEach commit from the base to the branch. Read them to know why the code is as it is.\n\n### Commit 1\nsecond\n\n## Threads that need an answer (10)\n\n### Thread <id-1:8> — app.py:2 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: Why an f-string?\nreviewer Test: And the name?\ncoding agent: It reads better.\nreviewer Test: A follow-up, held too\n\n### Thread <id-5:8> — long.py:20 — open (waiting)\nCode:\n```\nline_18 = 180\n```\nreviewer Test: Why 180?\n\n### Thread <id-7:8> — app.py:1 — open (waiting) — outdated: its code changed after the thread was written\nCode when the thread was written:\n```\ndef greet(nam):\n```\nreviewer Test: Typo?\n\n### Thread <id-9:8> — app.py:2 (old side, before the change) — open (waiting)\nCode:\n```\n    return 'hi ' + name\n```\nreviewer Test: Why was this concatenated?\nagent security-pass: It was dead code.\n\n### Thread <id-11:8> — long.py:7-8 — open (waiting) — outdated: its code changed after the thread was written\nCode when the thread was written:\n```\nline_5 = 5\nline_6 = 6\n```\nreviewer Test: Why 5 and 6?\n\n### Thread <id-13:8> — app.py:2 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: No code sent\n\n### Thread <id-20:8> — general thread (not tied to a line) — open (waiting)\nreviewer Test: Opened during a run\n\n### Thread <id-23:8> — app.py:4 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: Shown before the import\n\n### Thread <id-25:8> — general thread (not tied to a line) — open (waiting)\nreviewer Test: Held until I submit\n\n### Thread <id-28:8> — general thread (not tied to a line) — open (waiting)\nreviewer Test: Held, then live\n\n## Other threads (1)\n\n### Thread <id-3:8> — general thread (not tied to a line) — resolved\nreviewer Test: Is this ready?\nreviewer Test: Still?\n\n## How to reply\n\nReply to a thread with: <dt-reply> <thread> \"<answer>\"\n<thread> is the 8 characters after 'Thread'. Write only the answer: difftate posts it as a reply. A reply changes no thread status.\nFor an answer with quotes or several lines, pass it on stdin: <dt-reply> <thread> <<'EOF' … EOF\n"
  },
  {
   "request": [

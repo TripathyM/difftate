@@ -56,10 +56,10 @@ A thread, as every call returns it:
  "outdated": false, "status": "open", "statusBy": null, "state": "replied",
  "comments": [{"id": "…", "author": "reviewer", "by": "Ada", "kind": "comment", "body": "Why an f-string?", "time": "2026-11-26T10:00:00+00:00"},
               {"id": "…", "author": "difftate", "by": null, "kind": "progress", "body": "✅ **Done** in 12s", "time": "…"},
-              {"id": "…", "author": "agent", "by": null, "kind": "reply", "body": "It reads better.", "time": "…"}]}
+              {"id": "…", "author": "agent", "by": "opus", "via": "run", "kind": "reply", "body": "It reads better.", "time": "…"}]}
 ```
 
-`author` is `reviewer`, `agent` or `difftate`; `kind` is `comment`, `reply`, `queued` or `progress`; `by` is the **reviewer name** (null for a reply or a note). `statusBy` is the reviewer name of the last thread status change. In a view, `"inView": false` means the view's version of that file and side doesn't have the thread's code (most often: a thread on a deleted line); its lines are then those of the view it was written in, `anchor.view`. A thread without `inView` may still be on a file the view doesn't show, or on lines outside every hunk.
+`author` is `reviewer`, `agent` or `difftate`; `kind` is `comment`, `reply`, `queued` or `progress`; `by` names the writer, in either role; show it with `author`: the **reviewer name** of a comment, the **agent name** of a reply (`"reviewer security-bot"`, `"agent opus"`, never the bare name, which could pose as the other role), null for a note or a comment or reply with no name. `via` is where a reply came from, `"run"` or `"session"`, null for a comment, a note, or an older reply: it is for stats, a viewer need not show it. `statusBy` is the reviewer name of the last thread status change. In a view, `"inView": false` means the view's version of that file and side doesn't have the thread's code (most often: a thread on a deleted line); its lines are then those of the view it was written in, `anchor.view`. A thread without `inView` may still be on a file the view doesn't show, or on lines outside every hunk.
 
 **Calls.**
 
@@ -70,7 +70,7 @@ A thread, as every call returns it:
   - `version`: the changeset's `versions[file][side]` (see 3.3), a string to send back as it is; leave `version` out when that is null. With it, a file that changed since the viewer showed it still gets the thread on the right code.
   - `view`: the view the lines are in (default `""`, all changes).
   - Optional `reviewer`: a reviewer name (one line, at most 100 characters). Without one it is the repository's git `user.name`.
-- `POST /api/threads/<id>/comments` sends `{"body"}` (optional `reviewer`). Returns the new comment: `{"id", "author", "by", "kind", "body", "time"}`.
+- `POST /api/threads/<id>/comments` sends `{"body"}` (optional `reviewer`). Returns the new comment: `{"id", "author", "by", "via", "kind", "body", "time"}`. A viewer writes comments; `{"kind": "reply"}` with an optional `by` (an agent name, checked like a reviewer name) is how `dt-reply` posts an agent session's reply.
 - `PATCH /api/threads/<id>/status` sends `{"status": "open"|"resolved"|"dismissed"}` (optional `reviewer`). Returns `{"id", "status", "statusBy"}`.
 - `PATCH /api/notes/<id>` sends `{"kind": "queued"|"progress", "body"}`. Returns the note. It is difftate's own call for its notes: a viewer shows notes and never edits them (anything that isn't a note gets 403).
 
@@ -198,7 +198,7 @@ A thread, as every call returns it:
 
 **Calls.**
 
-- `GET /api/export` sends nothing; optional `&reply_folder=<folder>` and `&thread=<id>`. Returns the export as text (`text/plain`). With `reply_folder` (use `folder` from `GET /api/review`), the reply command in it names that folder. With `thread` (a thread's `id` or its first 8 characters), the export holds that thread alone, with the same intro, commit messages and reply lines: 404 for a thread the review does not have, 400 for a blank one. A viewer can offer it on each thread (**Copy for agent**).
+- `GET /api/export` sends nothing; optional `&reply_folder=<folder>`, `&reply_name=<name>` and `&thread=<id>`. Returns the export as text (`text/plain`). With `reply_folder` (use `folder` from `GET /api/review`), the reply command in it names that folder. With `reply_name` (an agent name, checked like a reviewer name), the reply command signs each reply with it (`dt-reply --by`). With `thread` (a thread's `id` or its first 8 characters), the export holds that thread alone, with the same intro, commit messages and reply lines: 404 for a thread the review does not have, 400 for a blank one. A viewer can offer it on each thread (**Copy for agent**).
 
 **Rules.**
 

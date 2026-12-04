@@ -27,15 +27,16 @@ local function is_written(comment)
   return comment.kind == "comment" or comment.kind == "reply"
 end
 
--- Who wrote a comment, as a thread shows it, and how: the reviewer's name (or "reviewer"
--- for a comment written before reviewer names), "agent", or "note" for difftate's own
+-- Who wrote a comment, as a thread shows it, and how: its role, "reviewer" or "agent", then its
+-- name when it has one ("reviewer security-bot", "agent opus"), or "note" for difftate's own.
+-- The role always comes first: a name alone could pose as the other role
 local function who_of(comment)
-  if comment.author == "agent" then
-    return "agent", "DifftateAgent"
-  elseif comment.author == "difftate" then
+  if comment.author == "difftate" then
     return "note", "DifftateNote"
   end
-  return comment.by or "reviewer", "DifftateReviewer"
+  local role = comment.author == "agent" and "agent" or "reviewer"
+  local hl = role == "agent" and "DifftateAgent" or "DifftateReviewer"
+  return comment.by and (role .. " " .. comment.by) or role, hl
 end
 
 --- Whether the thread is on a deleted line (the old side).

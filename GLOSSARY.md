@@ -67,6 +67,10 @@ _Avoid_: user (as a role)
 Which reviewer wrote a comment or changed a thread status, such as `security-bot`: the name the reviewer gives, or the user's git name when they give none. A comment written before reviewer names has none.
 _Avoid_: author (that is the role: reviewer, coding agent or difftate), user name
 
+**Agent name**:
+Which coding agent wrote a reply. For a run, it is the name in the agent list. For an exported session, it is the name given to `dt-export --name`. A reply written before agent names has none. It is always shown after its role ("agent opus"), as a reviewer name is ("reviewer security-bot").
+_Avoid_: author (that is the role), signature, session name
+
 **Comment**:
 A reviewer's message in a thread.
 _Avoid_: reply (that is the coding agent's), message

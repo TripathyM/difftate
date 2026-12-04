@@ -214,10 +214,12 @@ class RunInProgress:
     notes     {thread id: its progress note id}
     replies   replies not yet posted: the store refused them, so far
     tampered  threads whose stored lines were changed outside difftate meanwhile
+    agent     the agent name the run started with: its replies carry it
     """
     handle: CodingAgentRun
     reply_to: FrozenSet[str]
     started: float
+    agent: Optional[str] = None
     notes: Dict[str, str] = field(default_factory=dict)
     progress: ProgressNote = field(default_factory=ProgressNote)
     replies: List[Reply] = field(default_factory=list)

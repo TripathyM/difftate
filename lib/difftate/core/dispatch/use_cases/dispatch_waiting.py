@@ -59,13 +59,14 @@ def start_run(dispatch: Dispatch, agent: ForAskingTheCodingAgent, report: ForRep
             report.warning(text)
         return
     dispatch.warned = None
-    report.dispatching(agent.name)
+    name = agent.name  # read once: the run's replies carry the name it started with
+    report.dispatching(name)
 
     threads = [t.thread for t in listed]
     text = prompt.build(threads, [t.id for t in sent], list(recorded.sent), agent.reply_command,
                         commit_messages(dispatch))
     reply_to = frozenset(t.id for t in threads if t.status == "open")
-    run = dispatch.run = RunInProgress(handle=NotStarted(), reply_to=reply_to, started=dispatch.clock())
+    run = dispatch.run = RunInProgress(handle=NotStarted(), reply_to=reply_to, started=dispatch.clock(), agent=name)
     # A thread that ends in its queued note gets that note back as its progress note
     picked_up = {t.id: dispatch.queued.pop(t.id) for t in sent if t.id in dispatch.queued}
     reused = reused_queued_notes(sent, picked_up)

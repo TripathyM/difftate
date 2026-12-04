@@ -46,6 +46,8 @@ NAMED = [ThreadOpened(T1, None, TIME), CommentAdded(T1, Comment("c1", "reviewer"
          CommentAdded(T1, Comment("c2", "reviewer", "comment", "Tests? ✨", TIME, 2, "security-bot")),
          CommentAdded(T1, Comment("c3", "reviewer", "comment", "No name", TIME, 3)),
          ThreadStatusChanged(T1, "resolved", TIME, "security-bot"), ThreadStatusChanged(T1, "open", TIME),
+         CommentAdded(T1, Comment("c4", "agent", "reply", "Done.", TIME, 4, "opus", "run")),
+         CommentAdded(T1, Comment("c5", "agent", "reply", "Also.", TIME, 5, "security-pass", "session")),
          FocusChanged("app.py", TIME, "Ada"), FocusChanged(None, TIME, "Ada")]
 
 

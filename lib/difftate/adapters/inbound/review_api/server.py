@@ -39,7 +39,8 @@ watcher serves. Naming another base switches the folder's review to it.
                                         list threads; with a view, each anchor's lines
                                         are where its code is in that view
   POST  /api/threads                    open a thread: {"anchor", "body", "author"?, "reviewer"?}
-  POST  /api/threads/<id>/comments      add a comment: {"kind"?, "body", "reviewer"?}
+  POST  /api/threads/<id>/comments      add a comment: {"kind"?, "body", "reviewer"?}; a reply
+                                        takes "by"?, its agent name, and comes from a session
   PATCH /api/notes/<id>                 edit a note: {"kind", "body"}
   PATCH /api/threads/<id>/status        set thread status: {"status", "author"?, "reviewer"?}:
                                         {"id", "status", "statusBy"}
@@ -95,12 +96,13 @@ watcher serves. Naming another base switches the folder's review to it.
                                         same answer. "author" must be "reviewer" (the default): anyone
                                         else gets 403. 400 for a name that isn't on the list, naming the
                                         list. A run in progress keeps its agent: the next run uses it
-  GET   /api/export[?thread=<id>][&reply_folder=<folder>]
+  GET   /api/export[?thread=<id>][&reply_folder=<folder>][&reply_name=<name>]
                                         the review as text (text/plain), for an agent session
                                         the reviewer starts: its commit messages, every thread in
                                         full with its thread status and state, the threads that
                                         need an answer, and how to reply (with --folder <folder>
-                                        in the command when a reply_folder is given). With a thread
+                                        in the command when a reply_folder is given, and --by <name>,
+                                        the agent name, when a reply_name is given). With a thread
                                         (its id, or its first 8 characters) it holds that thread alone,
                                         and the rest the same: 404 for none in the review, 400 for a
                                         blank one. It writes no event
@@ -127,7 +129,11 @@ A thread (difftate's thread format):
    "statusBy": the reviewer name of the last thread status change (null for none),
    "state": "held"|"waiting"|"queued"|"working"|"replied"|"failed" (null unless open),
    "comments": [{"id", "author": "reviewer"|"agent"|"difftate",
-                 "by": the reviewer name (null for a reply, a note, or no name),
+                 "by": names the writer, in either role: the reviewer name of a
+                       comment or the agent name of a reply (null for a note,
+                       or no name); show it with "author",
+                 "via": "run"|"session", where a reply came from (null for a
+                        comment, a note, or a reply from before agent names),
                  "kind": "comment"|"reply"|"queued"|"progress", "body", "time"}]}
 
 A view ("" for all changes, a commit such as HEAD~2 for the commits after it, HEAD
@@ -198,10 +204,10 @@ from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from ....core.review.review_path import BadReviewPath
-from ....core.review.model import AUTHOR_OF, DIFFTATE, REVIEWER, Conflict, CouldNotRead, NotAllowed, NotFound
+from ....core.review.model import AUTHOR_OF, CODING_AGENT, DIFFTATE, REVIEWER, SESSION, Conflict, CouldNotRead, NotAllowed, NotFound
 from .json_format import (NOTE_KINDS, BadRequest, agent_json, anchor_from_json, changeset_json, comment_json, done_json,
                           fields, mode_json, need, need_agent, need_bool, need_kind, need_mode, need_status, need_text,
-                          review_path_json, reviewer_name, submitted_json, thread_json)
+                          a_name, review_path_json, submitted_json, thread_json)
 
 MAX_BODY = 1 << 20
 _HERE = os.path.dirname(os.path.abspath(__file__))
@@ -508,7 +514,7 @@ def _handler(folders, token, login, default_reviewer, page_url, on_stop):
 
     def a_reviewer(s, p, has_name=True):
         """The request's reviewer name; the default only for a reviewer's write."""
-        return reviewer_name(p, default_reviewer(s.root) if has_name else None)
+        return a_name(p, default_reviewer(s.root) if has_name else None)
 
     def post_thread(s, q, p):
         given, body = fields(p).get("anchor"), need(p, "body")
@@ -522,8 +528,14 @@ def _handler(folders, token, login, default_reviewer, page_url, on_stop):
         need_kind(kind)
         # A comment's kind says who wrote it
         author = AUTHOR_OF[kind]
-        by = a_reviewer(s, p, author == REVIEWER)
-        return comment_json(s.review.add_comment(author, thread_id, kind, need_text(body), by=by))
+        if author == CODING_AGENT:
+            if "reviewer" in fields(p):
+                raise NotAllowed("a reply has no reviewer name: its agent name is by")
+            # A reply here comes from an agent session: a run has no review API (ADR 0006)
+            by, via = a_name(p, None, key="by"), SESSION
+        else:
+            by, via = a_reviewer(s, p, author == REVIEWER), None
+        return comment_json(s.review.add_comment(author, thread_id, kind, need_text(body), by=by, via=via))
 
     def patch_note(s, q, p, note_id):
         kind, body = need(p, "kind"), need(p, "body")
@@ -576,7 +588,8 @@ def _handler(folders, token, login, default_reviewer, page_url, on_stop):
         thread = (q.get("thread") or [None])[0]
         if thread is not None and not thread.strip():
             raise BadRequest("thread must be a thread id")
-        return PlainText(s.review.export(folder, thread))
+        name = a_name({k: v[0] for k, v in q.items()}, None, key="reply_name")
+        return PlainText(s.review.export(folder, thread, name))
 
     def post_submit(s, q, p):
         return submitted_json(s.review.submit(fields(p).get("author", "reviewer")))

@@ -22,7 +22,7 @@ INTRO = """# Review export
 
 A copy of a code review as it stands now: its commit messages, then every thread in full. The reviewer tells you what to do with it.
 
-Lines starting 'reviewer' are reviewers' comments, with the reviewer's name when it has one ('reviewer security-bot:'). Lines starting '{agent}:' are replies. A thread's heading names its thread status (open, resolved or dismissed) and, for an open one, its thread state in parentheses: held, waiting, queued, working, replied or failed. A thread marked 'outdated' was written on code that changed since: its code block is the code then, not the file now."""
+Lines starting 'reviewer' are reviewers' comments, with the reviewer's name when it has one ('reviewer security-bot:'). Lines starting '{agent}:' are replies, and lines starting 'agent' are replies with the agent's name ('agent opus:'). A thread's heading names its thread status (open, resolved or dismissed) and, for an open one, its thread state in parentheses: held, waiting, queued, working, replied or failed. A thread marked 'outdated' was written on code that changed since: its code block is the code then, not the file now."""
 
 HOW_TO_REPLY = """## How to reply
 
@@ -38,10 +38,12 @@ def needs_an_answer(listed: ListedThread) -> bool:
 
 
 def export_review(store: ForKeepingTheReview, notes: NotesInProgress, code: ForReadingTheCode,
-                  reply_command: Callable[[Optional[str]], str], folder: Optional[str] = None,
-                  thread: Optional[str] = None) -> str:
-    """The review as text. <reply_command>(folder) is how a session replies,
-    ready for its shell: with the <folder> when one was given. Raises
+                  reply_command: Callable[[Optional[str], Optional[str]], str], folder: Optional[str] = None,
+                  thread: Optional[str] = None, name: Optional[str] = None) -> str:
+    """The review as text. <reply_command>(folder, name) is how a session
+    replies, ready for its shell: with the <folder> and the agent <name>
+    (GLOSSARY.md, Agent name) when given, so the session signs its replies
+    with the name the reviewer chose rather than one it makes up. Raises
     CouldNotRead when the commit messages can't be read: an export that left
     them out would look as if the review had none. With a <thread> (its id, or
     its first 8 characters) the export holds that thread alone; NotFound when
@@ -56,7 +58,7 @@ def export_review(store: ForKeepingTheReview, notes: NotesInProgress, code: ForR
     others = [t for t in listed if not needs_an_answer(t)]
     parts: List[str] = [INTRO.format(agent=AGENT), "", commits_part(messages).rstrip("\n")]
     parts += [section("Threads that need an answer", needing, "None."), section("Other threads", others, "None."),
-              HOW_TO_REPLY.format(dt_reply=reply_command(folder))]
+              HOW_TO_REPLY.format(dt_reply=reply_command(folder, name))]
     return "\n\n".join(p for p in parts if p) + "\n"
 
 
@@ -65,4 +67,5 @@ def section(title: str, threads: List[ListedThread], when_none: str) -> str:
     if not threads:
         return out + when_none
     return out + "\n\n".join(
-        render_full(t.thread, new_ids=(), with_status=True, state=t.state, agent=AGENT) for t in threads)
+        render_full(t.thread, new_ids=(), with_status=True, state=t.state, agent=AGENT, named_replies=True)
+        for t in threads)
