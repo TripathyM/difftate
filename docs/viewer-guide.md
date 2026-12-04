@@ -211,12 +211,14 @@ A thread, as every call returns it:
 **Calls.**
 
 - `PUT /api/focus` sends `{"file": "<path>"}`, or `{"file": null}` for none (optional `reviewer`). Returns `{"file", "time"}`.
+- `GET /api/feedback` sends nothing. Returns where the time went: `{"branch", "base", "recorded", "minutes", "idleMinutes", "estimateMinutes", "files"}`. `recorded` is false when no viewer has sent a focus yet (no time recorded). `minutes` is the time on files, `idleMinutes` the idle time left out of it, `estimateMinutes` the review path's (null without one). `files` has each changed file in the review path's reading order (a stop, then its side files), then the rest: `{"file", "minutes", "stop", "sideFileOf", "depth", "estimate", "key", "stopMinutes", "mark"}`. A stop's `estimate` covers its side files, so compare it with `stopMinutes`, the time on the stop's file and its side files. `mark` is `"most over"` or `"most under"` for the stops furthest from their estimate, else null. Whole minutes throughout. `difftate feedback` prints the same as a table.
 
 **Rules.**
 
 - Send it when the open file changes, not on every move: the file whose diff is at the reading position, or the file of the window the reviewer is in.
 - Send `{"file": null}` when the reviewer leaves the viewer (its window loses the focus or is hidden), when they read threads rather than a file, and after 3 minutes with no key, scroll or click. Send the file again on the next one.
 - Send them one at a time, in order: the newest one counts, from every viewer on the review.
+- The time on a file runs from its focus to the next one. A stretch longer than 20 minutes is left out as unknown (a viewer that closed without sending none), so send none when the reviewer leaves.
 - 400 for a file that isn't in the changeset; 409 for a file while another branch is checked out (`{"file": null}` is still kept).
 
 ### Calls that are not a capability
@@ -251,6 +253,7 @@ Open your editor in the demo's repository with that `DIFFTATE_HOME`, and check e
 - **Done**: not Done. Marking it shows `done: true` at the branch's commit.
 - **The coding agent that replies**: the agent list names one agent, `demo`, whose command does nothing. A submitted run starts and ends with no reply, so its threads become `failed` with a progress note.
 - **Export**: the export lists the five threads and the two commit messages.
+- **Time per file**: focus went to `greet.py`, `languages.py`, `test_greet.py` and `README.md`, then none. `GET /api/feedback` is recorded, against the path's estimate of 15 minutes, with `languages.py` under stop 1; each file has 0 minutes, as the demo reported them all at once.
 
 What the demo doesn't show: no file is **not on the path** (the review path names every changed file), no general thread, no dismissed thread, no `waitingForRun`, no warning, and no agent override. Make them yourself if your viewer shows them: for `waitingForRun`, set the mode to live (`PUT /api/mode`), post a comment, and at once `git checkout main` in the demo repository; it lasts until the demo's run ends, about 2 seconds; a general thread or a dismissed one through the API; a new file in the demo's repository that the review path doesn't name; for a warning, name a file twice in the demo's `review-path.md`.
 

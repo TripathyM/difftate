@@ -262,6 +262,16 @@ class TheDemoReview(DemoHarness, unittest.TestCase):
     def test_it_has_a_viewed_file(self):
         self.assertEqual(self.api("GET", "/api/viewed"), {"files": ["README.md"]})
 
+    def test_it_has_recorded_time_for_the_feedback_against_the_review_path(self):
+        feedback = self.api("GET", "/api/feedback")
+
+        self.assertTrue(feedback["recorded"])
+        self.assertEqual(feedback["estimateMinutes"], 15)
+        self.assertEqual([(f["file"], f["stop"], f["sideFileOf"]) for f in feedback["files"]], [
+            ("greet.py", "1", None), ("languages.py", "1", "greet.py"), ("test_greet.py", "1.1", None),
+            ("README.md", "2", None), ("greetings.lock", None, None)])
+        self.assertEqual(self.api("GET", "/api/feedback"), feedback, "the reviewer is idle: no time goes on")
+
     def test_it_has_a_review_path_with_stops_a_key_stop_a_side_file_and_a_skipped_file(self):
         path = self.api("GET", "/api/review-path")["path"]
 

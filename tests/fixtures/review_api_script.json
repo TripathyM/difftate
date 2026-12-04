@@ -3879,6 +3879,57 @@
  },
  {
   "request": [
+   "GET",
+   "/api/feedback",
+   null
+  ],
+  "status": 200,
+  "answer": {
+   "branch": "feature",
+   "base": "main",
+   "recorded": false,
+   "minutes": 0,
+   "idleMinutes": 0,
+   "estimateMinutes": null,
+   "files": [
+    {
+     "file": "README.md",
+     "minutes": 0,
+     "stop": null,
+     "sideFileOf": null,
+     "depth": null,
+     "estimate": null,
+     "key": false,
+     "stopMinutes": null,
+     "mark": null
+    },
+    {
+     "file": "app.py",
+     "minutes": 0,
+     "stop": null,
+     "sideFileOf": null,
+     "depth": null,
+     "estimate": null,
+     "key": false,
+     "stopMinutes": null,
+     "mark": null
+    },
+    {
+     "file": "long.py",
+     "minutes": 0,
+     "stop": null,
+     "sideFileOf": null,
+     "depth": null,
+     "estimate": null,
+     "key": false,
+     "stopMinutes": null,
+     "mark": null
+    }
+   ]
+  }
+ },
+ {
+  "request": [
    "PUT",
    "/api/focus",
    {
@@ -3982,6 +4033,57 @@
   "status": 400,
   "answer": {
    "error": "reviewer must be a name: one line of text, at most 100 characters"
+  }
+ },
+ {
+  "request": [
+   "GET",
+   "/api/feedback",
+   null
+  ],
+  "status": 200,
+  "answer": {
+   "branch": "feature",
+   "base": "main",
+   "recorded": true,
+   "minutes": 0,
+   "idleMinutes": 0,
+   "estimateMinutes": null,
+   "files": [
+    {
+     "file": "README.md",
+     "minutes": 0,
+     "stop": null,
+     "sideFileOf": null,
+     "depth": null,
+     "estimate": null,
+     "key": false,
+     "stopMinutes": null,
+     "mark": null
+    },
+    {
+     "file": "app.py",
+     "minutes": 0,
+     "stop": null,
+     "sideFileOf": null,
+     "depth": null,
+     "estimate": null,
+     "key": false,
+     "stopMinutes": null,
+     "mark": null
+    },
+    {
+     "file": "long.py",
+     "minutes": 0,
+     "stop": null,
+     "sideFileOf": null,
+     "depth": null,
+     "estimate": null,
+     "key": false,
+     "stopMinutes": null,
+     "mark": null
+    }
+   ]
   }
  },
  {
@@ -5303,6 +5405,17 @@
  {
   "request": [
    "GET",
+   "/api/feedback",
+   null
+  ],
+  "status": 409,
+  "answer": {
+   "error": "another branch is checked out: the watcher moves to its review once the run in progress ends"
+  }
+ },
+ {
+  "request": [
+   "GET",
    "/api/review",
    null
   ],
@@ -6569,6 +6682,90 @@
  {
   "request": [
    "GET",
+   "/api/feedback",
+   null
+  ],
+  "status": 200,
+  "answer": {
+   "branch": "feature",
+   "base": "main",
+   "recorded": true,
+   "minutes": 0,
+   "idleMinutes": 0,
+   "estimateMinutes": 0,
+   "files": [
+    {
+     "file": "app.py",
+     "minutes": 0,
+     "stop": "1",
+     "sideFileOf": null,
+     "depth": null,
+     "estimate": null,
+     "key": true,
+     "stopMinutes": 0,
+     "mark": null
+    },
+    {
+     "file": "README.md",
+     "minutes": 0,
+     "stop": "1",
+     "sideFileOf": "app.py",
+     "depth": null,
+     "estimate": null,
+     "key": false,
+     "stopMinutes": null,
+     "mark": null
+    },
+    {
+     "file": "lib.py",
+     "minutes": 0,
+     "stop": "1.1",
+     "sideFileOf": null,
+     "depth": null,
+     "estimate": null,
+     "key": false,
+     "stopMinutes": 0,
+     "mark": null
+    },
+    {
+     "file": "long.py",
+     "minutes": 0,
+     "stop": null,
+     "sideFileOf": null,
+     "depth": null,
+     "estimate": null,
+     "key": false,
+     "stopMinutes": null,
+     "mark": null
+    },
+    {
+     "file": "notes.md",
+     "minutes": 0,
+     "stop": null,
+     "sideFileOf": null,
+     "depth": null,
+     "estimate": null,
+     "key": false,
+     "stopMinutes": null,
+     "mark": null
+    },
+    {
+     "file": "review-path.md",
+     "minutes": 0,
+     "stop": null,
+     "sideFileOf": null,
+     "depth": null,
+     "estimate": null,
+     "key": false,
+     "stopMinutes": null,
+     "mark": null
+    }
+   ]
+  }
+ },
+ {
+  "request": [
+   "GET",
    "/api/review",
    null
   ],
@@ -6600,6 +6797,90 @@
   "status": 200,
   "answer": {
    "path": null
+  }
+ },
+ {
+  "request": [
+   "GET",
+   "/api/feedback",
+   null
+  ],
+  "status": 200,
+  "answer": {
+   "branch": "feature",
+   "base": "main",
+   "recorded": true,
+   "minutes": 0,
+   "idleMinutes": 0,
+   "estimateMinutes": null,
+   "files": [
+    {
+     "file": "README.md",
+     "minutes": 0,
+     "stop": null,
+     "sideFileOf": null,
+     "depth": null,
+     "estimate": null,
+     "key": false,
+     "stopMinutes": null,
+     "mark": null
+    },
+    {
+     "file": "app.py",
+     "minutes": 0,
+     "stop": null,
+     "sideFileOf": null,
+     "depth": null,
+     "estimate": null,
+     "key": false,
+     "stopMinutes": null,
+     "mark": null
+    },
+    {
+     "file": "lib.py",
+     "minutes": 0,
+     "stop": null,
+     "sideFileOf": null,
+     "depth": null,
+     "estimate": null,
+     "key": false,
+     "stopMinutes": null,
+     "mark": null
+    },
+    {
+     "file": "long.py",
+     "minutes": 0,
+     "stop": null,
+     "sideFileOf": null,
+     "depth": null,
+     "estimate": null,
+     "key": false,
+     "stopMinutes": null,
+     "mark": null
+    },
+    {
+     "file": "notes.md",
+     "minutes": 0,
+     "stop": null,
+     "sideFileOf": null,
+     "depth": null,
+     "estimate": null,
+     "key": false,
+     "stopMinutes": null,
+     "mark": null
+    },
+    {
+     "file": "review-path.md",
+     "minutes": 0,
+     "stop": null,
+     "sideFileOf": null,
+     "depth": null,
+     "estimate": null,
+     "key": false,
+     "stopMinutes": null,
+     "mark": null
+    }
+   ]
   }
  },
  {

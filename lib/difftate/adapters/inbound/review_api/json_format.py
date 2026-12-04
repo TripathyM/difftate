@@ -12,6 +12,7 @@ from typing import Any, Dict, Optional
 from ....core.changes.model import Changeset
 from ....core.review.model import (AUTHOR_OF, MODES, NOTE_KINDS, Anchor, Comment, DoneMark, DoneStatus, ListedThread,
                                    ModeStatus)
+from ....core.review.feedback import Feedback
 from ....core.review.review_path import ReviewPath, Stop
 
 KINDS = tuple(AUTHOR_OF)  # comment, reply, queued, progress
@@ -189,6 +190,23 @@ def review_path_json(path: Optional[ReviewPath]) -> Dict[str, Any]:
         "intro": path.intro,
         "estimate": {"minutes": minutes, "noEstimate": no_estimate},
     }}
+
+
+def feedback_json(feedback: Feedback, about: Dict[str, Any]) -> Dict[str, Any]:
+    """The feedback, for the review <about> ({"branch", "base"}): "recorded" (false: no focus
+    event, so no time recorded), "minutes" (the time on files), "idleMinutes" (left out of it),
+    "estimateMinutes" (the review path's, null without one), and "files", each changed file
+    in the path's reading order: {"file", "minutes", "stop" (its stop's number, or null),
+    "sideFileOf" (the stop's file, for a side file), "depth", "estimate" (the stop's minutes,
+    covering its side files; null for none), "key", "stopMinutes" (the time on the stop's
+    file and side files, the one to compare with "estimate"), "mark" ("most over", "most
+    under" or null)}. Whole minutes throughout."""
+    return {"branch": about["branch"], "base": about["base"], "recorded": feedback.recorded,
+            "minutes": feedback.minutes, "idleMinutes": feedback.idle_minutes,
+            "estimateMinutes": feedback.estimate_minutes,
+            "files": [{"file": f.file, "minutes": f.minutes, "stop": f.stop, "sideFileOf": f.side_file_of,
+                       "depth": f.depth, "estimate": f.estimate, "key": f.key, "stopMinutes": f.stop_minutes,
+                       "mark": f.mark} for f in feedback.files]}
 
 
 def done_mark_json(mark: Optional[DoneMark]) -> Optional[Dict[str, Any]]:

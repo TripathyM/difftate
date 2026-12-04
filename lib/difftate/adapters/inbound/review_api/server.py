@@ -54,6 +54,15 @@ watcher serves. Naming another base switches the folder's review to it.
                                         "time"}. 400 for a file that isn't in the changeset. Kept
                                         as a fact of the review, for the time per file: a viewer
                                         sends it when the file changes, not on every move
+  GET   /api/feedback                   where the reviewer's time went, read from the focus:
+                                        {"branch", "base", "recorded" (false: no focus yet),
+                                        "minutes", "idleMinutes" (left out), "estimateMinutes" (the
+                                        review path's, or null), "files": [{"file", "minutes",
+                                        "stop", "sideFileOf", "depth", "estimate", "key",
+                                        "stopMinutes" (its file and side files, against
+                                        "estimate"), "mark" ("most over", "most under" or
+                                        null)}]}, whole minutes. An interval over 20 minutes is
+                                        left out, as unknown
   GET   /api/review-path[?view=<view>]  the review path the coding agent wrote in the folder
                                         (review-path.md, read at each request): {"path": null}
                                         without one, and when the file is broken (that is a warning
@@ -159,7 +168,7 @@ holder can give any name. A reply or note has none (403 for one that gives
 it). Only notes can be edited (403 otherwise). Errors are
 {"error": <message>} with status 400, 403, 404, 409 or 502. While another branch is
 checked out and a run keeps the watcher on this review, opening a thread or
-marking a file viewed or reporting a file as the focus gets 409, and every thread with an anchor is listed with
+marking a file viewed, reporting a file as the focus or asking for the feedback gets 409, and every thread with an anchor is listed with
 "inView": false and its own lines (the code on disk is the other branch's): the
 watcher moves to that branch's review once the run ends.
 
@@ -207,7 +216,7 @@ from ....core.review.review_path import BadReviewPath
 from ....core.review.model import AUTHOR_OF, CODING_AGENT, DIFFTATE, REVIEWER, SESSION, Conflict, CouldNotRead, NotAllowed, NotFound
 from .json_format import (NOTE_KINDS, BadRequest, agent_json, anchor_from_json, changeset_json, comment_json, done_json,
                           fields, mode_json, need, need_agent, need_bool, need_kind, need_mode, need_status, need_text,
-                          a_name, review_path_json, submitted_json, thread_json)
+                          a_name, feedback_json, review_path_json, submitted_json, thread_json)
 
 MAX_BODY = 1 << 20
 _HERE = os.path.dirname(os.path.abspath(__file__))
@@ -380,7 +389,7 @@ class ReviewApi:
     serves for a checked-out folder: an object with review (the use cases of
     the review served now, with its ports bound: main.bind_review: about
     ({"id", "branch", "base"}), list_threads, open_thread, add_comment,
-    edit_note, set_status, mark_viewed, list_viewed, report_focus, read_review_path, review_path_problem (None, or why
+    edit_note, set_status, mark_viewed, list_viewed, report_focus, read_feedback, read_review_path, review_path_problem (None, or why
     review-path.md can't be used: a warning), set_done, read_done,
     set_mode, read_mode, set_agent_override, read_agent_override, submit,
     export, changeset and checked_out), shown (a ShownView), root (the
@@ -617,6 +626,7 @@ def _handler(folders, token, login, default_reviewer, page_url, on_stop):
         ("GET", r"/api/viewed", lambda s, q, p: {"files": s.review.list_viewed()}, True),
         ("PUT", r"/api/viewed", put_viewed, True),
         ("PUT", r"/api/focus", put_focus, True),
+        ("GET", r"/api/feedback", lambda s, q, p: feedback_json(s.review.read_feedback(), s.review.about), True),
         ("GET", r"/api/review-path", get_review_path, True),
         ("GET", r"/api/done", lambda s, q, p: done_json(s.review.read_done()), True),
         ("PUT", r"/api/done", put_done, True),
