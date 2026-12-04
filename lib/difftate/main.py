@@ -48,6 +48,7 @@ from .core.review.use_cases.read_mode import read_mode
 from .core.review.use_cases.read_review_path import read_review_path
 from .core.review.use_cases.review_path_problem import review_path_problem
 from .core.review.use_cases.recover_runs import recover_runs
+from .core.review.use_cases.read_feedback import read_feedback
 from .core.review.use_cases.report_focus import report_focus
 from .core.review.use_cases.set_agent_override import set_agent_override
 from .core.review.use_cases.set_done import set_done
@@ -110,6 +111,7 @@ def bind_review(store, code, history, about):
         mark_viewed=one_at_a_time(mark_viewed, store, code, history),
         list_viewed=one_at_a_time(list_viewed, store, code, history),
         report_focus=one_at_a_time(report_focus, store, code, history),
+        read_feedback=one_at_a_time(read_feedback, store, code, history),
         read_review_path=one_at_a_time(read_review_path, store, code, history),
         review_path_problem=one_at_a_time(review_path_problem, code),
         set_done=one_at_a_time(set_done, store, code, history),
@@ -340,11 +342,13 @@ def main(argv):
 
 
 def difftate_main(argv):
-    """bin/difftate: `status` reads a review's Done state; `agent` says or sets who replies; `demo` makes the
+    """bin/difftate: `status` reads a review's Done state; `feedback` prints where the reviewer's time went; `agent` says or sets who replies; `demo` makes the
     demo review; `--guide` prints the viewer guide; anything else opens
     the folder's review (starting the watcher if none runs) or stops the watcher."""
     if argv[:1] == ["status"]:
         return cli.run_status(argv[1:], wiring())
+    if argv[:1] == ["feedback"]:
+        return cli.run_feedback(argv[1:], wiring())
     if argv[:1] == ["agent"]:
         return cli.run_agent(argv[1:], wiring())
     if argv[:1] == ["demo"]:

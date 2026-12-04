@@ -29,6 +29,10 @@ _Avoid_: seen, reviewed, read
 The file the reviewer has open in a viewer now, or none: idle, away from the viewer, or reading threads. A viewer reports each change; difftate keeps each one in the review and the review history, and reads the time per file from them. The review keeps no current file.
 _Avoid_: current file, active file, presence
 
+**Feedback**:
+Where the reviewer's time went in a review, read from its focus when asked: each changed file's minutes beside the review path's estimate (a stop's covers its side files), and the idle time, left out. Facts only: nothing reads the code or the comments.
+_Avoid_: report, stats, analytics
+
 **Review mode**:
 How a review sends the reviewer's comments to the coding agent: live or batched. Each review has one, live until the reviewer changes it.
 _Avoid_: setting, flag

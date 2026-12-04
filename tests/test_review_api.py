@@ -3,7 +3,7 @@
 A scripted review goes through every route: the review, the view, the
 changeset in each view, threads (opened, listed by status and in each view,
 moved with their code and outdated), comments, replies and notes, thread
-status, viewed files, the reviewer's focus, the thread states a run gives, the review while another
+status, viewed files, the reviewer's focus and the feedback, the thread states a run gives, the review while another
 branch is checked out, the review mode and submit, the review path, Done, the
 coding agent that replies, launch and stop, and the errors the routes answer.
 Each answer (status and JSON) is compared with
@@ -416,12 +416,14 @@ class TheReviewApi(unittest.TestCase):
             call("PUT", "/api/viewed", refused)
         call("GET", "/api/viewed")
 
-        # The reviewer's focus: the file open in a viewer, or none
+        # The reviewer's focus: the file open in a viewer, or none; the feedback reads the time per file from it
+        call("GET", "/api/feedback")
         call("PUT", "/api/focus", {"file": "app.py"})
         call("PUT", "/api/focus", {"file": "long.py", "reviewer": "Ada"})
         call("PUT", "/api/focus", {"file": None})
         for refused in ({"file": "nope.py"}, {}, {"file": ""}, {"file": 5}, {"file": "app.py", "reviewer": ""}):
             call("PUT", "/api/focus", refused)
+        call("GET", "/api/feedback")
 
         # Threads move with their code, or are outdated; an edit clears a viewed mark
         self.write("long.py", "# top\n# more\n" + LONG.replace("line_18 = 18", "line_18 = 180"))
@@ -453,6 +455,7 @@ class TheReviewApi(unittest.TestCase):
         call("GET", "/api/viewed")
         call("PUT", "/api/focus", {"file": "app.py"})
         call("PUT", "/api/focus", {"file": None})
+        call("GET", "/api/feedback")
         self.git("checkout", "-q", "feature")
         call("GET", "/api/review")
 
@@ -504,9 +507,11 @@ class TheReviewApi(unittest.TestCase):
         call("GET", "/api/review-path")
         call("GET", "/api/review-path?view=staged")
         call("GET", "/api/review-path?view=nope")
+        call("GET", "/api/feedback")
         self.write("review-path.md", "## Oops\n")
         call("GET", "/api/review")
         call("GET", "/api/review-path")
+        call("GET", "/api/feedback")
         os.remove(os.path.join(self.repo, "review-path.md"))
 
         # Done

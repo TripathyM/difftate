@@ -24,7 +24,7 @@ Usage:
 
 The demo review has an example of each capability: threads on one line and on a range of
 lines, an outdated thread, a thread the coding agent replied in, a resolved thread, a viewed
-file and a review path. It is batched, so comments are held and no run starts until you
+file, a review path and recorded time per file. It is batched, so comments are held and no run starts until you
 submit. Its agent list names one agent whose command does nothing: nothing real replies.
 
 It lives in a folder of its own in the temporary folder, with a git repository, a difftate
@@ -220,6 +220,10 @@ def _build_review(wiring, repo):
     _commit(repo, *SECOND_COMMIT)
     _wait_until_outdated(call, outdated)
     call("PUT", "/api/viewed", {"file": "README.md"})
+    # The reviewer's focus, as a viewer reports it, for the feedback: a few files along the path, then idle,
+    # so no time goes on after the demo is made
+    for file in ("greet.py", "languages.py", "test_greet.py", "README.md", None):
+        call("PUT", "/api/focus", {"file": file})
 
 
 def _wait_until_outdated(call, thread_id):
