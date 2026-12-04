@@ -16,4 +16,4 @@ Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents
 
 ## Trying difftate by hand
 
-Never against the reviewer's own difftate folder (`~/.difftate`) or their running watcher: its review history keeps every comment, and names like "Tester" from a scratch repository end up in it for good (#329). Check a viewer on `difftate demo`, which has a difftate folder of its own. Any other trial sets `DIFFTATE_HOME` to a new folder in `$TMPDIR` for every `difftate` command and editor it starts, and runs `difftate stop` with it when done. Tests do the same; CI fails a run that makes `~/.difftate`.
+Never try difftate on the reviewer's own difftate folder (`~/.difftate`) or their running watcher. Its review history keeps every comment for good: names like "Tester" from scratch repositories are in it now (#329). Check a viewer on `difftate demo`: it has a difftate folder of its own. For any other trial, make a new folder in `$TMPDIR` and set `DIFFTATE_HOME` to it for every `difftate` command and editor you start. When done, run `difftate stop` with the same `DIFFTATE_HOME`. Tests do the same. CI fails a run that makes `~/.difftate`.

@@ -18,6 +18,7 @@ jobs:
       # The runner's home is fresh: a .difftate there means a test (or what it started) used the
       # real difftate folder instead of a temporary DIFFTATE_HOME (#329)
       - name: No test wrote into ~/.difftate
+        if: always()  # a failed test run may be the one that wrote there
         run: |
           if [ -e "$HOME/.difftate" ]; then
             echo "A test wrote into the real difftate folder: $HOME/.difftate"; ls -R "$HOME/.difftate"; exit 1
@@ -54,6 +55,7 @@ jobs:
       # The runner's home is fresh: a .difftate there means a test (or what it started) used the
       # real difftate folder instead of a temporary DIFFTATE_HOME (#329)
       - name: No test wrote into ~/.difftate
+        if: always()  # a failed test run may be the one that wrote there
         run: |
           if [ -e "$HOME/.difftate" ]; then
             echo "A test wrote into the real difftate folder: $HOME/.difftate"; ls -R "$HOME/.difftate"; exit 1
