@@ -197,11 +197,12 @@ from collections import namedtuple
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+from ....core.review.claims import BadClaims
 from ....core.review.review_path import BadReviewPath
 from ....core.review.model import AUTHOR_OF, CODING_AGENT, DIFFTATE, REVIEWER, SESSION, Conflict, CouldNotRead, NotAllowed, NotFound
 from .json_format import (NOTE_KINDS, BadRequest, agent_json, anchor_from_json, changeset_json, comment_json, done_json,
                           fields, mode_json, need, need_agent, need_bool, need_kind, need_mode, need_status, need_text,
-                          a_name, review_path_json, submitted_json, thread_json)
+                          a_name, claims_json, review_path_json, submitted_json, thread_json)
 
 MAX_BODY = 1 << 20
 _HERE = os.path.dirname(os.path.abspath(__file__))
@@ -375,7 +376,7 @@ class ReviewApi:
     the review served now, with its ports bound: main.bind_review: about
     ({"id", "branch", "base"}), list_threads, open_thread, add_comment,
     edit_note, set_status, mark_viewed, list_viewed, read_review_path, review_path_problem (None, or why
-    review-path.md can't be used: a warning), set_done, read_done,
+    review-path.md can't be used: a warning), read_claims, set_done, read_done,
     set_mode, read_mode, set_agent_override, read_agent_override, submit,
     export, changeset and checked_out), shown (a ShownView), root (the
     folder's top), who_replies() (who replies: see agent_json) and check_agent(name)
@@ -486,6 +487,12 @@ def _handler(folders, token, login, default_reviewer, page_url, on_stop):
             return {"path": None}  # the problem is a warning in /api/review; the viewers use the changeset's order
         except NotFound as e:  # the view shown is no view now
             raise BadRequest(str(e)) from e
+
+    def get_claims(s, q, p):
+        try:
+            return claims_json(s.review.read_claims())
+        except BadClaims as e:
+            return claims_json(None, f"claims.md can't be read: {e}")
 
     def switch_view(s, q, p):
         return s.shown.switch(a_view(s, fields(p).get("view", "")))
@@ -600,6 +607,7 @@ def _handler(folders, token, login, default_reviewer, page_url, on_stop):
         ("GET", r"/api/viewed", lambda s, q, p: {"files": s.review.list_viewed()}, True),
         ("PUT", r"/api/viewed", put_viewed, True),
         ("GET", r"/api/review-path", get_review_path, True),
+        ("GET", r"/api/claims", get_claims, True),
         ("GET", r"/api/done", lambda s, q, p: done_json(s.review.read_done()), True),
         ("PUT", r"/api/done", put_done, True),
         ("GET", r"/api/mode", lambda s, q, p: mode_json(s.review.read_mode()), True),

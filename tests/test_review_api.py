@@ -4,7 +4,7 @@ A scripted review goes through every route: the review, the view, the
 changeset in each view, threads (opened, listed by status and in each view,
 moved with their code and outdated), comments, replies and notes, thread
 status, viewed files, the thread states a run gives, the review while another
-branch is checked out, the review mode and submit, the review path, Done, the
+branch is checked out, the review mode and submit, the review path, the claims, Done, the
 coding agent that replies, launch and stop, and the errors the routes answer.
 Each answer (status and JSON) is compared with
 tests/fixtures/review_api_script.json, the current transcript (first recorded
@@ -53,6 +53,7 @@ from difftate.adapters.outbound.coding_agents.reply_channel import DT_REPLY  # n
 from difftate.adapters.outbound.history_files import HistoryFiles  # noqa: E402
 from difftate.adapters.outbound.local_store import LocalStore  # noqa: E402
 from difftate.adapters.outbound.memory_store import MemoryStore  # noqa: E402
+from difftate.core.changes.model import ChangesSince  # noqa: E402
 from difftate.core.review.model import CouldNotRead, NotFound  # noqa: E402
 from difftate.main import bind_review  # noqa: E402
 
@@ -62,6 +63,11 @@ LONG = "".join(f"line_{n} = {n}\n" for n in range(1, 21))
 REVIEW_PATH = ("Mostly new behaviour in `app.py`; `lib.py` moved.\n\n## 1 `app.py:1-2,4` ★\nSpec: `app.test.py` \"greets\"\n\n### What is new?\nSee \"Greeting\".\n\n"
                "### Side file: `README.md:1-2`\nWhat it says.\n\n## 1.1 `lib.py`\n\n### Why?\nBecause.\n\n"
                "## Section: Greeting\nIt is an f-string.\n\n## Skipped\n- `long.py` — numbers only\n")
+
+CLAIMS = ("Branch: feature\nCommit: <commit>\nReport: /tmp/runs/report.html\n\n"
+          "## Greets in an f-string\nSource: ticket line 1\nResult: VERIFIED\nCode: `app.py:1-2`\n"
+          "Thumbnail: /tmp/runs/greet.png\n\n- PASS: the unit tests\n- MODEL-OK: reads right\n\n"
+          "## Long numbers\nSource: ticket line 2\nResult: OPEN\n\n- NOT RUN: e2e, no browser\n")
 
 
 def agent_list_functions(review, names, repository=lambda: ""):
@@ -197,7 +203,7 @@ KINDS = {dict: "an object", list: "a list", str: "a string", int: "a number", fl
 Kind = namedtuple("Kind", "name")
 # The fields whose value is one of a closed set a viewer acts on: renaming a
 # value breaks it. Every other string is free to change (a body, an error, an id)
-CLOSED_SETS = {"status", "state", "mode", "side", "author", "kind", "source", "via"}
+CLOSED_SETS = {"status", "state", "mode", "side", "author", "kind", "source", "via", "result", "verdict"}
 Value = namedtuple("Value", "text")
 ID_IN_PATH = re.compile(r"^(/api/(?:threads|notes))/[^/]+")
 
@@ -499,6 +505,18 @@ class TheReviewApi(unittest.TestCase):
         call("GET", "/api/review")
         call("GET", "/api/review-path")
         os.remove(os.path.join(self.repo, "review-path.md"))
+
+        # The claims: none, verified at the branch's commit, at a commit git doesn't know, and out of shape
+        call("GET", "/api/claims")
+        head = subprocess.run(["git", "-C", self.repo, "rev-parse", "HEAD"], check=True, capture_output=True,
+                              text=True).stdout.strip()
+        self.write("claims.md", CLAIMS.replace("<commit>", head))
+        call("GET", "/api/claims")
+        self.write("claims.md", CLAIMS.replace("<commit>", "0000000"))  # a commit git doesn't know: all Stale
+        call("GET", "/api/claims")
+        self.write("claims.md", "## No branch\n")
+        call("GET", "/api/claims")
+        os.remove(os.path.join(self.repo, "claims.md"))
 
         # Done
         call("GET", "/api/done")
@@ -1159,6 +1177,61 @@ class TheReviewPathRoute(ServedOnFakes, unittest.TestCase):
         self.serve()
 
         self.assertEqual(self.ask("GET", "/api/review-path", token=False), (401, {"error": "missing or wrong token"}))
+
+
+class TheClaimsRoute(ServedOnFakes, unittest.TestCase):
+    """GET /api/claims: the claims a verifier wrote in the folder (claims.md,
+    docs/claims-format.md), read each time a viewer asks."""
+
+    CLAIMS = ("Branch: feature\nCommit: c0ffee1\nReport: /tmp/runs/report.html\n\n"
+              "## Login works\nSource: ticket line 1\nResult: VERIFIED\nCode: `app.py:1-2`\nThumbnail: /tmp/runs/a.png\n\n"
+              "- PASS: the unit tests\n\n"
+              "## Logout works\nSource: ticket line 2\nResult: OPEN\n\n- NOT RUN: e2e, no browser\n")
+
+    def test_with_no_claims_the_claims_are_null(self):
+        self.serve()
+
+        self.assertEqual(self.ask("GET", "/api/claims"), (200, {"claims": None, "problem": None}))
+
+    def test_it_answers_each_claim_with_its_proofs_code_and_stale_and_where_they_were_verified(self):
+        self.serve(code=FakeCode({"app.py": "x = 1\n"}, claims=self.CLAIMS,
+                                 since={"c0ffee1": ChangesSince(("lib.py",), 3)}))
+
+        self.assertEqual(self.ask("GET", "/api/claims"), (200, {"problem": None, "claims": {
+            "branch": "feature", "commit": "c0ffee1", "report": "/tmp/runs/report.html", "commitsBehind": 3,
+            "checkedOut": "feature", "anotherBranch": False, "trackedByGit": False,
+            "items": [
+                {"number": 1, "title": "Login works", "source": "ticket line 1", "result": "VERIFIED", "stale": False,
+                 "proofs": [{"verdict": "PASS", "text": "the unit tests"}],
+                 "code": [{"file": "app.py", "ranges": [[1, 2]]}], "thumbnail": "/tmp/runs/a.png"},
+                {"number": 2, "title": "Logout works", "source": "ticket line 2", "result": "OPEN", "stale": True,
+                 "proofs": [{"verdict": "NOT RUN", "text": "e2e, no browser"}], "code": [], "thumbnail": None}]}}))
+
+    def test_claims_for_another_branch_tracked_by_git_with_a_commit_git_does_not_know(self):
+        code = FakeCode({"app.py": "x = 1\n"}, claims=self.CLAIMS, claims_tracked=True, on_branch=False)
+        self.serve(code=code)
+
+        claims = self.ask("GET", "/api/claims")[1]["claims"]
+
+        self.assertEqual({k: claims[k] for k in ("commitsBehind", "checkedOut", "anotherBranch", "trackedByGit")},
+                         {"commitsBehind": None, "checkedOut": "other", "anotherBranch": True, "trackedByGit": True})
+        self.assertEqual([c["stale"] for c in claims["items"]], [True, True])
+
+    def test_a_file_out_of_shape_is_no_claims_and_the_problem_until_it_is_fixed(self):
+        code = FakeCode({"app.py": "x = 1\n"}, claims="## Login works\n")
+        self.serve(code=code)
+
+        self.assertEqual(self.ask("GET", "/api/claims"),
+                         (200, {"claims": None, "problem": "claims.md can't be read: no Branch: line before the first claim"}))
+
+        code.claims = self.CLAIMS
+
+        self.assertEqual(len(self.ask("GET", "/api/claims")[1]["claims"]["items"]), 2)
+
+    def test_it_needs_the_token(self):
+        self.serve()
+
+        self.assertEqual(self.ask("GET", "/api/claims", token=False), (401, {"error": "missing or wrong token"}))
 
 
 class TheAgentRoutes(ServedOnFakes, unittest.TestCase):

@@ -55,6 +55,14 @@ class CodeReaderContract:
         """Write review-path.md in the checked-out folder, as the coding agent does."""
         raise NotImplementedError
 
+    def write_claims(self, text):
+        """Write claims.md in the checked-out folder, as a verifier does."""
+        raise NotImplementedError
+
+    def track_claims(self):
+        """Add claims.md to git, by mistake."""
+        raise NotImplementedError
+
     def collect_garbage(self):
         """What git gc --prune=now does: lose every file nothing keeps."""
         raise NotImplementedError
@@ -242,6 +250,26 @@ class CodeReaderContract:
 
         self.assertEqual(self.code.review_path_text(), "## 1 `long.py`\n")
 
+    # ── The claims ───────────────────────────────────────────────────────────
+    def test_with_no_claims_md_there_is_no_claims_text(self):
+        self.assertIsNone(self.code.claims_text())
+
+    def test_the_claims_text_is_the_file_as_it_is_each_time_it_is_asked(self):
+        self.write_claims("Branch: feature\n")
+        self.assertEqual(self.code.claims_text(), "Branch: feature\n")
+
+        self.write_claims("Branch: other\n")
+
+        self.assertEqual(self.code.claims_text(), "Branch: other\n")
+
+    def test_claims_md_is_untracked_until_it_is_added_to_git(self):
+        self.write_claims("Branch: feature\n")
+        self.assertFalse(self.code.claims_tracked())
+
+        self.track_claims()
+
+        self.assertTrue(self.code.claims_tracked())
+
 
 class TheFakeCodeReader(CodeReaderContract, unittest.TestCase):
     def setUp(self):
@@ -263,6 +291,12 @@ class TheFakeCodeReader(CodeReaderContract, unittest.TestCase):
 
     def write_review_path(self, text):
         self.code.review_path = text
+
+    def write_claims(self, text):
+        self.code.claims = text
+
+    def track_claims(self):
+        self.code.tracked = True
 
     def collect_garbage(self):
         self.code.collect_garbage()
@@ -318,6 +352,12 @@ class InAGitRepository:
     def write_review_path(self, text):
         self.write("review-path.md", text)
 
+    def write_claims(self, text):
+        self.write("claims.md", text)
+
+    def track_claims(self):
+        self.git("add", "claims.md")
+
     def collect_garbage(self):
         self.git("gc", "-q", "--prune=now")
 
@@ -327,6 +367,34 @@ class InAGitRepository:
 
 
 class TheGitAdapter(InAGitRepository, CodeReaderContract, unittest.TestCase):
+    def test_the_changes_since_a_commit_are_the_files_its_commits_to_head_changed_and_how_many(self):
+        self.commit("on feature")
+        verified = self.output("rev-parse", "HEAD")
+        self.write("long.py", LONG + "more = 1\n")
+        self.commit("one")
+        self.write("new.py", "n = 1\n")
+        self.commit("two")
+        self.write("app.py", "uncommitted\n")
+
+        since = self.code.changes_since(verified[:7])
+
+        self.assertEqual((sorted(since.files), since.commits), (["long.py", "new.py"], 2))
+
+    def test_the_changes_since_a_commit_git_does_not_know_are_none(self):
+        self.commit("on feature")
+
+        self.assertIsNone(self.code.changes_since("0123456"))
+        self.assertIsNone(self.code.changes_since("--all"))
+
+    def test_the_claims_are_read_at_the_top_of_the_checked_out_folder(self):
+        os.makedirs(os.path.join(self.repo, "sub"))
+        self.write("sub/claims.md", "Branch: sub\n")
+        self.write_claims("Branch: top\n")
+
+        code = GitCodeReader(os.path.join(self.repo, "sub"), "main", "feature", REVIEW)
+
+        self.assertEqual(code.claims_text(), "Branch: top\n")
+
     def test_the_review_path_is_read_at_the_top_of_the_checked_out_folder(self):
         os.makedirs(os.path.join(self.repo, "sub"))
         self.write("sub/review-path.md", "## 1 `long.py`\n")

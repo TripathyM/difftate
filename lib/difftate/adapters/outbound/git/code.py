@@ -34,7 +34,7 @@ import time
 from dataclasses import replace
 from typing import Callable, Collection, NamedTuple, Dict, FrozenSet, Iterable, List, Optional, Sequence, Set, Tuple
 
-from ....core.changes.model import Changeset, FileInView, Hunk, Snapshot, Versions
+from ....core.changes.model import Changeset, ChangesSince, FileInView, Hunk, Snapshot, Versions
 from ....core.review.model import CouldNotRead
 from . import repository
 from .diff_hashes import blob_ids, diff_hashes, paths
@@ -42,6 +42,7 @@ from .diff_hashes import blob_ids, diff_hashes, paths
 BLOB_ID = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")  # a full object id (SHA-1 or SHA-256)
 HUNK = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@", re.M)
 REVIEW_PATH = "review-path.md"  # the review path, at the top of the checked-out folder
+CLAIMS = "claims.md"  # the claims, at the top of the checked-out folder
 SNAPSHOT_REFS = "refs/difftate/"  # + a review's id: the ref that keeps its snapshots
 # How long the diff of all changes read for a changeset serves its diff hashes
 # too: a viewer's poll asks for both within it (the Neovim viewer's poll, lua/difftate/init.lua)
@@ -257,13 +258,37 @@ class GitCodeReader:
 
     # ── The review path ──────────────────────────────────────────────────────
     def review_path_text(self) -> Optional[str]:
+        return self._top_file(REVIEW_PATH)
+
+    def _top_file(self, name: str) -> Optional[str]:
+        """The text of <name> at the top of the checked-out folder; None when there is none."""
         try:
-            with open(os.path.join(self.top, REVIEW_PATH), encoding="utf-8", errors="replace") as f:
+            with open(os.path.join(self.top, name), encoding="utf-8", errors="replace") as f:
                 return f.read()
         except (FileNotFoundError, IsADirectoryError, NotADirectoryError):
             return None
         except OSError as e:
-            raise CouldNotRead(f"could not read {REVIEW_PATH}: {e.strerror or e}")
+            raise CouldNotRead(f"could not read {name}: {e.strerror or e}")
+
+    # ── The claims ───────────────────────────────────────────────────────────
+    def claims_text(self) -> Optional[str]:
+        return self._top_file(CLAIMS)
+
+    def claims_tracked(self) -> bool:
+        return self._run("ls-files", "--error-unmatch", "--", CLAIMS)[0] == 0
+
+    def changes_since(self, commit: str) -> Optional[ChangesSince]:
+        if commit.startswith("-"):
+            return None  # an option, not a commit
+        code, out = self._run("rev-parse", "--verify", "--quiet", f"{commit}^{{commit}}")
+        if code != 0 or not out.strip():
+            return None
+        full = out.strip()
+        diffed, files = self._run("diff", "--no-ext-diff", "--name-only", "-z", f"{full}..HEAD", "--")
+        counted, commits = self._run("rev-list", "--count", f"{full}..HEAD", "--")
+        if diffed != 0 or counted != 0:
+            return None
+        return ChangesSince(tuple(f for f in files.split("\0") if f), int(commits.strip()))
 
     def changeset(self, view: str) -> Changeset:
         started = time.time_ns()

@@ -189,6 +189,12 @@ _Avoid_: ignored, excluded (and not the same as skipping a whole review, which D
 The changed files the review path does not name, listed after the last stop.
 _Avoid_: uncovered, missing
 
+### Claims
+
+**Claim**:
+One behaviour the change should have, with its source (the ticket line it comes from), its proofs and its result (VERIFIED, FAILED or OPEN). A separate verifier writes the claims in `claims.md` at the worktree root, never committed, and names the branch and commit it verified (`docs/claims-format.md`). Each proof has a verdict (PASS, FAIL, QUESTION, NOT RUN, MODEL-OK or MODEL-DOUBT). A claim is **Stale** when its code changed after the verified commit: its result may no longer hold.
+_Avoid_: check, test, acceptance criterion (that is the source a claim comes from)
+
 ### Viewing
 
 **Viewer**:

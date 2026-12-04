@@ -1,0 +1,162 @@
+"""The claims (GLOSSARY.md, Claim): a verifier's checklist of the behaviours
+the change should have, each with its source, its proofs and its result, read
+out of the text of claims.md.
+
+The text has the shape docs/claims-format.md states: `Branch:`, `Commit:`
+and an optional `Report:` line before the first `##` heading, then a `##`
+heading per claim with its `Source:`, `Result:`, `Code:` and `Thumbnail:`
+lines and a list item per proof (`- PASS: …`). A heading inside a fenced code
+block is text.
+
+Pure: it reads text and knows no files and no git.
+"""
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, replace
+from typing import Collection, List, Optional, Tuple
+
+from .review_path import _file_of, _headings, _ranges_of
+
+RESULTS = ("VERIFIED", "FAILED", "OPEN")
+VERDICTS = ("PASS", "FAIL", "QUESTION", "NOT RUN", "MODEL-OK", "MODEL-DOUBT")
+CLAIM = re.compile(r"^## +(.*\S) *$")
+KEY = re.compile(r"^(Branch|Commit|Report|Source|Result|Code|Thumbnail): *(.*?) *$")
+LIST_ITEM = re.compile(r"^[-*] ")
+PROOF = re.compile(r"^[-*] +([A-Z][A-Z -]*?) *: *(.*?) *$")
+CODE = re.compile(r"`([^`]+)`")
+# A test file: in a test folder, or named as test frameworks name them (test_x.py, x_test.go, x.test.ts, x_spec.rb)
+TEST_FILE = re.compile(r"(^|/)(tests?|spec|specs|__tests__)/|(^|/)test_[^/]*$|[_.](test|spec)\.[^/]+$")
+
+
+class BadClaims(Exception):
+    """The text can't be read as claims. str(e) names the problem, with its line."""
+
+
+@dataclass(frozen=True)
+class Proof:
+    """One piece of evidence for a claim: its verdict (one of VERDICTS) and
+    what was checked (markdown; for NOT RUN, why it wasn't)."""
+    verdict: str
+    text: str
+
+
+@dataclass(frozen=True)
+class CodeRef:
+    """A file a claim is about, with the (first, last) lines of the new file
+    it names; none for the whole file."""
+    file: str
+    ranges: Tuple[Tuple[int, int], ...] = ()
+
+
+@dataclass(frozen=True)
+class Claim:
+    """One behaviour the change should have: its number (its place in the
+    file, from 1), its title, its source (the ticket line it comes from, ""
+    for none), its result (one of RESULTS) and its proofs. <code>: the files
+    it is about, none when the verifier named none; <thumbnail>: the path of
+    the one picture the verifier picked, None for none. <stale>: the code
+    changed after the verified commit, so the result may no longer hold."""
+    number: int
+    title: str
+    source: str
+    result: str
+    proofs: Tuple[Proof, ...] = ()
+    code: Tuple[CodeRef, ...] = ()
+    thumbnail: Optional[str] = None
+    stale: bool = False
+
+
+@dataclass(frozen=True)
+class Claims:
+    """The claims of claims.md, verified on <commit> of <branch>. <report>:
+    the path of the verifier's full report, None for none.
+
+    What the core adds from git: <commits_behind>, how many commits the
+    checked-out HEAD is past <commit> (None when git doesn't know the
+    commit); <checked_out>, the branch checked out now; <tracked>, whether git
+    tracks claims.md (it should never be committed)."""
+    branch: str
+    commit: str
+    claims: Tuple[Claim, ...]
+    report: Optional[str] = None
+    commits_behind: Optional[int] = None
+    checked_out: Optional[str] = None
+    tracked: bool = False
+
+    def since(self, changed: Optional[Collection[str]]) -> "Claims":
+        """The same claims, each marked Stale when <changed> (the files changed
+        since the verified commit; None when git doesn't know it: then every
+        claim) has a file its Code: line names, or, with no Code: line, any
+        file that is no test."""
+        def is_stale(claim: Claim) -> bool:
+            if changed is None:
+                return True
+            if claim.code:
+                return any(ref.file in changed for ref in claim.code)
+            return any(not is_test_file(f) for f in changed)
+
+        return replace(self, claims=tuple(replace(c, stale=is_stale(c)) for c in self.claims))
+
+    @property
+    def another_branch(self) -> bool:
+        """The claims were verified on a branch that is not the one checked out."""
+        return self.checked_out != self.branch
+
+
+def parse(text: str) -> Claims:
+    """The claims written in <text>. Raises BadClaims for no Branch: or no
+    Commit: line, a claim with no Result: or one it doesn't know, and a list
+    item under a claim that is no proof: a verdict it doesn't know, or NOT RUN
+    with no reason."""
+    head = {}
+    claims: List[Claim] = []
+    at_heading: List[int] = []  # the line of each claim's heading
+    headings = _headings(text)
+    first_line = len(text.splitlines()) - len(headings) + 1  # the frontmatter is not in <headings>
+    for at, (heading, line) in enumerate(headings, first_line):
+        stripped = line.strip()
+        if heading is not None and CLAIM.match(heading):
+            claims.append(Claim(len(claims) + 1, CLAIM.match(heading)[1], "", ""))
+            at_heading.append(at)
+            continue
+        key = KEY.match(stripped) if heading is None else None
+        if not claims:
+            if key:
+                head[key[1]] = key[2]
+        elif key:
+            if key[1] == "Result" and key[2] not in RESULTS:
+                raise BadClaims(f'line {at}: "{stripped}" is not one of {", ".join(RESULTS)}')
+            claims[-1] = _with_key(claims[-1], key[1], key[2])
+        elif heading is None and LIST_ITEM.match(stripped):
+            proof = PROOF.match(stripped)
+            if not proof or proof[1] not in VERDICTS:
+                raise BadClaims(f'line {at}: "{stripped}" has no verdict of {", ".join(VERDICTS)}')
+            if proof[1] == "NOT RUN" and not proof[2]:
+                raise BadClaims(f"line {at}: NOT RUN needs a reason")
+            claims[-1] = replace(claims[-1], proofs=claims[-1].proofs + (Proof(proof[1], proof[2]),))
+    for name in ("Branch", "Commit"):
+        if not head.get(name):
+            raise BadClaims(f"no {name}: line before the first claim")
+    for claim, at in zip(claims, at_heading):
+        if not claim.result:
+            raise BadClaims(f'line {at}: "{claim.title}" has no Result:')
+    return Claims(head["Branch"], head["Commit"], tuple(claims), report=head.get("Report"))
+
+
+def _with_key(claim: Claim, key: str, value: str) -> Claim:
+    if key == "Source":
+        return replace(claim, source=value)
+    if key == "Result":
+        return replace(claim, result=value)
+    if key == "Thumbnail":
+        return replace(claim, thumbnail=value)
+    if key == "Code":
+        refs = tuple(CodeRef(_file_of(t), _ranges_of(t)) for t in CODE.findall(value))
+        return replace(claim, code=claim.code + refs)
+    return claim
+
+
+def is_test_file(path: str) -> bool:
+    """Whether <path> is a test, by its folder or its name."""
+    return bool(TEST_FILE.search(path))
