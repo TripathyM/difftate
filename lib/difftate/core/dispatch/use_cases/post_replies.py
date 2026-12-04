@@ -1,7 +1,7 @@
 """Posting the coding agent's replies."""
 from __future__ import annotations
 
-from ...review.model import CODING_AGENT, ReviewError
+from ...review.model import CODING_AGENT, RUN, ReviewError
 from ..model import Dispatch
 from ..ports import ForReporting
 
@@ -24,7 +24,7 @@ def post_replies(dispatch: Dispatch, report: ForReporting, last_try: bool = Fals
             continue
         try:
             dispatch.review.add_comment(CODING_AGENT, reply.thread_id, "reply", reply.body,
-                                        by=run.agent or None, via="run")
+                                        by=run.agent, via=RUN)
         except ReviewError as e:
             if last_try:
                 report.warning(f"could not post the reply to thread {reply.thread_id[:8]} ({e}). The reply:")

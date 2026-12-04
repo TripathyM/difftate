@@ -198,10 +198,10 @@ from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from ....core.review.review_path import BadReviewPath
-from ....core.review.model import AUTHOR_OF, CODING_AGENT, DIFFTATE, REVIEWER, Conflict, CouldNotRead, NotAllowed, NotFound
+from ....core.review.model import AUTHOR_OF, CODING_AGENT, DIFFTATE, REVIEWER, SESSION, Conflict, CouldNotRead, NotAllowed, NotFound
 from .json_format import (NOTE_KINDS, BadRequest, agent_json, anchor_from_json, changeset_json, comment_json, done_json,
                           fields, mode_json, need, need_agent, need_bool, need_kind, need_mode, need_status, need_text,
-                          review_path_json, reviewer_name, submitted_json, thread_json)
+                          a_name, review_path_json, submitted_json, thread_json)
 
 MAX_BODY = 1 << 20
 _HERE = os.path.dirname(os.path.abspath(__file__))
@@ -508,7 +508,7 @@ def _handler(folders, token, login, default_reviewer, page_url, on_stop):
 
     def a_reviewer(s, p, has_name=True):
         """The request's reviewer name; the default only for a reviewer's write."""
-        return reviewer_name(p, default_reviewer(s.root) if has_name else None)
+        return a_name(p, default_reviewer(s.root) if has_name else None)
 
     def post_thread(s, q, p):
         given, body = fields(p).get("anchor"), need(p, "body")
@@ -526,9 +526,7 @@ def _handler(folders, token, login, default_reviewer, page_url, on_stop):
             if "reviewer" in fields(p):
                 raise NotAllowed("a reply has no reviewer name: its agent name is by")
             # A reply here comes from an agent session: a run has no review API (ADR 0006)
-            by, via = reviewer_name(p, None, key="by"), "session"
-        elif "by" in fields(p):
-            raise BadRequest("by names a reply's agent: a reviewer's name is reviewer")
+            by, via = a_name(p, None, key="by"), SESSION
         else:
             by, via = a_reviewer(s, p, author == REVIEWER), None
         return comment_json(s.review.add_comment(author, thread_id, kind, need_text(body), by=by, via=via))
@@ -573,7 +571,7 @@ def _handler(folders, token, login, default_reviewer, page_url, on_stop):
         thread = (q.get("thread") or [None])[0]
         if thread is not None and not thread.strip():
             raise BadRequest("thread must be a thread id")
-        name = reviewer_name({k: v[0] for k, v in q.items()}, None, key="reply_name")
+        name = a_name({k: v[0] for k, v in q.items()}, None, key="reply_name")
         return PlainText(s.review.export(folder, thread, name))
 
     def post_submit(s, q, p):

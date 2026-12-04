@@ -219,7 +219,7 @@ class RunInProgress:
     handle: CodingAgentRun
     reply_to: FrozenSet[str]
     started: float
-    agent: str = ""
+    agent: Optional[str] = None
     notes: Dict[str, str] = field(default_factory=dict)
     progress: ProgressNote = field(default_factory=ProgressNote)
     replies: List[Reply] = field(default_factory=list)

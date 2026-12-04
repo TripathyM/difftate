@@ -41,7 +41,8 @@ DIFFTATE = "difftate"
 # Who writes each kind of comment (rule 2: the coding agent writes only replies;
 # rule 3: only difftate writes notes)
 AUTHOR_OF = {"comment": REVIEWER, "reply": CODING_AGENT, "queued": DIFFTATE, "progress": DIFFTATE}
-VIA = ("run", "session")  # where a reply came from: a run of difftate's, or an agent session outside one
+RUN, SESSION = "run", "session"
+VIA = (RUN, SESSION)  # where a reply came from: a run of difftate's, or an agent session outside one
 NOTE_KINDS = ("queued", "progress")
 LIVE, BATCHED = "live", "batched"
 MODES = (LIVE, BATCHED)
@@ -554,8 +555,10 @@ class Review:
             raise NotAllowed(f"{author} doesn't write a {kind}")
         if by is not None and author not in (REVIEWER, CODING_AGENT):
             raise NotAllowed(f"{author} has no name: only a reviewer or a coding agent does")
-        if via is not None and (author != CODING_AGENT or via not in VIA):
-            raise NotAllowed(f"only a reply comes from a {' or a '.join(VIA)}")
+        if via is not None and author != CODING_AGENT:
+            raise NotAllowed(f"{author} has no origin: only a reply comes from a {' or a '.join(VIA)}")
+        if via not in (None, *VIA):
+            raise NotAllowed(f"a reply comes from a {' or a '.join(VIA)}, not {via!r}")
         comment = Comment(_new_id(), author, kind, body, _now(), self._seq + 1, by, via)
         event: Event = (NoteWritten(thread.id, comment, final=False) if kind in NOTE_KINDS
                         else CommentAdded(thread.id, comment))

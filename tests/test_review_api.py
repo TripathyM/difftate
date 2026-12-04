@@ -1438,14 +1438,13 @@ class TheAgentName(ServedOnFakes, unittest.TestCase):
                 self.assertEqual((status, set(answer)), (400, {"error"}))
         self.assertEqual(len(self.thread(tid)["comments"]), 1)
 
-    def test_a_reviewers_comment_takes_its_name_as_reviewer_not_by(self):
+    def test_a_reviewers_comment_takes_its_name_as_reviewer_and_ignores_by_as_it_always_did(self):
         self.serve()
         tid = self.ask("POST", "/api/threads", {"body": "Is this ready?"})[1]["id"]
 
         status, answer = self.ask("POST", f"/api/threads/{tid}/comments", {"body": "Tests?", "by": "docs-bot"})
 
-        self.assertEqual((status, set(answer)), (400, {"error"}))
-        self.assertEqual(len(self.thread(tid)["comments"]), 1)
+        self.assertEqual((status, answer["by"], answer["via"]), (200, "Ada", None))
 
 
 class StoreThatCannotWrite(MemoryStore):

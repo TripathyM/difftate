@@ -18,7 +18,7 @@ KINDS = tuple(AUTHOR_OF)  # comment, reply, queued, progress
 THREAD_STATUSES = ("open", "resolved", "dismissed")
 SIDES = ("old", "new")
 ANCHOR_NEEDS = "anchor needs file, side (old|new), startLine and endLine (1 ≤ start ≤ end)"
-REVIEWER_NAME_MAX = 100  # characters in a reviewer name or an agent name
+NAME_MAX = 100  # characters in a reviewer name or an agent name
 
 
 class BadRequest(Exception):
@@ -74,17 +74,17 @@ def need_mode(mode: Any) -> str:
     return mode
 
 
-def reviewer_name(payload: Any, default: Optional[str], key: str = "reviewer") -> Optional[str]:
+def a_name(payload: Any, default: Optional[str], key: str = "reviewer") -> Optional[str]:
     """The reviewer name the request gives ("reviewer"), or a reply's agent
     name (<key> "by"), without the spaces around it: one line of text, at most
-    REVIEWER_NAME_MAX characters. <default> when the request gives none."""
+    NAME_MAX characters. <default> when the request gives none."""
     given = fields(payload)
     if key not in given:
         return default
     name = given[key]
     if not isinstance(name, str) or not name.strip() or "\n" in name or "\r" in name \
-            or len(name.strip()) > REVIEWER_NAME_MAX:
-        raise BadRequest(f"{key} must be a name: one line of text, at most {REVIEWER_NAME_MAX} characters")
+            or len(name.strip()) > NAME_MAX:
+        raise BadRequest(f"{key} must be a name: one line of text, at most {NAME_MAX} characters")
     return name.strip()
 
 
