@@ -15,6 +15,13 @@ jobs:
           python-version: "3.x"
       # Side by side, one worker per CPU (tests/run.py)
       - run: python tests/run.py -v
+      # The runner's home is fresh: a .difftate there means a test (or what it started) used the
+      # real difftate folder instead of a temporary DIFFTATE_HOME (#329)
+      - name: No test wrote into ~/.difftate
+        run: |
+          if [ -e "$HOME/.difftate" ]; then
+            echo "A test wrote into the real difftate folder: $HOME/.difftate"; ls -R "$HOME/.difftate"; exit 1
+          fi
 
   # The Neovim viewer's tests skip where Neovim or gitsigns is missing, as in the job
   # above: here both are installed, and DIFFTATE_TEST_NVIM_REQUIRED makes a skip a failure
@@ -44,3 +51,10 @@ jobs:
         env:
           DIFFTATE_TEST_GITSIGNS: ${{ runner.temp }}/gitsigns.nvim
           DIFFTATE_TEST_NVIM_REQUIRED: "1"
+      # The runner's home is fresh: a .difftate there means a test (or what it started) used the
+      # real difftate folder instead of a temporary DIFFTATE_HOME (#329)
+      - name: No test wrote into ~/.difftate
+        run: |
+          if [ -e "$HOME/.difftate" ]; then
+            echo "A test wrote into the real difftate folder: $HOME/.difftate"; ls -R "$HOME/.difftate"; exit 1
+          fi
