@@ -1714,12 +1714,8 @@ class GeneralThreads(NeovimHarness, unittest.TestCase):
 class ReviewOfTwoFiles(NeovimHarness):
     """app.py (changed on the branch: line 2) and util.py (new), with threads on both and a general one."""
 
-    def a_review_of_two_files(self, before=None, files=()):
-        """<files> ("x\\n" each) are committed with util.py: written after the review opens, they might
-        miss the diff the watcher keeps for one poll (Neovim's focus report on opening reads it)."""
+    def a_review_of_two_files(self, before=None):
         self.write("util.py", "def shout(text):\n    return text.upper()\n\n\ndef whisper(text):\n    return text.lower()\n")
-        for name in files:
-            self.write(name, "x\n")
         self.commit()
         self.start_watcher()
         self.batched()
@@ -1730,7 +1726,22 @@ class ReviewOfTwoFiles(NeovimHarness):
         nvim = self.nvim(before=before)
         nvim.command("DifftateOpen")
         self.drawn(nvim)
+        # Neovim's focus report on opening reads the diff the watcher keeps for one poll (ONE_POLL, 1 s, in
+        # adapters/outbound/git/code.py): a file a test writes next would miss it until that poll is over
+        wait_for("the focus report", lambda: '"type":"focus"' in self.stored())
+        time.sleep(1.0)
         return nvim
+
+    def stored(self):
+        """The review's stored lines, as text ("" before the first)."""
+        reviews = os.path.join(self.repo, ".git", "difftate", "reviews")
+        text = ""
+        for review in os.listdir(reviews) if os.path.isdir(reviews) else []:
+            events = os.path.join(reviews, review, "events.jsonl")
+            if os.path.exists(events):
+                with open(events) as f:
+                    text += f.read()
+        return text
 
     def settle(self, nvim, where):
         wait_for(f"the cursor at {where}", lambda: nvim.at() == where)
@@ -2078,7 +2089,9 @@ class ThePickers(ReviewOfTwoFiles, unittest.TestCase):
         self.assertEqual(drawn[5], [["  └─ off.py  +1 −0  "], ["lib", "DifftateFolder"]])
 
     def test_leader_rf_draws_the_path_as_a_tree_with_side_files_child_stops_skipped_and_not_on_the_path(self):
-        nvim = self.a_review_of_two_files(before=FAKE_SELECT, files=("util.css", "tips.py", "more.py", "uv.lock"))
+        nvim = self.a_review_of_two_files(before=FAKE_SELECT)
+        for name in ("util.css", "tips.py", "more.py", "uv.lock"):
+            self.write(name, "x\n")
         self.a_review_path("## 1 `util.py` ★\n\n### What does shout do?\nUpper-cases.\n\n"
                            "### Side file: `util.css`\nStyle.\n\n"
                            "## 1.1 `tips.py`\n\n### Where do tips come from?\nA list.\n\n"
@@ -2102,7 +2115,9 @@ class ThePickers(ReviewOfTwoFiles, unittest.TestCase):
             "  └─ app.py  +1 −1"])
 
     def test_a_stop_under_a_stop_under_a_stop_continues_its_parents_lines(self):
-        nvim = self.a_review_of_two_files(before=FAKE_SELECT, files=("a.py", "b.py", "c.py", "d.py"))
+        nvim = self.a_review_of_two_files(before=FAKE_SELECT)
+        for name in ("a.py", "b.py", "c.py", "d.py"):
+            self.write(name, "x\n")
         self.a_review_path("## 1 `util.py`\n\n### Q?\nA.\n\n## 1.1 `a.py`\n\n### Q?\nA.\n\n"
                            "## 1.1.1 `b.py`\n\n### Q?\nA.\n\n## 1.2 `c.py`\n\n### Q?\nA.\n\n"
                            "## 2 `d.py`\n\n### Q?\nA.\n\n## Skipped\n- `app.py` — reviewed\n")
