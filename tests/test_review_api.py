@@ -197,7 +197,7 @@ KINDS = {dict: "an object", list: "a list", str: "a string", int: "a number", fl
 Kind = namedtuple("Kind", "name")
 # The fields whose value is one of a closed set a viewer acts on: renaming a
 # value breaks it. Every other string is free to change (a body, an error, an id)
-CLOSED_SETS = {"status", "state", "mode", "side", "author", "kind", "source"}
+CLOSED_SETS = {"status", "state", "mode", "side", "author", "kind", "source", "via"}
 Value = namedtuple("Value", "text")
 ID_IN_PATH = re.compile(r"^(/api/(?:threads|notes))/[^/]+")
 
@@ -379,6 +379,8 @@ class TheReviewApi(unittest.TestCase):
         self.served.start_run([on_line])
         call("GET", "/api/threads")
         call("POST", f"/api/threads/{on_line}/comments", {"kind": "reply", "body": "It reads better."})
+        call("POST", f"/api/threads/{on_line}/comments", {"kind": "reply", "body": "And it's shorter.",
+                                                          "by": "security-pass"})
         call("POST", "/api/threads", {"anchor": None, "body": "Opened during a run"})
         self.served.end_run("done")
         call("GET", "/api/threads?status=open")
@@ -1390,6 +1392,57 @@ class TheReviewerName(ServedOnFakes, unittest.TestCase):
         thread = self.ask("POST", "/api/threads", {"body": "Is this ready?", "reviewer": "  security-bot "})[1]
 
         self.assertEqual(thread["comments"][0]["by"], "security-bot")
+
+
+class TheAgentName(ServedOnFakes, unittest.TestCase):
+    """The agent name a reply takes ("by"), given back on the reply as "by",
+    with "via": "session": a reply through the review API comes from an agent
+    session (a run has no review API, ADR 0006)."""
+
+    def serve(self):
+        super().serve(default_reviewer=lambda root: "Ada")
+
+    def thread(self, tid):
+        return next(t for t in self.ask("GET", "/api/threads")[1] if t["id"] == tid)
+
+    def test_a_named_reply_keeps_its_agent_name_and_says_it_came_from_a_session(self):
+        self.serve()
+        tid = self.ask("POST", "/api/threads", {"body": "Is this ready?"})[1]["id"]
+
+        status, reply = self.ask("POST", f"/api/threads/{tid}/comments",
+                                 {"kind": "reply", "body": "Yes.", "by": "  security-pass "})
+
+        self.assertEqual((status, reply["author"], reply["by"], reply["via"]), (200, "agent", "security-pass", "session"))
+        self.assertEqual([(c["author"], c["by"], c["via"]) for c in self.thread(tid)["comments"]],
+                         [("reviewer", "Ada", None), ("agent", "security-pass", "session")])
+
+    def test_a_reply_with_no_name_has_none_and_still_says_it_came_from_a_session(self):
+        self.serve()
+        tid = self.ask("POST", "/api/threads", {"body": "Is this ready?"})[1]["id"]
+
+        reply = self.ask("POST", f"/api/threads/{tid}/comments", {"kind": "reply", "body": "Yes."})[1]
+
+        self.assertEqual((reply["by"], reply["via"]), (None, "session"))
+
+    def test_an_agent_name_that_is_not_one_line_of_text_is_400(self):
+        self.serve()
+        tid = self.ask("POST", "/api/threads", {"body": "Is this ready?"})[1]["id"]
+
+        for name in ("", "  ", 7, None, "two\nlines", "x" * 101):
+            with self.subTest(name=name):
+                status, answer = self.ask("POST", f"/api/threads/{tid}/comments",
+                                          {"kind": "reply", "body": "Yes.", "by": name})
+                self.assertEqual((status, set(answer)), (400, {"error"}))
+        self.assertEqual(len(self.thread(tid)["comments"]), 1)
+
+    def test_a_reviewers_comment_takes_its_name_as_reviewer_not_by(self):
+        self.serve()
+        tid = self.ask("POST", "/api/threads", {"body": "Is this ready?"})[1]["id"]
+
+        status, answer = self.ask("POST", f"/api/threads/{tid}/comments", {"body": "Tests?", "by": "docs-bot"})
+
+        self.assertEqual((status, set(answer)), (400, {"error"}))
+        self.assertEqual(len(self.thread(tid)["comments"]), 1)
 
 
 class StoreThatCannotWrite(MemoryStore):
