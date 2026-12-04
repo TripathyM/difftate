@@ -25,6 +25,7 @@ from difftate.adapters.outbound.local_store.lines import read_events  # noqa: E4
 from difftate.core.review.model import (  # noqa: E402
     Comment, CommentAdded, DoneCleared, DoneMarked, DoneUndone, FocusChanged, ThreadOpened, ThreadStatusChanged,
 )
+from difftate.core.review.week import ReviewInHistory  # noqa: E402
 from test_core_replay import TODAYS_REVIEW  # noqa: E402
 
 ABOUT = {"repo": {"path": "/repo", "remote": "git@example.com:me/repo.git"}, "branch": "feature",
@@ -130,6 +131,43 @@ class TheReviewHistoryFiles(unittest.TestCase):
             HistoryFiles(ABOUT, os.path.join(in_the_way, "history")).record([ThreadOpened("t1", None, "now")])
 
         self.assertIn("Warning: could not write the review history", out.getvalue())
+
+
+
+class ReadingTheReviewHistory(unittest.TestCase):
+    """The week's feedback reads the review history: each review's events, from
+    the month files since a time."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="difftate-history-test-")
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+
+    def write(self, month, *lines):
+        with open(os.path.join(self.tmp, f"{month}.jsonl"), "a", encoding="utf-8") as f:
+            f.write("".join(json.dumps(line) + "\n" for line in lines))
+
+    def focus(self, file, time, review="feature-1", repo="/repo", branch="feature"):
+        return {"type": "focus", "file": file, "time": time, "repo": {"path": repo, "remote": None},
+                "branch": branch, "base": "main", "review": review}
+
+    def test_each_review_of_the_months_since_is_its_events_in_order(self):
+        self.write("2026-10", self.focus("old.ts", "2026-10-30T10:00:00Z"))
+        self.write("2026-11", self.focus("a.ts", "2026-11-30T10:00:00Z"),
+                   self.focus("b.ts", "2026-11-30T10:01:00Z", review="other-2", branch="other"))
+        self.write("2026-12", self.focus(None, "2026-12-01T10:00:00Z"), "cut sh",
+                   self.focus("c.ts", "2026-12-01T10:00:00Z", repo="/another"))
+
+        reviews = HistoryFiles({}, self.tmp).reviews_since("2026-11-28T00:00:00Z")
+
+        self.assertEqual(reviews, [
+            ReviewInHistory("feature", (FocusChanged("a.ts", "2026-11-30T10:00:00Z"),
+                                        FocusChanged(None, "2026-12-01T10:00:00Z"))),
+            ReviewInHistory("other", (FocusChanged("b.ts", "2026-11-30T10:01:00Z"),)),
+            ReviewInHistory("feature", (FocusChanged("c.ts", "2026-12-01T10:00:00Z"),)),
+        ])
+
+    def test_no_history_yet_is_no_review(self):
+        self.assertEqual(HistoryFiles({}, os.path.join(self.tmp, "none")).reviews_since("2026-11-28T00:00:00Z"), [])
 
 
 if __name__ == "__main__":
