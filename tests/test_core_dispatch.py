@@ -103,6 +103,19 @@ class AWholeRun(DispatchTest):
         self.assertIsNone(self.dispatch.run)
 
 
+    def test_a_runs_reply_carries_the_agent_name_the_run_started_with_and_says_it_came_from_a_run(self):
+        tid = self.a_thread()
+        agent = FakeCodingAgent(FakeRun([[], [Reply(tid, "Because."), Finished(True), Exited(0)]]))
+        agent.name = "opus"
+
+        self.poll(agent)  # the run starts
+        agent.name = "sonnet"  # the agent list changed during the run
+        self.poll(agent, times=2)
+
+        [listed] = [t for t in self.review.list_threads() if t.thread.id == tid]
+        reply = listed.thread.comments[-1]
+        self.assertEqual((reply.kind, reply.author, reply.by, reply.via), ("reply", "agent", "opus", "run"))
+
     def test_the_coding_agents_own_lines_are_reported_as_they_come(self):
         tid = self.a_thread()
         agent = FakeCodingAgent(FakeRun([
