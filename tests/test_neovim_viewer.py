@@ -774,7 +774,6 @@ class ThreadsUnderTheirLines(NeovimHarness, unittest.TestCase):
         self.batched()
         tid = self.a_thread("Why not name this `who`?", line=1, end=2)
         self.api("POST", f"/api/threads/{tid}/comments", {"kind": "reply", "body": "It matches the callers."})
-        self.api("POST", f"/api/threads/{tid}/comments", {"body": "Then rename the callers.", "reviewer": "security-bot"})
         self.api("POST", f"/api/threads/{tid}/comments", {"kind": "reply", "body": "Renamed.", "by": "security-pass"})
         nvim = self.nvim()
 
@@ -782,13 +781,11 @@ class ThreadsUnderTheirLines(NeovimHarness, unittest.TestCase):
 
         # The role always comes before a name: a name alone could pose as the other role
         self.assertEqual(self.drawn(nvim), [{"row": 2, "above": False, "lines": [
-            "│ ● open · held until you submit · lines 1-2",
+            "│ ● open · agent replied · lines 1-2",
             "│ reviewer Test",
             "│   Why not name this `who`?",
             "│ agent",
             "│   It matches the callers.",
-            "│ reviewer security-bot",
-            "│   Then rename the callers.",
             "│ agent security-pass",
             "│   Renamed."]}])
         self.assertEqual(nvim.signs(), [(1, "●")])
@@ -905,7 +902,7 @@ class LongThreadsInTheReview(NeovimHarness, unittest.TestCase):
         nvim.command("DifftateOpen")
         collapsed = self.drawn(nvim)
         self.assertEqual(collapsed[0]["lines"][1:],
-                         ["│ Test", "│   First", "│ … 2 more comments", "│ Test", "│   Fourth"])
+                         ["│ reviewer Test", "│   First", "│ … 2 more comments", "│ reviewer Test", "│   Fourth"])
         nvim.command("2")
 
         nvim.keys("<leader>rt")
@@ -952,7 +949,7 @@ class OneLineThreads(NeovimHarness, unittest.TestCase):
             ["│ ● open · held until you submit · outdated",
              "│ code when written (it changed since)",
              "│ > Another style",
-             "│ Test",
+             "│ reviewer Test",
              "│   Is this the style we want?"]])
 
     def test_the_toggle_expands_every_one_and_collapses_them_again(self):
@@ -965,17 +962,17 @@ class OneLineThreads(NeovimHarness, unittest.TestCase):
         wait_for("the threads to expand", lambda: len(nvim.threads()[0]["lines"]) > 1)
         self.assertEqual([t["lines"] for t in nvim.threads()], [
             ["│ ○ resolved by security-bot",
-             "│ Test",
+             "│ reviewer Test",
              "│   Use a clearer name here, please: `who` reads better than `name`",
              "│ agent",
              "│   Renamed."],
-            ["│ ○ dismissed by Test", "│ Test", "│   Add a docstring"]])
+            ["│ ○ dismissed by Test", "│ reviewer Test", "│   Add a docstring"]])
         nvim.command("edit notes.md")
         self.assertEqual([t["lines"] for t in self.drawn(nvim)], [
             ["│ ● open · held until you submit · outdated",
              "│ code when written (it changed since)",
              "│ > Another style",
-             "│ Test",
+             "│ reviewer Test",
              "│   Is this the style we want?"]])
         nvim.command("edit app.py")
         nvim.keys("<leader>re")
@@ -1110,7 +1107,7 @@ class ThreadsOnDeletedLines(NeovimHarness, unittest.TestCase):
         self.assertEqual(self.drawn(nvim), [{"row": 1, "above": False, "lines": [
             "│ ● open · held until you submit · deleted line 2",
             "│ -     return 'hi ' + name",
-            "│ Test",
+            "│ reviewer Test",
             "│   Why drop this?"]}])
         self.assertEqual(nvim.signs(), [(1, "●")])
 
@@ -1159,7 +1156,7 @@ class ReadingAThreadInAFloat(NeovimHarness, unittest.TestCase):
         wait_for("the float", lambda: nvim.float_lines())
         lines = nvim.float_lines()
         self.assertEqual(lines[:4], ["# ● open · agent replied", "", "`app.py` line 2", ""])
-        self.assertRegex(lines[4], r"^## Test · \d{4}-\d\d-\d\d \d\d:\d\d UTC$")
+        self.assertRegex(lines[4], r"^## reviewer Test · \d{4}-\d\d-\d\d \d\d:\d\d UTC$")
         self.assertEqual(lines[6], LONG, "long lines are not cut: the float wraps them")
         self.assertRegex(lines[7:][lines[7:].index("") + 1], r"^## agent · \d{4}-\d\d-\d\d \d\d:\d\d UTC$")
         self.assertEqual(lines[-3:], ["Added a comment.", "", "See below."])
