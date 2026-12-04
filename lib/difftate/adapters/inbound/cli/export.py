@@ -1,6 +1,6 @@
 """`dt-export`: print a review's export, from outside difftate.
 
-  dt-export [<folder>]
+  dt-export [--name <name>] [<folder>]
 
 The export is the review's commit messages, every thread in full, which
 threads need an answer, and how to reply (GLOSSARY.md, Export). It comes from
@@ -11,7 +11,9 @@ no thread.
 
 With a <folder>, the export's reply command names it (dt-reply --folder), as
 the session that reads it may run in another folder. Without one, the session
-runs where the command did, and dt-reply finds the watcher from there.
+runs where the command did, and dt-reply finds the watcher from there. With a
+<name>, the agent name (GLOSSARY.md), the reply command signs each reply with
+it (dt-reply --by), so the session doesn't make up a name of its own.
 """
 import os
 import sys
@@ -24,14 +26,18 @@ NOT_RUNNING = "No difftate is running: run `difftate` in a terminal"
 USAGE = """dt-export — Print the export of a review, for an agent session you start.
 
 Usage:
-  dt-export [<folder>]
+  dt-export [--name <name>] [<folder>]
 
 Prints the review's commit messages, every thread in full (open, resolved and
 dismissed, with comments, replies, thread status and thread state), which
 threads need an answer, and how to reply. It changes nothing.
 
 The review is that of the checked-out folder you run it in, or of <folder>. The
-watcher must be running (`difftate` in a terminal starts it)."""
+watcher must be running (`difftate` in a terminal starts it).
+
+--name <name> names the session that reads it (`--name security-pass`): the
+reply command it prints signs each reply with that agent name, and the viewers
+show "agent security-pass". One line, at most 100 characters."""
 
 
 def run_export(argv, wiring, out=sys.stdout, err=sys.stderr):
@@ -40,6 +46,12 @@ def run_export(argv, wiring, out=sys.stdout, err=sys.stderr):
     if argv[:1] in (["-h"], ["--help"]):
         print(USAGE, file=out)
         return 0
+    name = None
+    if argv[:1] == ["--name"]:
+        if len(argv) < 2:
+            print(USAGE, file=err)
+            return 2
+        name, argv = argv[1], argv[2:]
     if len(argv) > 1:
         print(USAGE, file=err)
         return 2
@@ -54,7 +66,8 @@ def run_export(argv, wiring, out=sys.stdout, err=sys.stderr):
     if not pid:
         print(NOT_RUNNING, file=err)
         return 1
-    path = with_folder("/api/export", top) + (f"&reply_folder={urllib.parse.quote(top)}" if given else "")
+    path = (with_folder("/api/export", top) + (f"&reply_folder={urllib.parse.quote(top)}" if given else "")
+            + (f"&reply_name={urllib.parse.quote(name)}" if name is not None else ""))
     try:
         status, answer = wiring.ask_running_watcher(wiring.difftate_home, "GET", path)
     except (OSError, ValueError, KeyError) as e:

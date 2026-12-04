@@ -41,6 +41,8 @@ DIFFTATE = "difftate"
 # Who writes each kind of comment (rule 2: the coding agent writes only replies;
 # rule 3: only difftate writes notes)
 AUTHOR_OF = {"comment": REVIEWER, "reply": CODING_AGENT, "queued": DIFFTATE, "progress": DIFFTATE}
+RUN, SESSION = "run", "session"
+VIA = (RUN, SESSION)  # where a reply came from: a run of difftate's, or an agent session outside one
 NOTE_KINDS = ("queued", "progress")
 LIVE, BATCHED = "live", "batched"
 MODES = (LIVE, BATCHED)
@@ -88,8 +90,11 @@ class Comment:
     difftate's note. <author> is who wrote it ("reviewer"), <kind> what it is
     ("comment"), and <seq> its place in the review: a thread's comments are in
     seq order, so a note kept only when its run ends keeps the place where it
-    was written. <by> is the reviewer name, what the reviewer said they are
-    ("security-bot"): None for a reply, a note, or a comment with no name."""
+    was written. <by> names the writer, in either role: a comment's reviewer
+    name ("security-bot") or a reply's agent name ("opus"). None for a note,
+    and for a comment or reply with no name. <via> is where a reply came from:
+    "run" or "session" (VIA); None for a comment, a note, or a reply from
+    before agent names."""
     id: str
     author: str
     kind: str
@@ -97,6 +102,7 @@ class Comment:
     time: str
     seq: int
     by: Optional[str] = None
+    via: Optional[str] = None
 
 
 @dataclass(frozen=True)
@@ -538,17 +544,22 @@ class Review:
         return events
 
     def add_comment(self, author: str, thread_id: str, kind: str, body: str,
-                    by: Optional[str] = None) -> List[Event]:
+                    by: Optional[str] = None, via: Optional[str] = None) -> List[Event]:
         """<author>'s comment, reply or note (<kind> says which) at the end of the
-        thread; <by>: the reviewer name of a reviewer's comment. Rule 2: each
-        author writes only their own kind. Rule 1: only a reviewer has a
-        reviewer name."""
+        thread; <by>: the reviewer name of a reviewer's comment or the agent
+        name of a reply; <via>: where a reply came from (VIA). Rule 2: each
+        author writes only their own kind. Rule 1 (ADR 0011): a reviewer's
+        comment or a coding agent's reply may carry a name; a note never does."""
         thread = self.thread(thread_id)
         if AUTHOR_OF.get(kind) != author:
             raise NotAllowed(f"{author} doesn't write a {kind}")
-        if by is not None and author != REVIEWER:
-            raise NotAllowed(f"{author} has no reviewer name: only a reviewer does")
-        comment = Comment(_new_id(), author, kind, body, _now(), self._seq + 1, by)
+        if by is not None and author not in (REVIEWER, CODING_AGENT):
+            raise NotAllowed(f"{author} has no name: only a reviewer or a coding agent does")
+        if via is not None and author != CODING_AGENT:
+            raise NotAllowed(f"{author} has no origin: only a reply comes from a {' or a '.join(VIA)}")
+        if via not in (None, *VIA):
+            raise NotAllowed(f"a reply comes from a {' or a '.join(VIA)}, not {via!r}")
+        comment = Comment(_new_id(), author, kind, body, _now(), self._seq + 1, by, via)
         event: Event = (NoteWritten(thread.id, comment, final=False) if kind in NOTE_KINDS
                         else CommentAdded(thread.id, comment))
         self.apply(event)

@@ -53,8 +53,9 @@ def as_stored(thread):
 
 def with_no_names(threads):
     """Threads as the old LocalStore read them back, as difftate gives them
-    now: written before reviewer names, so with none ("by", "statusBy")."""
-    return [dict(t, statusBy=None, comments=[dict(c, by=None) for c in t["comments"]]) for t in threads]
+    now: written before reviewer and agent names, so with none ("by",
+    "statusBy", "via")."""
+    return [dict(t, statusBy=None, comments=[dict(c, by=None, via=None) for c in t["comments"]]) for t in threads]
 
 
 def run_as_today(run):

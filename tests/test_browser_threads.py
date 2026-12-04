@@ -76,8 +76,8 @@ console.log(JSON.stringify({show}));""")
         card = self.card(a_thread())
 
         self.assertEqual([(c["kind"], c.get("who"), c.get("agent")) for c in card["comments"]], [
-            ("comment", "Test", False), ("comment", "Test", False), ("note", None, None),
-            ("comment", "Coding agent", True), ("comment", "Test", False)])
+            ("comment", "reviewer Test", False), ("comment", "reviewer Test", False), ("note", None, None),
+            ("comment", "Coding agent", True), ("comment", "reviewer Test", False)])
         self.assertEqual(card["comments"][2]["line"], [{"text": "⏳ Read app.py"}])
         self.assertEqual(card["comments"][2]["more"], [])
         self.assertEqual(card["comments"][3]["body"], [{"kind": "paragraph", "spans": [{"text": "It reads better."}]}])
@@ -110,12 +110,18 @@ console.log(JSON.stringify({show}));""")
 
         self.assertEqual(lines, [{"strong": "Failed"}, {"strong": "Failed"}])
 
-    def test_a_reviewer_shown_by_name_says_it_is_a_reviewer_on_hover(self):
-        card = self.card(a_thread())
-        unnamed = self.card(a_thread(comments=[dict(a_thread()["comments"][0], by=None)]))["comments"][0]
+    def test_a_name_always_comes_after_its_role_and_no_name_shows_the_role_as_before(self):
+        # A name alone could pose as the other role (#326)
+        first = a_thread()["comments"][0]
+        reply = dict(first, author="agent", kind="reply")
+        named = [first, dict(reply, id="c2", by="security-pass", via="session")]
+        unnamed = [dict(first, by=None), dict(reply, id="c2", by=None)]
 
-        self.assertEqual([c.get("title") for c in card["comments"]], ["Reviewer", "Reviewer", None, "", "Reviewer"])
-        self.assertEqual((unnamed["who"], unnamed["title"]), ("Reviewer", ""))
+        shown = [[(c["who"], c["agent"]) for c in self.card(a_thread(comments=comments))["comments"]]
+                 for comments in (named, unnamed)]
+
+        self.assertEqual(shown, [[("reviewer Test", False), ("agent security-pass", True)],
+                                 [("Reviewer", False), ("Coding agent", True)]])
 
     def test_a_note_of_many_lines_shows_its_first_and_unfolds_the_rest(self):
         note = {"id": "n1", "author": "difftate", "by": None, "kind": "progress",

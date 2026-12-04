@@ -72,6 +72,25 @@ class TheExportCommand(Harness, unittest.TestCase):
         self.assertIn("Why an f-string?", out)
         self.assertIn(f"dt-reply --folder {os.path.realpath(self.repo)} <thread> ", out)
 
+    def test_with_a_name_the_reply_command_signs_replies_with_it_and_the_rest_is_as_without(self):
+        self.a_review_with_a_held_thread()
+        _, plain, _ = self.export()
+
+        code, out, err = self.export("--name", "security-pass")
+
+        self.assertEqual((code, err), (0, ""))
+        self.assertRegex(out, r'Reply to a thread with: \S*dt-reply --by security-pass <thread> "<answer>"')
+        self.assertEqual(out.replace(" --by security-pass", ""), plain)
+
+    def test_a_name_that_is_not_one_line_is_refused(self):
+        self.a_review_with_a_held_thread()
+
+        for name in ("x" * 101, "  "):
+            with self.subTest(name=name):
+                code, out, err = self.export("--name", name)
+                self.assertEqual((code, out), (1, ""))
+                self.assertIn("must be a name", err)
+
     def test_it_changes_no_thread_and_writes_no_event(self):
         tid = self.a_review_with_a_held_thread()
         before = self.events()
@@ -124,11 +143,12 @@ class TheExportCommand(Harness, unittest.TestCase):
     def test_help_prints_the_usage_and_more_than_one_folder_is_a_usage_error(self):
         code, out, _ = self.export("--help")
         self.assertEqual(code, 0)
-        self.assertIn("dt-export [<folder>]", out)
+        self.assertIn("dt-export [--name <name>] [<folder>]", out)
 
-        code, out, err = self.export("one", "two")
-        self.assertEqual((code, out), (2, ""))
-        self.assertIn("dt-export [<folder>]", err)
+        for args in (("one", "two"), ("--name",), ("--name", "a", "one", "two")):
+            code, out, err = self.export(*args)
+            self.assertEqual((code, out), (2, ""), args)
+            self.assertIn("dt-export [--name <name>] [<folder>]", err)
 
 
 if __name__ == "__main__":
