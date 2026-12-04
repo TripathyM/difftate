@@ -379,8 +379,6 @@ class TheReviewApi(unittest.TestCase):
         self.served.start_run([on_line])
         call("GET", "/api/threads")
         call("POST", f"/api/threads/{on_line}/comments", {"kind": "reply", "body": "It reads better."})
-        call("POST", f"/api/threads/{on_line}/comments", {"kind": "reply", "body": "And it's shorter.",
-                                                          "by": "security-pass"})
         call("POST", "/api/threads", {"anchor": None, "body": "Opened during a run"})
         self.served.end_run("done")
         call("GET", "/api/threads?status=open")
@@ -388,6 +386,9 @@ class TheReviewApi(unittest.TestCase):
         self.served.end_run("failed")
         call("GET", "/api/threads")
 
+        # A session's reply, with its agent name
+        call("POST", f"/api/threads/{old_side}/comments", {"kind": "reply", "body": "It was dead code.",
+                                                           "by": "security-pass"})
         # Thread status
         call("PATCH", f"/api/threads/{general}/status", {"status": "resolved"})
         call("PATCH", f"/api/threads/{old_side}/status", {"status": "dismissed", "author": "reviewer"})

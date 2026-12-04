@@ -775,18 +775,22 @@ class ThreadsUnderTheirLines(NeovimHarness, unittest.TestCase):
         tid = self.a_thread("Why not name this `who`?", line=1, end=2)
         self.api("POST", f"/api/threads/{tid}/comments", {"kind": "reply", "body": "It matches the callers."})
         self.api("POST", f"/api/threads/{tid}/comments", {"body": "Then rename the callers.", "reviewer": "security-bot"})
+        self.api("POST", f"/api/threads/{tid}/comments", {"kind": "reply", "body": "Renamed.", "by": "security-pass"})
         nvim = self.nvim()
 
         nvim.command("DifftateOpen")
 
+        # The role always comes before a name: a name alone could pose as the other role
         self.assertEqual(self.drawn(nvim), [{"row": 2, "above": False, "lines": [
             "│ ● open · held until you submit · lines 1-2",
-            "│ Test",
+            "│ reviewer Test",
             "│   Why not name this `who`?",
             "│ agent",
             "│   It matches the callers.",
-            "│ security-bot",
-            "│   Then rename the callers."]}])
+            "│ reviewer security-bot",
+            "│   Then rename the callers.",
+            "│ agent security-pass",
+            "│   Renamed."]}])
         self.assertEqual(nvim.signs(), [(1, "●")])
 
 
