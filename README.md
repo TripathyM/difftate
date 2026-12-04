@@ -214,7 +214,7 @@ The plugin only adds: it maps no key that is mapped already (it says which optio
 |---|---|
 | `bin/difftate`, `bin/dt-export`, `bin/dt-reply` | The programs: `difftate` starts the watcher in the background and opens a review (`difftate stop`, `difftate status`); `dt-export` and `dt-reply` are for agent sessions. They go on your `PATH` |
 | `difftate-watch.py`, `lib/difftate/` | The watcher (one for the machine, started by `difftate`): opens the [review](#the-review) of each folder it serves, serves the [review API](#review-api) and the browser viewer, dispatches waiting threads to the coding agent in the folder, posts "🕒 Queued" notes while the coding agent is busy |
-| `bin/dt-reply` | How the coding agent answers a thread: `dt-reply [--folder <folder>] <thread> "<answer>"`: into the run's folder in a run, through the review API in an exported session |
+| `bin/dt-reply` | How the coding agent answers a thread: `dt-reply [--folder <folder>] [--by <name>] <thread> "<answer>"`: into the run's folder in a run, through the review API in an exported session |
 | `bin/dt-export` | Prints the [export](#export) of a review, for an agent session you start: `dt-export [<folder>]` |
 | `lib/difftate/main.py` | The composition root: picks the adapters (which store, coding agent and viewers, in one marked block), binds them to the core's use cases, and runs the command line |
 | `lib/difftate/core/` | The core: the Review, the changes and Dispatch, with no technology ([ADR 0003](docs/adr/0003-the-core-knows-no-technology.md)). It reaches the rest only through its ports |

@@ -63,6 +63,35 @@ class TheReplyCommand(Harness, unittest.TestCase):
                          ("agent", None, "reply", "It reads better than +."))
         self.assertEqual(self.state(tid), "replied")
 
+    def test_with_by_the_reply_carries_that_agent_name_and_says_it_came_from_a_session(self):
+        tid = self.a_review_with_a_held_thread()
+
+        code, out, err = self.reply("--by", "security-pass", tid[:8], "Checked.")
+
+        self.assertEqual((code, err), (0, ""))
+        last = self.thread(tid)["comments"][-1]
+        self.assertEqual((last["author"], last["by"], last["via"], last["body"]),
+                         ("agent", "security-pass", "session", "Checked."))
+
+    def test_by_and_folder_go_together_in_either_order(self):
+        tid = self.a_review_with_a_held_thread()
+
+        code, _, err = self.reply("--by", "opus", "--folder", self.repo, tid[:8], "One.", cwd=self.tmp)
+        self.assertEqual((code, err), (0, ""))
+        code, _, err = self.reply("--folder", self.repo, "--by", "opus", tid[:8], "Two.", cwd=self.tmp)
+        self.assertEqual((code, err), (0, ""))
+
+        self.assertEqual([c["by"] for c in self.thread(tid)["comments"][-2:]], ["opus", "opus"])
+
+    def test_an_agent_name_that_is_not_one_line_is_refused_and_nothing_is_posted(self):
+        tid = self.a_review_with_a_held_thread()
+
+        code, out, err = self.reply("--by", "x" * 101, tid[:8], "Checked.")
+
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("by must be a name", err)
+        self.assertEqual(self.comments(tid), [("comment", "Why an f-string?")])
+
     def test_a_reply_has_no_progress_note(self):
         tid = self.a_review_with_a_held_thread()
 
@@ -214,12 +243,12 @@ class TheReplyCommand(Harness, unittest.TestCase):
     def test_help_prints_the_usage_and_a_wrong_number_of_arguments_is_a_usage_error(self):
         code, out, _ = self.reply("--help")
         self.assertEqual(code, 0)
-        self.assertIn("dt-reply [--folder <folder>] <thread>", out)
+        self.assertIn("dt-reply [--folder <folder>] [--by <name>] <thread>", out)
 
         for args in ([], ["a", "b", "c"], ["--folder"], ["--folder", "x"]):
             code, out, err = self.reply(*args)
             self.assertEqual((code, out), (2, ""), args)
-            self.assertIn("dt-reply [--folder <folder>] <thread>", err)
+            self.assertIn("dt-reply [--folder <folder>] [--by <name>] <thread>", err)
 
     # ── Inside a run ─────────────────────────────────────────────────────────
     def run_env(self, folder):
@@ -268,6 +297,17 @@ class TheReplyCommand(Harness, unittest.TestCase):
 
         self.assertEqual((code, out), (1, ""))
         self.assertIn("--folder", err)
+        self.assertEqual((folder.replies(), self.comments(tid)), ([], [("comment", "Why an f-string?")]))
+
+    def test_inside_a_run_by_is_refused_since_the_runs_replies_carry_its_agents_name(self):
+        tid = self.a_review_with_a_held_thread()
+        folder = RunFolder.create([tid])
+        self.addCleanup(folder.remove)
+
+        code, out, err = self.reply("--by", "security-pass", tid[:8], "Nope.", env=self.run_env(folder))
+
+        self.assertEqual((code, out), (1, ""))
+        self.assertEqual(err, "dt-reply: --by is for a session outside a run: a run's replies carry its agent's name\n")
         self.assertEqual((folder.replies(), self.comments(tid)), ([], [("comment", "Why an f-string?")]))
 
     def test_an_empty_DT_RUN_DIR_counts_as_no_run(self):
