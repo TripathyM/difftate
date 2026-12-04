@@ -196,7 +196,7 @@ class TheReplyCommand(Harness, unittest.TestCase):
 
     def test_the_command_the_export_names_works_from_the_session(self):
         tid = self.a_review_with_a_held_thread()
-        for args, cwd in (([], self.repo), ([self.repo], self.tmp)):
+        for args, cwd in (([], self.repo), ([self.repo], self.tmp), (["--name", "security pass", self.repo], self.tmp)):
             exported = subprocess.run([sys.executable, DT_EXPORT, *args], cwd=cwd, env=self.env,
                                       capture_output=True, text=True, timeout=60, check=True).stdout
             command = re.search(r"Reply to a thread with: (.*) <thread> \"<answer>\"", exported).group(1)
@@ -205,7 +205,9 @@ class TheReplyCommand(Harness, unittest.TestCase):
                                capture_output=True, text=True, timeout=60)
 
             self.assertEqual((r.returncode, r.stderr), (0, ""))
-            self.assertEqual(self.bodies(tid)[-1], f"Answer from {len(args)}")
+            last = self.thread(tid)["comments"][-1]
+            self.assertEqual((last["body"], last["by"]),
+                             (f"Answer from {len(args)}", "security pass" if "--name" in args else None))
 
     # ── When it can't ────────────────────────────────────────────────────────
     def test_with_no_running_watcher_it_says_so_and_fails_posting_nothing(self):

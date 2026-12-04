@@ -90,12 +90,13 @@ watcher serves. Naming another base switches the folder's review to it.
                                         same answer. "author" must be "reviewer" (the default): anyone
                                         else gets 403. 400 for a name that isn't on the list, naming the
                                         list. A run in progress keeps its agent: the next run uses it
-  GET   /api/export[?thread=<id>][&reply_folder=<folder>]
+  GET   /api/export[?thread=<id>][&reply_folder=<folder>][&reply_name=<name>]
                                         the review as text (text/plain), for an agent session
                                         the reviewer starts: its commit messages, every thread in
                                         full with its thread status and state, the threads that
                                         need an answer, and how to reply (with --folder <folder>
-                                        in the command when a reply_folder is given). With a thread
+                                        in the command when a reply_folder is given, and --by <name>,
+                                        the agent name, when a reply_name is given). With a thread
                                         (its id, or its first 8 characters) it holds that thread alone,
                                         and the rest the same: 404 for none in the review, 400 for a
                                         blank one. It writes no event
@@ -572,7 +573,8 @@ def _handler(folders, token, login, default_reviewer, page_url, on_stop):
         thread = (q.get("thread") or [None])[0]
         if thread is not None and not thread.strip():
             raise BadRequest("thread must be a thread id")
-        return PlainText(s.review.export(folder, thread))
+        name = reviewer_name({k: v[0] for k, v in q.items()}, None, key="reply_name")
+        return PlainText(s.review.export(folder, thread, name))
 
     def post_submit(s, q, p):
         return submitted_json(s.review.submit(fields(p).get("author", "reviewer")))

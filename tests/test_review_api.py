@@ -473,6 +473,8 @@ class TheReviewApi(unittest.TestCase):
         # The export: held threads by their state, the folder in the reply command when one was given
         call("GET", "/api/export")
         call("GET", f"/api/export?reply_folder={urllib.parse.quote(self.repo)}")
+        call("GET", "/api/export?reply_name=security-pass")
+        call("GET", "/api/export?reply_name=%20")
         call("PUT", "/api/mode", {"mode": "live", "author": "reviewer"})
         call("GET", "/api/mode")
         call("GET", "/api/export")
