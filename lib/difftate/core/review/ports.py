@@ -41,6 +41,6 @@ class ForReadingReviewHistory(Protocol):
     """The review history, read: never changed by reading it."""
 
     def reviews_since(self, time: str) -> List[ReviewInHistory]:
-        """Each review with events in the review history since about <time>
-        (whole months: the reader picks the events it needs), its events oldest first."""
+        """Each review with events in the review history since <time>, its
+        events oldest first. It may hold older events too."""
         ...

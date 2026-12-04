@@ -15,7 +15,7 @@ The part of a review's changes that the reviewer looks at: all of them, one comm
 _Avoid_: range, filter, review (a view is not a separate review)
 
 **Review history**:
-The record of every thread, comment and reply, and every Done mark, from every review on this machine. It is never deleted, and outlives the repositories it came from.
+The record of every thread, comment and reply, every Done mark, viewed mark and focus, from every review on this machine. It is never deleted, and outlives the repositories it came from.
 _Avoid_: log, archive
 
 **Outdated**:

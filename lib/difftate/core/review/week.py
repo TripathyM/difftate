@@ -107,12 +107,31 @@ def _review_path(events: Sequence[Event]):
         return None
 
 
+def _files(review: ReviewInHistory, path) -> Set[str]:
+    """The files <review> names: focus, viewed marks, thread anchors and the
+    review path's stops and side files (the history keeps no changeset)."""
+    named = {e.file for e in review.events if isinstance(e, (FocusChanged, FileViewed)) and e.file}
+    named |= {e.anchor.file for e in review.events if isinstance(e, ThreadOpened) and e.anchor}
+    return named | {f for s in (path.stops if path else ()) for f in s.files()}
+
+
+def _commented(review: ReviewInHistory, since: float) -> Set[str]:
+    """The files the reviewer commented on since <since>: a reviewer's comment
+    in a thread anchored on the file, whenever the thread was opened."""
+    anchored = {e.thread_id: e.anchor.file for e in review.events if isinstance(e, ThreadOpened) and e.anchor}
+    return {anchored[e.thread_id] for e in review.events
+            if isinstance(e, CommentAdded) and e.thread_id in anchored and e.comment.author == "reviewer"
+            and _seconds(e.comment.time) >= since}
+
+
 def week_feedback(reviews: Sequence[ReviewInHistory], now: str) -> WeekFeedback:
-    """The feedback on the <reviews> of the 7 days before <now>."""
+    """The feedback on the <reviews> of the 7 days before <now>. A review's
+    files come from all its events; only its time and comments in the 7 days
+    check them."""
     since = _seconds(week_start(now))
     counted = 0
-    # Per kind: its files, in which reviews, and whether any got time or a comment
-    seen: Dict[str, Set[Tuple[int, str]]] = {}
+    # Per kind: (the review's count, file) for each of its files, and the kinds checked
+    kind_files: Dict[str, Set[Tuple[int, str]]] = {}
     checked: Set[str] = set()
     took: Dict[str, float] = {"read": 0.0, "skim": 0.0}
     estimated: Dict[str, float] = {"read": 0.0, "skim": 0.0}
@@ -127,16 +146,14 @@ def week_feedback(reviews: Sequence[ReviewInHistory], now: str) -> WeekFeedback:
             if stop.depth in took and stop.minutes is not None:
                 took[stop.depth] += sum(spent.get(f, 0.0) for f in (stop.file, *(s.file for s in stop.side_files)))
                 estimated[stop.depth] += stop.minutes * 60
-        commented = {e.anchor.file for e in review.events if isinstance(e, ThreadOpened) and e.anchor}
-        files = {f for f in spent if f is not None} | commented | {e.file for e in review.events if isinstance(e, FileViewed)}
-        files |= {f for s in (path.all_stops() if path else ()) for f in (s.file, *(x.file for x in s.side_files))}
-        for f in files:
+        commented = _commented(review, since)
+        for f in _files(review, path):
             kind = file_kind(f)
             if kind:
-                seen.setdefault(kind, set()).add((counted, f))
+                kind_files.setdefault(kind, set()).add((counted, f))
                 if spent.get(f, 0.0) >= CHECKED_AFTER_S or f in commented:
                     checked.add(kind)
     ratio = {d: round(took[d] / estimated[d], 1) if estimated[d] else None for d in took}
-    never = tuple(NeverChecked(k, len({f for _, f in seen[k]}), len({r for r, _ in seen[k]}))
-                  for k in KINDS if k in seen and k not in checked)
+    never = tuple(NeverChecked(k, len({f for _, f in kind_files[k]}), len({r for r, _ in kind_files[k]}))
+                  for k in KINDS if k in kind_files and k not in checked)
     return WeekFeedback(counted, ratio["read"], ratio["skim"], never)

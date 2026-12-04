@@ -108,8 +108,12 @@ class FileKinds(unittest.TestCase):
         })
 
 
-def opened(thread, file, clock="10:01"):
-    return ThreadOpened(thread, Anchor(file, "new", 1, 1, "x", "", None, None), at(clock))
+def comment(thread, clock="10:01", day=5, author="reviewer"):
+    return CommentAdded(thread, Comment(f"{thread}-{clock}", author, "comment", "Why?", at(clock, day), 1))
+
+
+def commented_on(thread, file, clock="10:01", day=5):
+    return ThreadOpened(thread, Anchor(file, "new", 1, 1, "x", "", None, None), at(clock, day)), comment(thread, clock, day)
 
 
 class NeverCheckedKinds(unittest.TestCase):
@@ -127,10 +131,31 @@ class NeverCheckedKinds(unittest.TestCase):
     def test_time_or_a_comment_on_one_file_of_a_kind_checks_the_kind(self):
         timed = review(focus("10:00", "src/a.test.ts"), focus("10:03", None),
                        FileViewed("src/b.test.ts", "h1", at("10:06")))
-        commented = review(focus("10:00", "src/a.ts"), focus("10:05", None), opened("t1", "README.md"),
+        commented = review(focus("10:00", "src/a.ts"), focus("10:05", None), *commented_on("t1", "README.md"),
                            FileViewed("docs/x.md", "h2", at("10:06")))
 
         self.assertEqual(week_feedback([timed, commented], NOW).never_checked, ())
+
+    def test_a_comment_from_before_the_7_days_checks_nothing_but_its_file_is_the_reviews(self):
+        # Nov 20: a comment on README.md and package.json viewed, both before the 7 days
+        answer = week_feedback([review(
+            ThreadOpened("t1", Anchor("README.md", "new", 1, 1, "x", "", None, None), "2026-11-20T10:00:00.000Z"),
+            CommentAdded("t1", Comment("c1", "reviewer", "comment", "Why?", "2026-11-20T10:00:00.000Z", 1)),
+            FileViewed("package.json", "h1", "2026-11-20T10:00:00.000Z"),
+            focus("10:00", "src/a.ts"), focus("10:05", None))], NOW)
+
+        self.assertEqual(answer.never_checked, (NeverChecked("config", files=1, reviews=1),
+                                                NeverChecked("docs", files=1, reviews=1)))
+
+    def test_a_reviewers_comment_in_the_7_days_on_an_older_thread_checks_its_file(self):
+        thread = ThreadOpened("t1", Anchor("README.md", "new", 1, 1, "x", "", None, None), "2026-11-20T10:00:00.000Z")
+        replied = week_feedback([review(thread, comment("t1", "10:02"), focus("10:00", "src/a.ts"),
+                                        focus("10:05", None))], NOW)
+        agent_only = week_feedback([review(thread, comment("t1", "10:02", author="agent"), focus("10:00", "src/a.ts"),
+                                           focus("10:05", None))], NOW)
+
+        self.assertEqual((replied.never_checked, agent_only.never_checked),
+                         ((), (NeverChecked("docs", files=1, reviews=1),)))
 
     def test_the_review_paths_files_are_the_reviews_files_too(self):
         answer = week_feedback([review(done(path="## 1 `a.ts`\nDepth: read, 10 min\n\n"

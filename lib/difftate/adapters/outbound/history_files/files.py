@@ -47,8 +47,9 @@ class HistoryFiles:
 
     def reviews_since(self, time: str) -> List[ReviewInHistory]:
         """Each review in the month files from <time>'s month on, with its
-        events oldest first, in the order the reviews first appear. A line that
-        holds no event is skipped."""
+        events oldest first, in the order the reviews first appear. A review is
+        one review id in one folder: the same branch in two worktrees is two.
+        A line that holds no event is skipped, as read_events skips it."""
         reviews: Dict[Tuple[Any, Any], Tuple[str, List[Event]]] = {}
         names = sorted(n for n in os.listdir(self.folder) if n.endswith(".jsonl")) if os.path.isdir(self.folder) else []
         for name in (n for n in names if n[:7] >= time[:7]):

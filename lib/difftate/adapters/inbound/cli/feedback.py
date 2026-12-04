@@ -74,7 +74,7 @@ def week_lines(week):
         return ["Last 7 days: no review with time recorded"]
     read = "read stops: no estimate" if week.read_ratio is None else f"read stops took {week.read_ratio:.1f}× the estimate"
     skim = "skim stops: no estimate" if week.skim_ratio is None else f"skim stops {week.skim_ratio:.1f}×"
-    never = ", ".join(f"{KIND_NAMES[n.kind]} ({_counted(n.files, 'file')} in {_counted(n.reviews, 'review')})"
+    never = ", ".join(f"{KIND_NAMES.get(n.kind, n.kind)} ({_counted(n.files, 'file')} in {_counted(n.reviews, 'review')})"
                       for n in week.never_checked)
     return [f"Last 7 days, {_counted(week.reviews, 'review')}", f"  {read}, {skim}",
             f"  never checked (no time, no comment): {never or 'none'}"]
