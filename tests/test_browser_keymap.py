@@ -1,10 +1,14 @@
 """The browser view's Vim key map (#264, web/keymap.js): (defaults, the reviewer's changes) →
 bindings, and (bindings, keys pressed) → action. Node runs it."""
 import json
+import re
 import shutil
 import unittest
+from pathlib import Path
 
 from browser import run_js
+
+NEOVIM_INIT = Path(__file__).resolve().parent.parent / "lua" / "difftate" / "init.lua"
 
 
 @unittest.skipUnless(shutil.which("node"), "needs node")
@@ -24,12 +28,24 @@ console.log(JSON.stringify({json.dumps(keys)}.map((token) => {{
     def test_the_default_keys_are_the_neovim_viewers_under_its_action_names(self):
         review = {"c": "comment", "t": "thread", "a": "add_comment", "R": "resolve", "O": "reopen", "e": "expand",
                   "G": "general", "s": "threads", "f": "files", "F": "files_sidebar", "v": "viewed", "V": "views",
-                  "M": "mode", "S": "submit", "A": "agent", "D": "done", "E": "export", "d": "side_by_side"}
+                  "M": "mode", "S": "submit", "A": "agent", "D": "done", "y": "export", "d": "side_by_side"}
 
         got = self.typed([token for key in review for token in (" ", "r", key)])
 
         self.assertEqual(got, [step for action in review.values() for step in ("…", "…", action)])
         self.assertEqual(self.typed(["]", "r", "[", "r"]), ["…", "next", "…", "previous"])
+
+    def test_an_action_both_viewers_have_has_the_same_default_key(self):
+        block = re.search(r"\n  keys = \{\n(.*?)\n  \},", NEOVIM_INIT.read_text(), re.S)
+        self.assertIsNotNone(block, "no opts.keys defaults table in lua/difftate/init.lua")
+        neovim = dict(re.findall(r'^\s*(\w+) = "([^"]+)"', block.group(1), re.M))
+        browser = run_js("keymap", """
+console.log(JSON.stringify(Object.fromEntries(m.allKeys({}).flatMap((g) => g.rows).map((r) => [r.name, r.key]))));""")
+
+        shared = neovim.keys() & browser.keys()
+
+        self.assertIn("export", shared)
+        self.assertEqual({name: browser[name] for name in shared}, {name: neovim[name] for name in shared})
 
     def test_Space_r_z_folds_every_file_and_is_listed_in_the_help(self):
         self.assertEqual(self.typed([" ", "r", "z"]), ["…", "…", "fold_all"])
