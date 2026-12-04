@@ -380,6 +380,14 @@ class TheGitAdapter(InAGitRepository, CodeReaderContract, unittest.TestCase):
 
         self.assertEqual((sorted(since.files), since.commits), (["long.py", "new.py"], 2))
 
+    def test_a_file_moved_since_a_commit_is_changed_under_its_old_name_and_its_new_one(self):
+        self.commit("on feature")
+        verified = self.output("rev-parse", "HEAD")
+        self.git("mv", "long.py", "moved.py")
+        self.commit("move")
+
+        self.assertEqual(sorted(self.code.changes_since(verified).files), ["long.py", "moved.py"])
+
     def test_the_changes_since_a_commit_git_does_not_know_are_none(self):
         self.commit("on feature")
 

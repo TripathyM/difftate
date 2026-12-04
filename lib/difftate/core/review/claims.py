@@ -25,6 +25,7 @@ KEY = re.compile(r"^(Branch|Commit|Report|Source|Result|Code|Thumbnail): *(.*?) 
 LIST_ITEM = re.compile(r"^[-*] ")
 PROOF = re.compile(r"^[-*] +([A-Z][A-Z -]*?) *: *(.*?) *$")
 CODE = re.compile(r"`([^`]+)`")
+SHA = re.compile(r"^[0-9a-fA-F]{4,64}$")  # a commit, full or short: not a branch or HEAD
 # A test file: in a test folder, or named as test frameworks name them (test_x.py, x_test.go, x.test.ts, x_spec.rb)
 TEST_FILE = re.compile(r"(^|/)(tests?|spec|specs|__tests__)/|(^|/)test_[^/]*$|[_.](test|spec)\.[^/]+$")
 
@@ -84,7 +85,7 @@ class Claims:
     checked_out: Optional[str] = None
     tracked: bool = False
 
-    def since(self, changed: Optional[Collection[str]]) -> "Claims":
+    def with_stale(self, changed: Optional[Collection[str]]) -> "Claims":
         """The same claims, each marked Stale when <changed> (the files changed
         since the verified commit; None when git doesn't know it: then every
         claim) has a file its Code: line names, or, with no Code: line, any
@@ -106,7 +107,8 @@ class Claims:
 
 def parse(text: str) -> Claims:
     """The claims written in <text>. Raises BadClaims for no Branch: or no
-    Commit: line, a claim with no Result: or one it doesn't know, and a list
+    Commit: line, a Commit: that is no sha, a claim with no Result: or one it
+    doesn't know, a Code: line with no file in backticks, and a list
     item under a claim that is no proof: a verdict it doesn't know, or NOT RUN
     with no reason."""
     head = {}
@@ -122,11 +124,15 @@ def parse(text: str) -> Claims:
             continue
         key = KEY.match(stripped) if heading is None else None
         if not claims:
+            if key and key[1] == "Commit" and not SHA.match(key[2]):
+                raise BadClaims(f'line {at}: "{stripped}" is not a commit\'s sha')
             if key:
                 head[key[1]] = key[2]
         elif key:
             if key[1] == "Result" and key[2] not in RESULTS:
                 raise BadClaims(f'line {at}: "{stripped}" is not one of {", ".join(RESULTS)}')
+            if key[1] == "Code" and not CODE.search(key[2]):
+                raise BadClaims(f'line {at}: "{stripped}" names no file in backticks')
             claims[-1] = _with_key(claims[-1], key[1], key[2])
         elif heading is None and LIST_ITEM.match(stripped):
             proof = PROOF.match(stripped)

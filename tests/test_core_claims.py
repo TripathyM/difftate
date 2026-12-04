@@ -178,6 +178,15 @@ class OutOfShape(unittest.TestCase):
                       self.problem(CLAIMS.replace("- NOT RUN: the e2e expiry case, as the e2e setup can't move the clock",
                                                   "- NOT RUN:")))
 
+    def test_a_commit_that_is_no_sha(self):
+        self.assertIn('line 4: "Commit: HEAD" is not a commit\'s sha',
+                      self.problem(CLAIMS.replace("Commit: 3f2a9c1", "Commit: HEAD")))
+
+    def test_a_code_line_that_names_no_file_in_backticks(self):
+        self.assertIn('line 10: "Code: src/auth/routes.py" names no file in backticks',
+                      self.problem(CLAIMS.replace("Code: `src/auth/magic_link.py:10-48,90`, `src/auth/routes.py`",
+                                                  "Code: src/auth/routes.py")))
+
     def test_a_heading_in_a_code_block_and_text_between_proofs_are_text(self):
         text = CLAIMS.replace("- MODEL-DOUBT: the token is never marked used\n",
                               "- MODEL-DOUBT: the token is never marked used\n\nA note.\n\n```\n## not a claim\n```\n")

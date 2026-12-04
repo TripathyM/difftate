@@ -53,7 +53,7 @@ Code: `src/auth/magic_link.py:50-60`
 **Before the first claim** (text there that is none of these lines is ignored, a `# Claims` title included):
 
 - `Branch: <branch>`: the branch the verifier checked. Required.
-- `Commit: <sha>`: the commit it checked, full or short. Required.
+- `Commit: <sha>`: the commit it checked, its sha full or short (at least 4 characters), never a branch name or `HEAD`. Required.
 - `Report: <path>`: the verifier's full report. Optional.
 
 **A claim** is a `## <title>` heading. Claims are numbered 1, 2, 3 in file order: do not number the titles. Under the heading, in any order:
@@ -83,14 +83,15 @@ A heading inside a fenced code block is text. Other text under a claim is ignore
 
 These make the file unusable; `GET /api/claims` answers `"claims": null` with the problem and its line:
 
-- no `Branch:` or no `Commit:` line before the first claim;
+- no `Branch:` or no `Commit:` line before the first claim, or a `Commit:` that is no sha;
 - a claim with no `Result:`, or a result that is not one of the three;
+- a `Code:` line with no file in backticks;
 - a list item under a claim with a verdict that is not one of the six;
 - `NOT RUN` with no reason.
 
 ## Stale
 
-A claim is **Stale** when its code changed after the verified commit: its result may no longer hold. The changed files are `git diff --name-only <commit>..HEAD` (commits only, not uncommitted changes).
+A claim is **Stale** when its code changed after the verified commit: its result may no longer hold. The changed files are `git diff --name-only <commit>..HEAD` (commits only, not uncommitted changes). A file moved counts under its old name and its new one.
 
 - A claim with `Code:` lines is Stale when one of their files changed.
 - A claim with none is Stale when any file that is not a test changed. A test is a file in a `test`, `tests`, `spec`, `specs` or `__tests__` folder, or one named `test_*`, `*_test.*`, `*.test.*`, `*_spec.*` or `*.spec.*`.

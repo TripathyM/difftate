@@ -20,6 +20,6 @@ def read_claims(code: ForReadingTheCode) -> Optional[Claims]:
         return None
     claims = parse(text)
     since = code.changes_since(claims.commit)
-    claims = claims.since(None if since is None else since.files)
+    claims = claims.with_stale(None if since is None else since.files)
     return replace(claims, commits_behind=None if since is None else since.commits,
                    checked_out=code.checked_out_branch(), tracked=code.claims_tracked())

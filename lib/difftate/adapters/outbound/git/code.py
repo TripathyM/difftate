@@ -278,13 +278,14 @@ class GitCodeReader:
         return self._run("ls-files", "--error-unmatch", "--", CLAIMS)[0] == 0
 
     def changes_since(self, commit: str) -> Optional[ChangesSince]:
+        # A file moved is changed under both names: a claim may name the old one
         if commit.startswith("-"):
             return None  # an option, not a commit
         code, out = self._run("rev-parse", "--verify", "--quiet", f"{commit}^{{commit}}")
         if code != 0 or not out.strip():
             return None
         full = out.strip()
-        diffed, files = self._run("diff", "--no-ext-diff", "--name-only", "-z", f"{full}..HEAD", "--")
+        diffed, files = self._run("diff", "--no-ext-diff", "--no-renames", "--name-only", "-z", f"{full}..HEAD", "--")
         counted, commits = self._run("rev-list", "--count", f"{full}..HEAD", "--")
         if diffed != 0 or counted != 0:
             return None
