@@ -23,7 +23,13 @@ const node = (tag) => ({
   setAttribute(k, v) { this.attrs[k] = v; }, addEventListener(k, f) { this.listeners[k] = f; }, click() { this.listeners.click?.(); },
   contains: () => false, replaceWith() {},
   getBoundingClientRect: () => ({ top: 0, bottom: 0 }),
-  get classList() { return { contains: (name) => this.className.split(" ").includes(name) }; },
+  get classList() {
+    const names = () => this.className.split(" ").filter(Boolean);
+    return {
+      contains: (name) => names().includes(name),
+      toggle: (name, on) => { this.className = [...names().filter((n) => n !== name), ...(on ? [name] : [])].join(" "); },
+    };
+  },
   append(...added) { for (const c of added) if (typeof c !== "string") this.insertBefore(c, null); },
   insertBefore(c, ref) { c.remove(); c.parent = this; this.children.splice(ref ? this.children.indexOf(ref) : this.children.length, 0, c); },
   replaceChildren(...added) { for (const c of [...this.children]) c.remove(); this.append(...added); },

@@ -221,9 +221,13 @@ import * as st from "{STATE}";
 import { claimsTab } from "{CLAIMS}";
 DOCUMENT
 globalThis.IntersectionObserver = class { observe() {} unobserve() {} };
+// resized() runs each ResizeObserver's callback, as the browser does when a node it watches changes size
+const watchers = [];
+globalThis.ResizeObserver = class { constructor(f) { watchers.push(f); } observe() {} };
+const resized = () => watchers.forEach((f) => f());
 const asked = [];
 const draw = (s) => m.drawClaims(claimsTab(s, []), {
-  media: () => new Promise(() => {}), openMedia() {}, followCode() {}, setOpen() {}, ask: (a) => asked.push(a.key),
+  media: () => new Promise(() => {}), threadPicture: () => new Promise(() => {}), openMedia() {}, followCode() {}, setOpen() {}, ask: (a) => asked.push(a.key),
 });
 let s = st.polled(st.initialState("claims"), POLL);
 draw(s);
@@ -264,6 +268,37 @@ class Drawn(unittest.TestCase):
 
         # claim 2 (OPEN) first, then claim 1's two proofs
         self.assertEqual(got, [[[], []], [["proof"], ["1 thread"]], [[], []]])
+
+    def test_a_box_on_a_proof_s_video_is_drawn_on_its_thumbnail_with_its_frame_time(self):
+        video = "/tmp/runs/1/e2e.webm"
+        items = [dict(CLAIMS["claims"]["items"][1], proofs=[{"verdict": "PASS", "text": f"the e2e [video]({video})"}])]
+        threads = [claim_thread("range", "Long numbers")]
+        threads[0]["claimAnchor"].update(media={"path": video}, box={"x": 4, "y": 8, "w": 30, "h": 20}, picture="ab" * 32,
+                                         frame={"start": 1, "end": 4.5})
+
+        got = self.drawn('find("proof-thumb").flatMap(all).filter((n) => ["rect", "text"].includes(n.tag)).map((n) => [n.tag, n.attrs.width ?? n.textContent])',
+                         poll(threads, claims=with_items(*items)))
+
+        self.assertEqual(got, [["rect", 30], ["text", "Frames 0:01.00–0:04.50"]])
+
+    def test_a_frame_label_reads_at_the_thumbnail_s_size_once_shown_and_stays_inside_it(self):
+        video = "/tmp/runs/1/e2e.webm"
+        items = [dict(CLAIMS["claims"]["items"][1], proofs=[{"verdict": "PASS", "text": f"the e2e [video]({video})"}])]
+        threads = [claim_thread(id, "Long numbers") for id in ("left", "right")]
+        for t, x in zip(threads, (4, 500)):
+            t["claimAnchor"].update(media={"path": video}, box={"x": x, "y": 8, "w": 30, "h": 20}, picture="ab" * 32,
+                                    frame={"start": 1, "end": 1})
+
+        # The 640×360 video loaded while its tab is hidden (0 pixels wide), then shown 96 pixels wide
+        got = self.drawn('[svg.attrs["font-size"], all(svg).filter((n) => n.tag === "text").map((n) => [n.attrs.x, n.attrs["text-anchor"] ?? "start"])]',
+                         poll(threads, claims=with_items(*items)), steps='''
+const [video, svg] = find("proof-thumb")[0].children[0].children;
+Object.assign(video, { videoWidth: 640, videoHeight: 360, clientWidth: 0 });
+video.listeners.loadedmetadata();
+video.clientWidth = 96;
+resized();''')
+
+        self.assertEqual(got, [f"{10 * 640 / 96}", [[4, "start"], [530, "end"]]], "10 pixels high on screen; one right of the middle ends at its box's right")
 
 
 if __name__ == "__main__":
