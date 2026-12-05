@@ -15,7 +15,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from core_fakes import CodeThatCantKeep, FakeCode, FakeHistory, UnreadableCode  # noqa: E402
 from difftate.adapters.outbound.memory_store import MemoryStore  # noqa: E402
 from difftate.core.changes.model import FileInView  # noqa: E402
-from difftate.core.review.model import Anchor, Conflict, CouldNotRead, NotAllowed, NotesInProgress, Review  # noqa: E402
+from difftate.core.review.claims import Proof  # noqa: E402
+from difftate.core.review.model import Anchor, ClaimAnchor, Conflict, CouldNotRead, NotAllowed, NotesInProgress, Review  # noqa: E402
 from difftate.core.review.use_cases.open_thread import open_thread  # noqa: E402
 
 BASE = "def greet(name):\n    return 'hi ' + name\n"
@@ -171,6 +172,41 @@ class OpeningAThread(unittest.TestCase):
 
         self.assertEqual(self.code.reads, 0)
         self.assertEqual(self.store.load(), [])
+
+
+ON_A_PROOF = ClaimAnchor("abc1234", "A declined card says why", "ticket, acceptance 3", "FAILED",
+                         Proof("FAIL", "the e2e shows an empty banner [video](/tmp/run/1.webm)"))
+
+
+class OpeningAThreadOnAClaim(unittest.TestCase):
+    def setUp(self):
+        self.store = MemoryStore()
+        self.code = FakeCode({"app.py": APP})
+        self.history = FakeHistory()
+
+    def open_on(self, claim_anchor):
+        return open_thread(self.store, NotesInProgress(), self.code, self.history, "reviewer", "Why empty?",
+                           claim_anchor=claim_anchor).thread
+
+    def test_keeps_the_claim_anchor_with_no_code_anchor_and_reads_no_code(self):
+        thread = self.open_on(ON_A_PROOF)
+
+        self.assertEqual(Review.from_events(self.store.load()).thread(thread.id), thread)
+        self.assertEqual(thread.claim_anchor, ON_A_PROOF)
+        self.assertIsNone(thread.anchor)
+        self.assertEqual(self.code.reads, 0)
+
+    def test_a_claim_anchor_with_no_title_or_no_result_is_refused_and_nothing_is_kept(self):
+        for refused in (replace(ON_A_PROOF, title=" "), replace(ON_A_PROOF, result="")):
+            with self.assertRaises(NotAllowed):
+                self.open_on(refused)
+
+        self.assertEqual(self.store.load(), [])
+
+    def test_a_thread_has_a_code_anchor_or_a_claim_anchor_not_both(self):
+        with self.assertRaises(NotAllowed):
+            open_thread(self.store, NotesInProgress(), self.code, self.history, "reviewer", "Both?", SHOWN,
+                        claim_anchor=ON_A_PROOF)
 
 
 if __name__ == "__main__":

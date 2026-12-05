@@ -10,15 +10,17 @@ from __future__ import annotations
 from typing import Any, Dict, Optional
 
 from ....core.changes.model import Changeset
-from ....core.review.model import (AUTHOR_OF, MODES, NOTE_KINDS, Anchor, Comment, DoneMark, DoneStatus, ListedThread,
+from ....core.review.model import (AUTHOR_OF, MODES, NOTE_KINDS, Anchor, ClaimAnchor, Comment, DoneMark, DoneStatus, ListedThread,
                                    ModeStatus)
-from ....core.review.claims import Claim, Claims
+from ....core.review.claims import Claim, Claims, Proof
 from ....core.review.review_path import ReviewPath, Stop
 
 KINDS = tuple(AUTHOR_OF)  # comment, reply, queued, progress
 THREAD_STATUSES = ("open", "resolved", "dismissed")
 SIDES = ("old", "new")
 ANCHOR_NEEDS = "anchor needs file, side (old|new), startLine and endLine (1 ≤ start ≤ end)"
+CLAIM_ANCHOR_NEEDS = ("claimAnchor needs title and result, commit and source as text, and proof null or "
+                      "{verdict, text}")
 NAME_MAX = 100  # characters in a reviewer name or an agent name
 
 
@@ -116,6 +118,25 @@ def anchor_from_json(anchor: Any, view: str) -> Optional[Anchor]:
     return Anchor(anchor["file"], anchor["side"], start, end, code, view=view, snapshot_id=version)
 
 
+def claim_anchor_from_json(anchor: Any) -> Optional[ClaimAnchor]:
+    """The claim anchor a viewer sent: the claim as it showed it (commit,
+    title, source, result) and the proof (verdict, text), null for the whole
+    claim. None is no claim anchor. A blank title or result is the core's to
+    refuse."""
+    if anchor is None:
+        return None
+    if not isinstance(anchor, dict) or not all(isinstance(anchor.get(k, ""), str)
+                                               for k in ("commit", "title", "source", "result")) \
+            or "title" not in anchor or "result" not in anchor:
+        raise BadRequest(CLAIM_ANCHOR_NEEDS)
+    proof = anchor.get("proof")
+    if proof is not None and (not isinstance(proof, dict) or not isinstance(proof.get("verdict"), str)
+                              or not isinstance(proof.get("text"), str)):
+        raise BadRequest(CLAIM_ANCHOR_NEEDS)
+    return ClaimAnchor(anchor.get("commit", ""), anchor["title"], anchor.get("source", ""), anchor["result"],
+                       None if proof is None else Proof(proof["verdict"], proof["text"]))
+
+
 def _line_number(value: Any) -> int:
     if not isinstance(value, int) or isinstance(value, bool) or value < 1:
         raise BadRequest(ANCHOR_NEEDS)
@@ -129,6 +150,12 @@ def anchor_json(anchor: Anchor) -> Dict[str, Any]:
             "view": anchor.view, "commit": anchor.commit}
 
 
+def claim_anchor_json(anchor: ClaimAnchor) -> Dict[str, Any]:
+    proof = anchor.proof
+    return {"commit": anchor.commit, "title": anchor.title, "source": anchor.source, "result": anchor.result,
+            "proof": None if proof is None else {"verdict": proof.verdict, "text": proof.text}}
+
+
 def comment_json(comment: Comment) -> Dict[str, Any]:
     return {"id": comment.id, "author": comment.author, "by": comment.by, "via": comment.via, "kind": comment.kind,
             "body": comment.body, "time": comment.time}
@@ -136,9 +163,11 @@ def comment_json(comment: Comment) -> Dict[str, Any]:
 
 def thread_json(listed: ListedThread) -> Dict[str, Any]:
     """A thread with its thread state; "inView": false when the view doesn't
-    show its code."""
+    show its code. A claim thread has "anchor": null, so a viewer that knows
+    no claim anchor shows it as a general thread."""
     t = listed.thread
-    thread = {"id": t.id, "anchor": anchor_json(t.anchor) if t.anchor else None, "outdated": t.outdated,
+    thread = {"id": t.id, "anchor": anchor_json(t.anchor) if t.anchor else None,
+              "claimAnchor": claim_anchor_json(t.claim_anchor) if t.claim_anchor else None, "outdated": t.outdated,
               "status": t.status, "statusBy": t.status_by, "comments": [comment_json(c) for c in t.comments],
               "state": listed.state}
     if not listed.in_view:

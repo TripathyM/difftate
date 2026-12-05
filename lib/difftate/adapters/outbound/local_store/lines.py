@@ -8,6 +8,8 @@ existing reviews hold):
   done → DoneMarked          undone → DoneUndone        done-cleared → DoneCleared
   mode → ModeChanged         submitted → ReviewSubmitted
   agent → AgentOverridden
+An "opened" line has "claimAnchor" (after "time") only for a thread on a
+claim, so a line from before claim anchors reads back as it was written.
 A "done" line has "reviewPath", the review path's text, only when there was a file.
 A "note" line is a note's final body: notes are stored only once final. A
 note given to the store before it is final (the core gives none: lasting)
@@ -26,8 +28,9 @@ from __future__ import annotations
 import json
 from typing import Any, Dict, List, Optional
 
+from ....core.review.claims import Proof
 from ....core.review.model import (
-    AgentOverridden, Anchor, Comment, CommentAdded, DoneCleared, DoneMarked, DoneUndone, Event, FileViewed, ModeChanged, NoteWritten,
+    AgentOverridden, Anchor, ClaimAnchor, Comment, CommentAdded, DoneCleared, DoneMarked, DoneUndone, Event, FileViewed, ModeChanged, NoteWritten,
     ReviewSubmitted, RunEnded, RunStarted, ThreadMoved, ThreadOpened, ThreadOutdated, ThreadStatusChanged,
 )
 
@@ -40,6 +43,14 @@ def _anchor(line: Optional[Dict[str, Any]]) -> Optional[Anchor]:
                   line.get("view", ""), line.get("snapshot"), line.get("commit"))
 
 
+def _claim_anchor(line: Optional[Dict[str, Any]]) -> Optional[ClaimAnchor]:
+    if line is None:
+        return None
+    proof = line.get("proof")
+    return ClaimAnchor(line["commit"], line["title"], line["source"], line["result"],
+                       None if proof is None else Proof(proof["verdict"], proof["text"]))
+
+
 def _comment(line: Dict[str, Any]) -> Comment:
     return Comment(line["id"], line["author"], line["kind"], line["body"], line["time"], line["seq"],
                    line.get("by"), line.get("via"))
@@ -50,7 +61,8 @@ def event_from_line(line: Dict[str, Any]) -> Event:
     that holds none."""
     kind = line["type"]
     if kind == "opened":
-        return ThreadOpened(line["thread"], _anchor(line.get("anchor")), line["time"])
+        return ThreadOpened(line["thread"], _anchor(line.get("anchor")), line["time"],
+                            _claim_anchor(line.get("claimAnchor")))
     if kind == "comment":
         return CommentAdded(line["thread"], _comment(line))
     if kind == "note":
@@ -102,6 +114,13 @@ def _anchor_line(anchor: Optional[Anchor]) -> Optional[Dict[str, Any]]:
             "code": anchor.code, "snapshot": anchor.snapshot_id, "view": anchor.view, "commit": anchor.commit}
 
 
+def _claim_anchor_line(anchor: ClaimAnchor) -> Dict[str, Any]:
+    """The claim anchor as JSON: the same in a line and in the review API."""
+    proof = anchor.proof
+    return {"commit": anchor.commit, "title": anchor.title, "source": anchor.source, "result": anchor.result,
+            "proof": None if proof is None else {"verdict": proof.verdict, "text": proof.text}}
+
+
 def _names(by: Optional[str], via: Optional[str] = None) -> Dict[str, Any]:
     """The "by" key of a line with a name, and the "via" key of a reply that
     says where it came from; none without them."""
@@ -116,8 +135,11 @@ def _comment_line(kind: str, thread_id: str, comment: Comment) -> Dict[str, Any]
 def line_from_event(event: Event) -> Dict[str, Any]:
     """The line that holds <event>."""
     if isinstance(event, ThreadOpened):
-        return {"type": "opened", "thread": event.thread_id, "anchor": _anchor_line(event.anchor),
+        line = {"type": "opened", "thread": event.thread_id, "anchor": _anchor_line(event.anchor),
                 "time": event.time}
+        if event.claim_anchor is not None:
+            line["claimAnchor"] = _claim_anchor_line(event.claim_anchor)
+        return line
     if isinstance(event, CommentAdded):
         return _comment_line("comment", event.thread_id, event.comment)
     if isinstance(event, NoteWritten):
