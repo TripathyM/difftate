@@ -205,12 +205,37 @@ class AClaim(Pages):
         self.assertEqual(got, [[3, False], [2, False], [1, True]])
 
 
+class NotInTheACs(Pages):
+    """The changed files no entry's Code: line names, at the end of the tab: changes no AC asked for."""
+    NOT_IN = "body().notInAcs.map((f) => [f.path, f.target && f.target.file])"
+
+    def test_a_changed_file_no_entry_names_is_listed_and_opens_in_files_changed(self):
+        # The transcript's entries: 1 names app.py, 2 names no code
+        got, tab = self.page(f"[{self.NOT_IN}, (() => {{ s = st.followCode(s, body().notInAcs[0].target.file); return page().tab; }})()]")
+
+        self.assertEqual((got, tab), ([["lib.py", "lib.py"]], "files"))
+
+    def test_none_when_every_changed_file_is_named(self):
+        code = [{"file": "app.py", "ranges": []}, {"file": "lib.py", "ranges": [[1, 1]]}]
+
+        self.assertEqual(self.page(self.NOT_IN, page_with(with_claims(claim(1, "OPEN", code=code)))), [])
+
+    def test_none_without_a_desk_check_one_out_of_shape_or_one_for_another_branch(self):
+        broken = {"deskCheck": None, "problem": "desk-check.md can't be read: no Branch: line before the first AC"}
+        other = with_claims(claim(1, "OPEN"), branch="feature/old", checkedOut="main", anotherBranch=True)
+
+        got = [self.page(self.NOT_IN, page_with(answer), address="desk-check") for answer in (NO_CLAIMS, broken, other)]
+
+        self.assertEqual(got, [[], [], []])
+
+
 # The Claims tab of GET /api/desk-check's <claims>, drawn (drawClaims) in browser.py's DOCUMENT; fetched
 # lists the media asked for, opened the media opened full size. find(name) gives the nodes of that
 # class; shape(n) is a node as [tag, attributes, text?, ...children]; onScreen(n) scrolls <n> on screen
 DRAWN = """
 import * as st from "{STATE}";
 import { claimsTab } from "{CLAIMS}";
+import { filesChanged } from "{FILES}";
 DOCUMENT
 const fetched = [], opened = [], watched = [];
 globalThis.IntersectionObserver = class {
@@ -222,7 +247,8 @@ globalThis.IntersectionObserver = class {
 const onScreen = (n) => watched.filter((w) => w.nodes.has(n)).forEach((w) => w.seen([{ target: n, isIntersecting: true }], w));
 const find = (name) => all(document.getElementById("claims-list")).filter((n) => n.className.split(" ").includes(name));
 const shape = (n) => [n.tag, Object.assign(n.className ? { class: n.className } : {}, n.attrs), ...(n.textContent ? [n.textContent] : []), ...n.children.map(shape)];
-m.drawClaims(claimsTab(st.polled(st.initialState("desk-check"), ANSWERS), []), {
+const polled = st.polled(st.initialState("desk-check"), ANSWERS);
+m.drawClaims(claimsTab(polled, filesChanged(polled).files), {
   media: (path) => { fetched.push(path); return new Promise(() => {}); },
   openMedia: (shown) => opened.push(shown), followCode() {}, setOpen() {},
 });
@@ -234,6 +260,12 @@ class AProofWithMedia(unittest.TestCase):
     def drawn(self, show, *items, steps=""):
         script = DRAWN.replace("DOCUMENT", DOCUMENT).replace("ANSWERS", json.dumps(page_with(with_claims(*items))))
         return run_js("draw_claims", f"{script}{steps}\nconsole.log(JSON.stringify({show}));")
+
+    def test_the_files_not_in_the_acs_come_last_under_their_heading_each_a_link(self):
+        got = self.drawn('all(document.getElementById("claims-not-in")).map((n) => [n.tag, n.textContent])', claim(1, "OPEN"))
+
+        self.assertEqual([n for n in got if n[0] in ("h3", "button")],
+                         [["h3", "Not in the ACs"], ["button", "app.py"], ["button", "lib.py"]])
 
     def test_a_picture_shows_a_small_thumbnail_by_its_link(self):
         proof = {"verdict": "PASS", "text": "[screen](/tmp/run/greet.png)"}
