@@ -109,8 +109,7 @@ def claim_lines(a: ClaimAnchor, claims: Optional[Claims], found: Optional[Tuple[
 
 
 def frame_time(seconds: float) -> str:
-    """<seconds> as m:ss.ss, to the hundredth (75.5 is "1:15.50"), as the
-    browser view shows a frame time."""
+    """<seconds> as m:ss.ss, to the hundredth: 75.5 is "1:15.50"."""
     hundredths = math.floor(seconds * 100 + 0.5)
     return f"{hundredths // 6000}:{hundredths % 6000 / 100:05.2f}"
 

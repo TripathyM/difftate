@@ -42,6 +42,10 @@ class PickingFrames(unittest.TestCase):
     def test_an_end_before_the_start_moves_the_start_with_it(self):
         self.assertEqual(frames('m.pickFrame({start: 4, end: 4}, "end", 2)'), {"start": 2, "end": 2})
 
+    def test_a_box_drawn_outside_the_range_widens_it_to_the_boxs_frame(self):
+        self.assertEqual(frames('[m.withFrameAt({start: 1, end: 4.5}, 6), m.withFrameAt({start: 1, end: 4.5}, 0.5), m.withFrameAt({start: 1, end: 4.5}, 2)]'),
+                         [{"start": 1, "end": 6}, {"start": 0.5, "end": 4.5}, {"start": 1, "end": 4.5}])
+
 
 @unittest.skipUnless(shutil.which("node"), "needs node")
 class FrameText(unittest.TestCase):
