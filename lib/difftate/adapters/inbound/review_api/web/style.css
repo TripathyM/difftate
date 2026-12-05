@@ -365,3 +365,30 @@ kbd { min-width: 24px; padding: 0 4px; border: 1px solid var(--borderColor-defau
 .file-threads:hover { text-decoration: underline; }
 .chip { padding: 0 var(--space-sm); border: 1px solid var(--borderColor-default); border-radius: 999px; background: var(--bgColor-muted); font: 600 12px var(--fontStack-monospace); color: var(--fgColor-default); }
 .thread-group { margin: var(--space-md) 0 var(--space-xs); font-size: 12px; font-weight: 600; color: var(--fgColor-muted); }
+
+/* The Claims tab (claims.js): problems first, each VERIFIED claim that holds folded to one line */
+#claims-tab { max-width: 792px; margin: 0 auto; padding: var(--space-md) var(--space-md) 64px; font: 14px/1.5 var(--fontStack-sansSerif); }
+#claims-list { display: flex; flex-direction: column; gap: var(--space-sm); }
+.claim { padding: var(--space-sm) var(--space-md); border: 1px solid var(--borderColor-default); border-radius: var(--borderRadius-medium); }
+.claim.folded { padding: 0; }
+.claim-fold { display: block; width: 100%; padding: 0; text-align: left; }
+.claim.folded .claim-fold { padding: var(--space-xs) var(--space-md); }
+.claim-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-sm); font-weight: 600; }
+.claim-number { color: var(--fgColor-muted); }
+.claim-result { font: 600 12px var(--fontStack-monospace); }
+.claim-result.verified { color: var(--fgColor-success); }
+.claim-result.failed { color: var(--fgColor-danger); }
+.claim-result.open { color: var(--fgColor-attention); }
+.label.stale { border-color: var(--borderColor-attention-emphasis); color: var(--fgColor-attention); }
+.claim-source, .claim-codes { margin: var(--space-xs) 0 0; }
+.claim-code[disabled] { color: var(--fgColor-muted); cursor: default; }
+.claim-thumb { display: block; margin: var(--space-sm) 0 0; padding: 0; border: 1px solid var(--borderColor-default); border-radius: var(--borderRadius-medium); overflow: hidden; cursor: zoom-in; }
+.claim-thumb img, .claim-thumb video { display: block; max-width: 240px; max-height: 160px; }
+.proofs { margin: var(--space-xs) 0 0; padding-left: var(--space-lg); }
+.verdict { font: 600 12px var(--fontStack-monospace); }
+.verdict.pass, .verdict.model-ok { color: var(--fgColor-success); }
+.verdict.fail, .verdict.model-doubt { color: var(--fgColor-danger); }
+.verdict.question, .verdict.not-run { color: var(--fgColor-attention); }
+.media-view img, .media-view video { display: block; max-width: 100%; margin: 0 auto; }
+.file-claims { color: var(--fgColor-accent); font-size: 12px; white-space: nowrap; }
+.file-claims:hover { text-decoration: underline; }

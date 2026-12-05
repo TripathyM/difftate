@@ -225,7 +225,7 @@ PAGE_FILES = {
     **{f"/vendor/highlightjs/languages/{name}.min.js": (os.path.join(_HERE, "web", "vendor", "highlightjs", "languages", f"{name}.min.js"), "text/javascript; charset=utf-8")
        for name in ("bash", "css", "go", "javascript", "json", "lua", "markdown", "python", "typescript", "xml", "yaml")},
     **{f"/{name}.js": (os.path.join(_HERE, "web", f"{name}.js"), "text/javascript; charset=utf-8")
-       for name in ("actions", "api", "banners", "conversation", "cursor", "diff_rows", "dom", "draw_conversation",
+       for name in ("actions", "api", "banners", "claims", "conversation", "cursor", "diff_rows", "dom", "draw_claims", "draw_conversation",
                     "draw_files", "draw_header", "draw_markdown", "draw_settings", "draw_threads", "draw_toasts",
                     "draw_tree", "draw_views", "draw_vim", "drafts", "file_tree", "files_changed", "held_open", "highlight", "keymap", "keys", "long_threads", "main",
                     "markdown", "page", "picker", "poll", "scroll", "settings", "state", "submit", "tabs", "threads",
@@ -239,7 +239,7 @@ PAGE_HEADERS = {
     "Referrer-Policy": "no-referrer",
     "X-Content-Type-Options": "nosniff",
     "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
-                               "connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; "
+                               "connect-src 'self'; img-src 'self' data: blob:; media-src blob:; base-uri 'none'; form-action 'none'; "
                                "frame-ancestors 'none'",
 }
 

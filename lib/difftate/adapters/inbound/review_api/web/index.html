@@ -94,6 +94,12 @@
     </div>
   </div>
 </main>
+<main id="claims-tab" class="claims" hidden>
+  <div id="claims-notices" role="status"></div>
+  <p id="claims-said" class="blank" hidden></p>
+  <div id="claims-head"></div>
+  <div id="claims-list"></div>
+</main>
 <main id="conversation-tab" hidden>
   <p id="only-file" class="needs-filter" hidden><span id="only-file-text" class="chip"></span> <button type="button" id="only-file-off" class="link">Show all files</button></p>
   <p id="needs-filter" class="needs-filter" role="status" hidden><span id="needs-filter-text"></span> <button type="button" id="needs-filter-off" class="link">Show all</button></p>
@@ -112,6 +118,10 @@
 <dialog id="discard-confirm" class="dialog confirm" aria-labelledby="discard-confirm-text">
   <p id="discard-confirm-text"></p>
   <div class="dialog-foot"><button type="button" id="discard-no" class="btn" autofocus></button><button type="button" id="discard-yes" class="btn primary"></button></div>
+</dialog>
+<dialog id="media-view" class="dialog wide media-view" aria-labelledby="media-view-path">
+  <div class="dialog-head"><code id="media-view-path"></code><button type="button" id="media-view-close" class="btn primary" autofocus>Close</button></div>
+  <div id="media-view-body"></div>
 </dialog>
 <dialog id="picker" class="dialog" aria-labelledby="picker-title">
   <div class="dialog-head"><b id="picker-title"></b><span class="muted">Enter picks · Ctrl+j and Ctrl+k move · Esc closes</span></div>
