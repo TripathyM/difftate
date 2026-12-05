@@ -6,6 +6,7 @@ store and a fake code reader. A fake coding agent gives each run a scripted
 list of news, a fake reporter keeps what Dispatch reports, and a fake clock
 gives the time. No process runs.
 """
+import hashlib
 import os
 from dataclasses import replace
 import re
@@ -16,7 +17,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "lib"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from core_fakes import FakeClock, FakeCode, FakeCodingAgent, FakeHistory, FakeReporter, FakeRun  # noqa: E402
+from core_fakes import FakeClock, FakeCode, FakeCodingAgent, FakeHistory, FakePictures, FakeReporter, FakeRun, png  # noqa: E402
 from difftate.adapters.outbound.memory_store import MemoryStore  # noqa: E402
 from difftate.core.dispatch.model import (  # noqa: E402
     Dispatch, Exited, Finished, ModelChosen, Output, Reply, Said, AgentSessionStarted, Step, Unparsed,
@@ -27,7 +28,7 @@ from difftate.core.dispatch.use_cases.poll import poll  # noqa: E402
 from difftate.core.dispatch.use_cases.recover_runs import recover_runs  # noqa: E402
 from difftate.core.changes.model import ChangesSince  # noqa: E402
 from difftate.core.review.claims import Proof  # noqa: E402
-from difftate.core.review.model import Anchor, ClaimAnchor, CouldNotRead, Review, RunEnded  # noqa: E402
+from difftate.core.review.model import Anchor, Box, ClaimAnchor, CouldNotRead, Review, RunEnded  # noqa: E402
 from difftate.main import bind_review  # noqa: E402
 
 
@@ -328,6 +329,46 @@ class ThePromptOfAClaimThread(DispatchTest):
                       "Result: FAILED\n"
                       "Proof: FAIL: the banner is blank\n"
                       "reviewer (new): Why empty?", text)
+
+
+class ThePromptOfAThreadWithAMarkedPicture(DispatchTest):
+    """A box on a screenshot: the prompt names the media, the box and the
+    marked picture on disk, for the coding agent to open."""
+    def setUp(self):
+        super().setUp()
+        self.code.claims = CLAIMS.replace("Result: FAILED\n", "Result: FAILED\nThumbnail: /tmp/run-2/banner.png\n")
+        self.code.since = {"9c41e07": ChangesSince((), 0)}
+        self.review = bind_review(self.store, self.code, FakeHistory(), {"id": "r", "branch": "feature", "base": "main"},
+                                  pictures=FakePictures())
+        self.dispatch = Dispatch(self.review, clock=self.clock)
+
+    def started_on(self, claim_anchor):
+        tid = self.review.open_thread("reviewer", "Why empty here?", claim_anchor=claim_anchor,
+                                      picture=png(100, 100)).thread.id
+        agent = FakeCodingAgent(FakeRun([[Finished(True), Exited(0)]]))
+        self.poll(agent)
+        return tid, agent.started[0][0]
+
+    def test_it_has_the_media_the_box_and_where_the_picture_is_after_the_claim(self):
+        sha = hashlib.sha256(png(100, 100)).hexdigest()
+
+        _, text = self.started_on(replace(DECLINED, media="/tmp/run-2/banner.png", box=Box(10, 20, 30, 40)))
+
+        self.assertIn("Code: src/pay.ts:30-52, src/Banner.tsx\n"
+                      "Media: /tmp/run-2/banner.png\nBox: 10 20 30 40 (x y w h, pixels of the media)\n"
+                      f"Picture: /pictures/{sha}.png (the media with the box drawn on it: open it)\n"
+                      "reviewer (new): Why empty here?", text)
+
+    def test_an_outdated_one_keeps_them_after_the_copy(self):
+        tid = self.review.open_thread("reviewer", "Why empty here?", claim_anchor=replace(
+            DECLINED, media="/tmp/run-2/banner.png", box=Box(10, 20, 30, 40)),
+            picture=png(100, 100)).thread.id
+        self.code.claims = None
+        agent = FakeCodingAgent(FakeRun([[Finished(True), Exited(0)]]))
+        self.poll(agent)
+
+        self.assertIn("Result: FAILED\nMedia: /tmp/run-2/banner.png\nBox: 10 20 30 40", agent.started[0][0])
+        self.assertIn(f"### Thread {tid[:8]}", agent.started[0][0])
 
 
 class ARunWithNoReply(DispatchTest):

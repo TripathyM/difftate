@@ -22,7 +22,7 @@ says it is outdated.
 """
 from __future__ import annotations
 
-from typing import Collection, List, Optional, Sequence, Tuple
+from typing import Callable, Collection, List, Optional, Sequence, Tuple
 
 from .claims import Claim, Claims, CodeRef
 from .model import ClaimAnchor, Comment, Thread
@@ -107,8 +107,22 @@ def claim_lines(a: ClaimAnchor, claims: Optional[Claims], found: Optional[Tuple[
     return lines
 
 
+def marked_lines(a: ClaimAnchor, picture_at: Optional[Callable[[str], str]]) -> List[str]:
+    """The marked picture of a claim thread (GLOSSARY.md), for the coding agent
+    to open: the media the reviewer drew on, the box, and where the picture
+    is on disk (<picture_at>; None: only its sha256 is known here). None
+    without one."""
+    if a.media is None or a.box is None or a.picture is None:
+        return []
+    b = a.box
+    where = f"{picture_at(a.picture)} (the media with the box drawn on it: open it)" if picture_at \
+        else f"sha256 {a.picture} (not on this machine)"
+    return [f"Media: {a.media}", f"Box: {b.x} {b.y} {b.w} {b.h} (x y w h, pixels of the media)", f"Picture: {where}"]
+
+
 def render_full(t: Thread, new_ids: Collection[str], with_status: bool = False, state: Optional[str] = None,
-                agent: str = "you", named_replies: bool = False, claims: Optional[Claims] = None) -> str:
+                agent: str = "you", named_replies: bool = False, claims: Optional[Claims] = None,
+                picture_at: Optional[Callable[[str], str]] = None) -> str:
     """<t> with its code (or, on a claim, the claim from <claims>, the
     claims.md as it is now) and every comment and reply. <with_status> adds
     its thread status to the heading, and <state> its thread state by name
@@ -119,7 +133,8 @@ def render_full(t: Thread, new_ids: Collection[str], with_status: bool = False, 
     if t.claim_anchor is not None:
         found = _found(t, claims)
         lines = [heading + (CLAIM_OUTDATED_MARK if t.outdated else ""),
-                 *claim_lines(t.claim_anchor, claims, found, t.outdated)]
+                 *claim_lines(t.claim_anchor, claims, found, t.outdated),
+                 *marked_lines(t.claim_anchor, picture_at)]
         lines += [f"{speaker(c, new_ids, agent, named_replies)}: {c.body.strip()}" for c in conversation(t)]
         return "\n".join(lines)
     outdated = t.outdated

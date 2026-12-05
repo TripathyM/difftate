@@ -39,7 +39,10 @@ watcher serves. Naming another base switches the folder's review to it.
                                         list threads; with a view, each anchor's lines
                                         are where its code is in that view
   POST  /api/threads                    open a thread: {"anchor", "body", "author"?, "reviewer"?,
-                                        "claimAnchor"?}: a thread on a claim has "anchor": null
+                                        "claimAnchor"?, "picture"?}: a thread on a claim has
+                                        "anchor": null; "picture" is a marked picture, a PNG
+                                        in base64 (at most 5 MB; the request at most 8 MB)
+  GET   /api/threads/<id>/picture       the thread's marked picture (image/png)
   POST  /api/threads/<id>/comments      add a comment: {"kind"?, "body", "reviewer"?}; a reply
                                         takes "by"?, its agent name, and comes from a session
   PATCH /api/notes/<id>                 edit a note: {"kind", "body"}
@@ -140,7 +143,9 @@ A thread (difftate's thread format):
              or null for a general thread, and for a thread on a claim,
    "claimAnchor": {"commit", "title", "source", "result" (the claim as the reviewer saw
                    it: its verified commit too), "proof": {"verdict", "text"} or null for
-                   the whole claim} or null: a thread on a claim of claims.md. It finds its
+                   the whole claim, "media": {"path"}, "box": {"x", "y", "w", "h"} and
+                   "picture" (its sha256) for a marked picture, else null} or null: a
+                   thread on a claim of claims.md. It finds its
                    claim again by title, and its proof by text with each markdown link's
                    target removed. A claim anchor with a blank title or result gets
                    403, one missing them 400, and one with an "anchor" too 403,
@@ -234,9 +239,10 @@ from ....core.review.use_cases.read_claims_media import ClaimMedia
 from ....core.review.model import AUTHOR_OF, CODING_AGENT, DIFFTATE, REVIEWER, SESSION, Conflict, CouldNotRead, NotAllowed, NotFound
 from .json_format import (NOTE_KINDS, BadRequest, agent_json, anchor_from_json, claim_anchor_from_json, changeset_json, comment_json, done_json,
                           fields, mode_json, need, need_agent, need_bool, need_kind, need_mode, need_status, need_text,
-                          a_name, claims_json, feedback_json, review_path_json, submitted_json, thread_json)
+                          a_name, claims_json, feedback_json, picture_from_json, review_path_json, submitted_json, thread_json)
 
 MAX_BODY = 1 << 20
+PICTURE_BODY = 8 << 20  # opening a thread may carry a marked picture: 5 MB, in base64
 _HERE = os.path.dirname(os.path.abspath(__file__))
 # The browser viewer's files: (path on disk, Content-Type).
 PAGE_FILES = {
@@ -252,7 +258,7 @@ PAGE_FILES = {
        for name in ("actions", "api", "banners", "claims", "conversation", "cursor", "diff_rows", "dom", "draw_claims", "draw_conversation",
                     "draw_files", "draw_header", "draw_markdown", "draw_settings", "draw_threads", "draw_toasts",
                     "draw_tree", "draw_views", "draw_vim", "drafts", "file_tree", "files_changed", "focus", "held_open", "highlight", "keymap", "keys", "long_threads", "main",
-                    "markdown", "page", "picker", "poll", "scroll", "settings", "state", "submit", "tabs", "threads",
+                    "markdown", "marked_picture", "page", "picker", "poll", "scroll", "settings", "state", "submit", "tabs", "threads",
                     "toasts", "unread", "views", "vim", "words")},
 }
 # The core's errors, as HTTP statuses. A bad view is the request's fault (400),
@@ -568,8 +574,13 @@ def _handler(folders, token, login, default_reviewer, page_url, on_stop):
         author = fields(p).get("author", "reviewer")
         anchor = anchor_from_json(given, a_view(s, fields(p).get("view", "")))
         claim_anchor = claim_anchor_from_json(fields(p).get("claimAnchor"))
+        picture = picture_from_json(fields(p).get("picture"))
         by = a_reviewer(s, p, author == REVIEWER)
-        return thread_json(s.review.open_thread(author, need_text(body), anchor, by=by, claim_anchor=claim_anchor))
+        return thread_json(s.review.open_thread(author, need_text(body), anchor, by=by, claim_anchor=claim_anchor,
+                                                picture=picture))
+
+    def get_picture(s, q, p, thread_id):
+        return s.review.read_marked_picture(thread_id)
 
     def post_comment(s, q, p, thread_id):
         kind, body = fields(p).get("kind", "comment"), need(p, "body")
@@ -660,6 +671,7 @@ def _handler(folders, token, login, default_reviewer, page_url, on_stop):
         ("GET", r"/api/threads", get_threads, True),
         ("POST", r"/api/threads", post_thread, True),
         ("POST", r"/api/threads/([^/]+)/comments", post_comment, True),
+        ("GET", r"/api/threads/([^/]+)/picture", get_picture, True),
         ("PATCH", r"/api/notes/([^/]+)", patch_note, True),
         ("PATCH", r"/api/threads/([^/]+)/status", patch_status, True),
         ("GET", r"/api/viewed", lambda s, q, p: {"files": s.review.list_viewed()}, True),
@@ -786,7 +798,7 @@ def _handler(folders, token, login, default_reviewer, page_url, on_stop):
                 length = int(self.headers.get("Content-Length") or 0)
             except ValueError:
                 return self._send(400, {"error": "bad Content-Length"})
-            if length > MAX_BODY:
+            if length > (PICTURE_BODY if fn is post_thread else MAX_BODY):
                 return self._send(413, {"error": "request too large"})
             try:
                 payload = json.loads(self.rfile.read(length) or b"null") if length else None

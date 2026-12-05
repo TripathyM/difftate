@@ -13,11 +13,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "lib"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from core_fakes import FakeCode, FakeHistory  # noqa: E402
+from core_fakes import FakeCode, FakeHistory, FakePictures, png  # noqa: E402
 from difftate.adapters.outbound.memory_store import MemoryStore  # noqa: E402
 from difftate.core.changes.model import ChangesSince  # noqa: E402
 from difftate.core.review.claims import Proof  # noqa: E402
-from difftate.core.review.model import Anchor, ClaimAnchor, CouldNotRead, NotesInProgress, NotFound  # noqa: E402
+from difftate.core.review.model import Anchor, Box, ClaimAnchor, CouldNotRead, NotesInProgress, NotFound  # noqa: E402
 from difftate.core.review.use_cases.add_comment import add_comment  # noqa: E402
 from difftate.core.review.use_cases.end_run import end_run  # noqa: E402
 from difftate.core.review.use_cases.export_review import export_review  # noqa: E402
@@ -307,6 +307,23 @@ class AClaimThread(ExportTest):
         self.code.claims = None
         self.assertIn("— outdated: claims.md no longer has this claim or proof\n"
                       "Outdated: what the reviewer saw then, at 9c41e07:", self.export(thread=tid[:8]))
+
+
+    def test_with_a_marked_picture_has_the_media_the_box_and_where_the_picture_is(self):
+        self.code.claims = ("Branch: feature\nCommit: 9c41e07\n\n## Greets\nSource: ticket line 1\nResult: VERIFIED\n"
+                            "Thumbnail: /tmp/run/greet.png\n")
+        pictures = FakePictures()
+        tid = open_thread(self.store, self.notes, self.code, self.history, "reviewer", "Why this word?",
+                          claim_anchor=ClaimAnchor("9c41e07", "Greets", "ticket line 1", "VERIFIED",
+                                                   media="/tmp/run/greet.png", box=Box(1, 2, 3, 4)),
+                          picture=png(10, 10), pictures=pictures).thread.id
+
+        text = export_review(self.store, self.notes, self.code, reply_command, thread=tid[:8], pictures=pictures)
+
+        sha = next(iter(pictures.kept))
+        self.assertIn("Media: /tmp/run/greet.png\nBox: 1 2 3 4 (x y w h, pixels of the media)\n"
+                      f"Picture: /pictures/{sha}.png (the media with the box drawn on it: open it)\n"
+                      "reviewer: Why this word?", text)
 
 
 if __name__ == "__main__":

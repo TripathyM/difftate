@@ -205,6 +205,10 @@ _Avoid_: uncovered, missing
 One behaviour the change should have, with its source (the ticket line it comes from), its proofs and its result (VERIFIED, FAILED or OPEN). A separate verifier writes the claims in `claims.md` at the worktree root, never committed, and names the branch and commit it verified (`docs/claims-format.md`). Each proof has a verdict (PASS, FAIL, QUESTION, NOT RUN, MODEL-OK or MODEL-DOUBT). A claim is **Stale** when its code changed after the verified commit: its result may no longer hold.
 _Avoid_: check, test, acceptance criterion (that is the source a claim comes from)
 
+**Marked picture**:
+A claim's picture with a box the reviewer drew on it, sent with their question on that claim or proof so the coding agent sees the spot. The claim anchor keeps the picture's media path and the box as numbers; difftate keeps the picture itself by its hash in the difftate folder of the machine, never in a repository, for good, like the review history. It stays with its thread when the verifier's media is gone or the thread is Outdated.
+_Avoid_: screenshot (the verifier's picture is the screenshot; the marked picture is the reviewer's), annotation, markup, pin
+
 ### Viewing
 
 **Viewer**:

@@ -25,6 +25,8 @@ config but the test's own.
 What a script on git can't show runs on fakes (TheReviewApiOnFakes): a code
 reader or a store that fails, a final note, and requests that come at once.
 """
+import base64
+import http.client
 import json
 import os
 import re
@@ -46,13 +48,14 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "lib"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from core_fakes import FakeCode, FakeHistory, UnreadableCode  # noqa: E402
+from core_fakes import FakeCode, FakeHistory, FakePictures, UnreadableCode, png  # noqa: E402
 from difftate.adapters.inbound.review_api import ReviewApi, ShownView  # noqa: E402
 from difftate.adapters.outbound import git  # noqa: E402
 from difftate.adapters.outbound.coding_agents.reply_channel import DT_REPLY  # noqa: E402
 from difftate.adapters.outbound.history_files import HistoryFiles  # noqa: E402
 from difftate.adapters.outbound.local_store import LocalStore  # noqa: E402
 from difftate.adapters.outbound.memory_store import MemoryStore  # noqa: E402
+from difftate.adapters.outbound.picture_files import PictureFiles  # noqa: E402
 from difftate.core.changes.model import ChangesSince  # noqa: E402
 from difftate.core.review.model import CouldNotRead, NotFound  # noqa: E402
 from difftate.main import bind_review  # noqa: E402
@@ -93,7 +96,8 @@ def serve(repo, folder, history):
     store = LocalStore.open(folder, "feature", "main")
     about = store.review()
     review = bind_review(store, git.GitCodeReader(repo, "main", "feature", about["id"]),
-                         HistoryFiles({"review": about["id"]}, history), about)
+                         HistoryFiles({"review": about["id"]}, history), about,
+                         PictureFiles(os.path.join(os.path.dirname(history), "watcher-home", "pictures")))
     shown = ShownView("", lambda view: git.need_view(repo, view))
     entry = SimpleNamespace(review=review, shown=shown, root=repo, shown_warnings=lambda: [],
                             **agent_list_functions(review, ["personal", "work"]))
@@ -558,6 +562,23 @@ class TheReviewApi(unittest.TestCase):
                         dict(greets, proof={"verdict": "PASS"}), dict(greets, title=5)):
             call("POST", "/api/threads", {"anchor": None, "claimAnchor": refused, "body": "Hi"})
         call("POST", "/api/threads", {"anchor": self.anchor("app.py", 2), "claimAnchor": greets, "body": "Both?"})
+        # A box on a screenshot: the thread keeps the media, the box and the marked picture's hash; the picture
+        # is served behind the token. Refused: media claims.md doesn't name, no PNG, no box, a box out of shape,
+        # a picture that isn't base64
+        marked = dict(greets, media={"path": "/tmp/runs/greet.png"}, box={"x": 4, "y": 8, "w": 30, "h": 20})
+        picture = base64.b64encode(png(64, 32)).decode()
+        boxed = call("POST", "/api/threads", {"anchor": None, "claimAnchor": marked, "picture": picture,
+                                              "body": "Why this word?"})
+        for refused, sent in ((dict(marked, media={"path": "/tmp/runs/other.png"}), picture),
+                              (marked, base64.b64encode(b"GIF89a gif").decode()), (dict(marked, box=None), picture),
+                              (dict(marked, box={"x": 0, "y": 0, "w": 0, "h": 5}), picture),
+                              (dict(marked, box={"x": 40, "y": 8, "w": 30, "h": 20}), picture),
+                              (dict(marked, box={"x": "4"}), picture), (dict(marked, media="/tmp/runs/greet.png"), picture),
+                              (marked, "not base64!")):
+            call("POST", "/api/threads", {"anchor": None, "claimAnchor": refused, "picture": sent, "body": "Hi"})
+        call("GET", f"/api/threads/{boxed['id']}/picture")
+        call("GET", f"/api/threads/{boxed['id']}/picture", token=False)
+        call("GET", "/api/threads/nope/picture")
         self.write("claims.md", rerun.replace("<run>", "2"))
         call("GET", "/api/threads?status=open")
         self.write("claims.md", rerun.replace("<run>", "2").replace("the page", "the home page")
@@ -565,6 +586,7 @@ class TheReviewApi(unittest.TestCase):
         call("GET", "/api/threads?status=open")
         os.remove(os.path.join(self.repo, "claims.md"))
         call("GET", "/api/threads?status=open")  # claims.md gone: every claim thread Outdated
+        call("GET", f"/api/threads/{boxed['id']}/picture")  # the picture stays with an Outdated thread
 
         # Done
         call("GET", "/api/done")
@@ -733,11 +755,11 @@ class ServedOnFakes:
     """The review API on the use cases as the watcher binds them, over the
     memory store and a fake code reader."""
 
-    def serve(self, store=None, code=None, view="", default_reviewer=None):
+    def serve(self, store=None, code=None, view="", default_reviewer=None, pictures=None):
         tmp = tempfile.mkdtemp(prefix="difftate-review-api-fakes-")
         self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
         self.review = bind_review(store or MemoryStore(), code or FakeCode({"app.py": "x = 1\n"}),
-                                  FakeHistory(), {"id": "r", "branch": "feature", "base": "main"})
+                                  FakeHistory(), {"id": "r", "branch": "feature", "base": "main"}, pictures)
         self.agents = ["personal", "work"]  # the machine's agent list; its default is the first
         self.repository_agent = ""
 
@@ -1707,6 +1729,68 @@ class SlowStore(MemoryStore):
         events = super().load()
         time.sleep(0.02)
         return events
+
+
+MARKED_PNG = png(8, 8)
+
+
+class TheMarkedPictureRoute(ServedOnFakes, unittest.TestCase):
+    """GET /api/threads/<id>/picture: a thread's marked picture, kept by
+    difftate, served like a claim's media."""
+
+    CLAIMS = "Branch: feature\nCommit: c0ffee1\n\n## Login works\nResult: VERIFIED\nThumbnail: /runs/login.png\n"
+    MARKED = {"commit": "c0ffee1", "title": "Login works", "source": "", "result": "VERIFIED", "proof": None,
+              "media": {"path": "/runs/login.png"}, "box": {"x": 1, "y": 2, "w": 3, "h": 4}}
+
+    def setUp(self):
+        self.serve(code=FakeCode({"app.py": "x = 1\n"}, claims=self.CLAIMS), pictures=FakePictures())
+        self.thread = self.ask("POST", "/api/threads", {"anchor": None, "claimAnchor": self.MARKED, "body": "Here?",
+                                                        "picture": base64.b64encode(MARKED_PNG).decode()})[1]
+
+    def picture(self, thread_id, token=True):
+        url = with_folder(f"/api/threads/{thread_id}/picture", self.api.test_folder)
+        headers = {"Authorization": f"Bearer {self.api.token}"} if token else {}
+        req = urllib.request.Request(self.api.address().url + url, headers=headers)
+        try:
+            with urllib.request.urlopen(req, timeout=10) as r:
+                return r.status, {k: r.headers[k] for k in ("Content-Type", "Cache-Control", "X-Content-Type-Options",
+                                                             "Content-Security-Policy")}, r.read()
+        except urllib.error.HTTPError as e:
+            with e:
+                return e.code, None, e.read()
+
+    def test_it_is_the_png_the_viewer_sent_never_cached_sniffed_or_run(self):
+        self.assertEqual(self.picture(self.thread["id"]),
+                         (200, {"Content-Type": "image/png", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
+                                "Content-Security-Policy": "default-src 'none'; sandbox"}, MARKED_PNG))
+
+    def test_it_needs_the_token(self):
+        self.assertEqual(self.picture(self.thread["id"], token=False)[0], 401)
+
+    def test_a_thread_with_no_picture_has_none(self):
+        general = self.ask("POST", "/api/threads", {"anchor": None, "body": "Hi"})[1]
+
+        self.assertEqual(self.picture(general["id"])[0], 404)
+
+    def test_a_picture_over_5_mb_is_refused(self):
+        big = base64.b64encode(MARKED_PNG + b"x" * (5 * 1024 * 1024)).decode()
+
+        status, answer = self.ask("POST", "/api/threads", {"anchor": None, "claimAnchor": self.MARKED, "body": "Big",
+                                                            "picture": big})
+
+        self.assertEqual((status, answer), (403, {"error": "a marked picture is at most 5 MB"}))
+
+    def test_a_body_too_large_for_any_picture_is_refused_before_it_is_read(self):
+        address = self.api.address()
+        conn = http.client.HTTPConnection(urllib.parse.urlsplit(address.url).netloc, timeout=10)
+        self.addCleanup(conn.close)
+        conn.putrequest("POST", with_folder("/api/threads", self.api.test_folder))
+        for name, value in (("Authorization", f"Bearer {self.api.token}"), ("Content-Type", "application/json"),
+                            ("Content-Length", str(8 * 1024 * 1024 + 1))):
+            conn.putheader(name, value)
+        conn.endheaders()  # and no body: it is refused on its length alone
+
+        self.assertEqual(conn.getresponse().status, 413)
 
 
 if __name__ == "__main__":

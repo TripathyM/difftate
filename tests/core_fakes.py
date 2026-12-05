@@ -291,3 +291,29 @@ class FakeReporter:
 
     def of(self, what):
         return [r[1:] for r in self.reported if r[0] == what]
+
+
+class FakePictures:
+    """The pictures, in memory ({name: bytes}): a marked picture is kept by
+    the sha256 of its bytes, and an agent opens it at where(name)."""
+
+    def __init__(self):
+        self.kept = {}
+
+    def keep(self, name, png):
+        self.kept[name] = png
+
+    def open(self, name):
+        return io.BytesIO(self.kept[name]) if name in self.kept else None
+
+    def where(self, name):
+        return f"/pictures/{name}.png"
+
+
+def png(width, height, rest=b"marked"):
+    """The first bytes of a PNG <width> × <height>: its signature and its IHDR chunk, then <rest>."""
+    import struct
+    import zlib
+    ihdr = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
+    return (b"\x89PNG\r\n\x1a\n" + struct.pack(">I", len(ihdr)) + b"IHDR" + ihdr
+            + struct.pack(">I", zlib.crc32(b"IHDR" + ihdr)) + rest)
