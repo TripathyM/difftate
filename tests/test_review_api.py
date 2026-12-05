@@ -550,6 +550,7 @@ class TheReviewApi(unittest.TestCase):
                    .replace("## Greets in", "## Greets with"))
         call("GET", "/api/threads?status=open")
         os.remove(os.path.join(self.repo, "claims.md"))
+        call("GET", "/api/threads?status=open")  # claims.md gone: every claim thread Outdated
 
         # Done
         call("GET", "/api/done")

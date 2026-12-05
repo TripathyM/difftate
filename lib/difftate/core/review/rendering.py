@@ -72,20 +72,25 @@ def speaker(c: Comment, new_ids: Collection[str] = (), agent: str = "you", named
 
 
 def _found(t: Thread, claims: Optional[Claims]) -> Optional[Tuple[Claim, Optional[int]]]:
-    """The claim thread's claim, and the place of its proof, in <claims>; None when gone."""
+    """The claim thread's claim, and the place of its proof, in <claims>; None
+    when the thread is outdated (list_threads decides it) or <claims> can't
+    say."""
     a = t.claim_anchor
-    return None if claims is None or a is None else claims.find(a.title, a.proof)
+    return None if claims is None or a is None or t.outdated else claims.find(a.title, a.proof)
 
 
 def _code_ref(ref: CodeRef) -> str:
     return ref.file + (":" + ",".join(f"{f}-{l}" if l != f else f"{f}" for f, l in ref.ranges) if ref.ranges else "")
 
 
-def claim_lines(a: ClaimAnchor, claims: Optional[Claims], found: Optional[Tuple[Claim, Optional[int]]]) -> List[str]:
+def claim_lines(a: ClaimAnchor, claims: Optional[Claims], found: Optional[Tuple[Claim, Optional[int]]],
+                outdated: bool) -> List[str]:
     """The claim a thread is on, as <claims> has it now (<found> there), or
-    the copy of what the reviewer saw when it is gone."""
+    the copy of what the reviewer saw when it is <outdated> or claims.md
+    can't be read now."""
     if found is None or claims is None:
-        lines = [f"Outdated: what the reviewer saw then, at {a.commit}:", f"Claim: {a.title}",
+        said = "Outdated: what the reviewer saw then" if outdated else "What the reviewer saw (claims.md can't be read now)"
+        lines = [f"{said}, at {a.commit}:", f"Claim: {a.title}",
                  f"Source: {a.source}", f"Result: {a.result}"]
         return lines + ([f"Proof: {a.proof.verdict}: {a.proof.text}"] if a.proof else [])
     claim, place = found
@@ -113,7 +118,8 @@ def render_full(t: Thread, new_ids: Collection[str], with_status: bool = False, 
     heading = f"### Thread {t.id[:8]} — {location(t, claims)}{f' — {t.status}' if with_status else ''}{shown_state}"
     if t.claim_anchor is not None:
         found = _found(t, claims)
-        lines = [heading + ("" if found else CLAIM_OUTDATED_MARK), *claim_lines(t.claim_anchor, claims, found)]
+        lines = [heading + (CLAIM_OUTDATED_MARK if t.outdated else ""),
+                 *claim_lines(t.claim_anchor, claims, found, t.outdated)]
         lines += [f"{speaker(c, new_ids, agent, named_replies)}: {c.body.strip()}" for c in conversation(t)]
         return "\n".join(lines)
     outdated = t.outdated

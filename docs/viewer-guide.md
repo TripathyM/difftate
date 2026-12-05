@@ -226,7 +226,7 @@ A thread, as every call returns it:
              "thumbnail": "/tmp/verify-runs/42/login.png"}]}}
 ```
 
-- A thread on a claim is a thread (see 3.1) with `"anchor": null` and a **claim anchor**, `claimAnchor`: a copy of what the reviewer saw, the claim's verified `commit` (the claims' `commit`), its `title`, `source` and `result`, and the `proof` asked about (`{"verdict", "text"}` as `proofs` has it), or `null` for the whole claim. `POST /api/threads` sends `{"anchor": null, "claimAnchor": {"commit", "title", "source", "result", "proof"}, "body"}`; a claim anchor with no `title` or `result` gets 403. Threads come back with it from `GET /api/threads`.
+- A thread on a claim is a thread (see 3.1) with `"anchor": null` and a **claim anchor**, `claimAnchor`: a copy of what the reviewer saw, the claim's verified `commit` (the claims' `commit`), its `title`, `source` and `result`, and the `proof` asked about (`{"verdict", "text"}` as `proofs` has it), or `null` for the whole claim. `POST /api/threads` sends `{"anchor": null, "claimAnchor": {"commit", "title", "source", "result", "proof"}, "body"}`; a claim anchor with a blank `title` or `result` gets 403, one missing them or with a value that isn't text gets 400. Threads come back with it from `GET /api/threads`.
 
 ```json
 "claimAnchor": {"commit": "3f2a9c1", "title": "Magic link logs the user in", "source": "\"A user can log in …\" (ticket, acceptance 1)",

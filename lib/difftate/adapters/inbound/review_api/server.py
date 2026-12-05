@@ -127,8 +127,8 @@ A thread (difftate's thread format):
                    it: its verified commit too), "proof": {"verdict", "text"} or null for
                    the whole claim} or null: a thread on a claim of claims.md. It finds its
                    claim again by title, and its proof by text with each markdown link's
-                   target removed. A claim anchor with no title or result gets 403,
-                   one with an "anchor" too 403,
+                   target removed. A claim anchor with a blank title or result gets
+                   403, one missing them 400, and one with an "anchor" too 403,
    "outdated": true when the anchored code changed after the thread was written;
                for a claim thread, when claims.md as it is now no longer has its claim
                or proof, or is gone (worked out at each listing, never kept).
