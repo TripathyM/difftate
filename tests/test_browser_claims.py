@@ -152,8 +152,8 @@ class AClaim(Pages):
     def test_a_proof_s_media_are_links_to_open_and_its_other_links_name_their_path(self):
         proof = {"verdict": "PASS", "text": "e2e `login`, [video](/tmp/run/login.mp4) and [log](/tmp/run/e2e.log)"}
 
-        # (a video's part has the ask its frames open too: test_browser_frames)
-        got = self.page(f"{ONE}.proofs.map((p) => ({{ verdict: p.verdict, parts: p.parts.map(({{ ask, ...part }}) => part) }}))",
+        # (a video's part has the ask its frames open and its boxes too: test_browser_frames)
+        got = self.page(f"{ONE}.proofs.map((p) => ({{ verdict: p.verdict, parts: p.parts.map(({{ ask, boxes, ...part }}) => part) }}))",
                         page_with(with_claims(claim(1, "OPEN", proofs=[proof]))))
 
         self.assertEqual(got, [{"verdict": "PASS", "parts": [
