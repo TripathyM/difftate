@@ -7,6 +7,7 @@ list of news, a fake reporter keeps what Dispatch reports, and a fake clock
 gives the time. No process runs.
 """
 import os
+from dataclasses import replace
 import re
 import sys
 import unittest
@@ -24,7 +25,9 @@ from difftate.core.dispatch.use_cases.hold_for_branch import hold_for_branch  # 
 from difftate.core.dispatch.use_cases.stop_run import stop_run  # noqa: E402
 from difftate.core.dispatch.use_cases.poll import poll  # noqa: E402
 from difftate.core.dispatch.use_cases.recover_runs import recover_runs  # noqa: E402
-from difftate.core.review.model import Anchor, CouldNotRead, Review, RunEnded  # noqa: E402
+from difftate.core.changes.model import ChangesSince  # noqa: E402
+from difftate.core.review.claims import Proof  # noqa: E402
+from difftate.core.review.model import Anchor, ClaimAnchor, CouldNotRead, Review, RunEnded  # noqa: E402
 from difftate.main import bind_review  # noqa: E402
 
 
@@ -270,6 +273,61 @@ class ThePrompt(DispatchTest):
 
         self.assertNotIn("decisions behind the code", text)
         self.assertIn("reviewer (new): Why an f-string here?", text)
+
+
+CLAIMS = ("Branch: feature\nCommit: 9c41e07\n\n"
+          "## Greets\nSource: ticket line 1\nResult: VERIFIED\n\n- PASS: the unit tests\n\n"
+          "## A declined card says why\nSource: \"the page says so\" (ticket, acceptance 3)\nResult: FAILED\n"
+          "Code: `src/pay.ts:30-52`, `src/Banner.tsx`\n\n"
+          "- PASS: the unit tests\n- FAIL: the e2e shows an empty banner [video](/tmp/run-2/e2e.webm)\n")
+DECLINED = ClaimAnchor("9c41e07", "A declined card says why", "\"the page says so\" (ticket, acceptance 3)", "FAILED")
+
+
+class ThePromptOfAClaimThread(DispatchTest):
+    """A claim thread's prompt carries the claim as claims.md has it now, or,
+    when it is gone, the copy of what the reviewer saw."""
+    def setUp(self):
+        super().setUp()
+        self.code.claims = CLAIMS
+        self.code.since = {"9c41e07": ChangesSince(("src/pay.ts",), 2)}
+
+    def started_on(self, claim_anchor):
+        tid = self.review.open_thread("reviewer", "Why empty?", claim_anchor=claim_anchor).thread.id
+        agent = FakeCodingAgent(FakeRun([[Finished(True), Exited(0)]]))
+        self.poll(agent)
+        return tid, agent.started[0][0]
+
+    def test_on_a_proof_it_has_the_claim_its_code_lines_and_the_proof_as_claims_md_has_them_now(self):
+        tid, text = self.started_on(replace(DECLINED, proof=Proof(
+            "FAIL", "the e2e shows an empty banner [video](/tmp/run-1/e2e.webm)")))
+
+        self.assertIn(f"### Thread {tid[:8]} — Claim 2 · A declined card says why\n"
+                      "Claim: A declined card says why\n"
+                      "Source: \"the page says so\" (ticket, acceptance 3)\n"
+                      "Result: FAILED; verified at 9c41e07, 2 commits behind; Stale: its code changed since\n"
+                      "Code: src/pay.ts:30-52, src/Banner.tsx\n"
+                      "Proof 2: FAIL: the e2e shows an empty banner [video](/tmp/run-2/e2e.webm)\n"
+                      "reviewer (new): Why empty?", text)
+
+    def test_on_the_whole_claim_it_has_no_proof_line_and_a_claim_not_stale_says_so(self):
+        self.code.since = {"9c41e07": ChangesSince(("README.md",), 0)}
+
+        _, text = self.started_on(DECLINED)
+
+        self.assertIn("Result: FAILED; verified at 9c41e07, 0 commits behind; not Stale\n"
+                      "Code: src/pay.ts:30-52, src/Banner.tsx\nreviewer (new): Why empty?", text)
+
+    def test_when_its_proof_is_gone_it_has_the_copy_and_says_it_is_outdated(self):
+        tid, text = self.started_on(replace(DECLINED, proof=Proof("FAIL", "the banner is blank")))
+
+        self.assertIn(f"### Thread {tid[:8]} — Claim · A declined card says why"
+                      " — outdated: claims.md no longer has this claim or proof\n"
+                      "Outdated: what the reviewer saw then, at 9c41e07:\n"
+                      "Claim: A declined card says why\n"
+                      "Source: \"the page says so\" (ticket, acceptance 3)\n"
+                      "Result: FAILED\n"
+                      "Proof: FAIL: the banner is blank\n"
+                      "reviewer (new): Why empty?", text)
 
 
 class ARunWithNoReply(DispatchTest):

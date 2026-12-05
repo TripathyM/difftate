@@ -6,14 +6,15 @@ from typing import Optional, Tuple, Union
 
 from ...changes.model import Moved, Outdated, Snapshot, moved_or_outdated
 from ...changes.ports import ForReadingTheCode
-from ..model import Anchor, CouldNotRead, ListedThread, NotesInProgress, Review, lasting
+from ..model import Anchor, ClaimAnchor, CouldNotRead, ListedThread, NotesInProgress, Review, lasting
 from ..ports import ForKeepingTheReview, ForRecordingReviewHistory
 
 
 def open_thread(store: ForKeepingTheReview, notes: NotesInProgress, code: ForReadingTheCode,
                 history: ForRecordingReviewHistory, author: str, body: str,
-                anchor: Optional[Anchor] = None, by: Optional[str] = None) -> ListedThread:
-    """A thread on <anchor> (None: a general thread), with <author>'s comment
+                anchor: Optional[Anchor] = None, by: Optional[str] = None,
+                claim_anchor: Optional[ClaimAnchor] = None) -> ListedThread:
+    """A thread on <anchor> or on <claim_anchor> (neither: a general thread), with <author>'s comment
     <body> by the reviewer named <by>, and its thread state now. Raises
     NotAllowed for anyone but a reviewer, Conflict while another branch is
     checked out, and CouldNotRead when the code can't be read; nothing is
@@ -25,7 +26,7 @@ def open_thread(store: ForKeepingTheReview, notes: NotesInProgress, code: ForRea
         snapshot = code.snapshot(anchor.file, anchor.side, anchor.view, anchor.start_line, anchor.end_line)
         if anchor.snapshot_id is not None and anchor.snapshot_id != snapshot.id:
             shown, since = _since_shown(code, anchor, snapshot)
-    events = review.open_thread(author, body, anchor, snapshot, on_branch, shown, since, by)
+    events = review.open_thread(author, body, anchor, snapshot, on_branch, shown, since, by, claim_anchor)
     store.append(lasting(events))
     history.record(lasting(events))
     if snapshot is not None:

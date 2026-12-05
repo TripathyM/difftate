@@ -6,6 +6,7 @@ a fake history keeps what it was asked to record. Each use case rebuilds the
 Review from the store, so a test sets the review up through the use cases.
 """
 import os
+from dataclasses import replace
 import sys
 import unittest
 
@@ -16,8 +17,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from core_fakes import CodeThatCantKeep, FakeCode, FakeHistory, UnreadableCode  # noqa: E402
 from difftate.adapters.outbound.memory_store import MemoryStore  # noqa: E402
 from difftate.core.changes.model import FileInView  # noqa: E402
+from difftate.core.review.claims import Proof  # noqa: E402
 from difftate.core.review.model import (  # noqa: E402
-    Anchor, Comment, CommentAdded, Conflict, CouldNotRead, FocusChanged, NotAllowed, NotFound, NotesInProgress, NoteWritten,
+    Anchor, ClaimAnchor, Comment, CommentAdded, Conflict, CouldNotRead, FocusChanged, NotAllowed, NotFound, NotesInProgress, NoteWritten,
     Review, RunEnded, ThreadOpened,
 )
 from difftate.core.review.use_cases.add_comment import add_comment  # noqa: E402
@@ -590,6 +592,58 @@ class CheckedOutWhileReading(FakeCode):
     def on_branch(self):
         self.asked += 1
         return self.asked == 1
+
+
+CLAIMS = ("Branch: feature\nCommit: abc1234\n\n"
+          "## Greets in an f-string\nSource: ticket line 1\nResult: VERIFIED\n\n"
+          "- PASS: the unit tests\n- PASS: the page greets [shot](/tmp/run-1/greet.png)\n")
+
+
+class ListingClaimThreads(UseCaseTest):
+    """A claim thread finds its claim again by title, and its proof by text
+    with each link's target removed; else it is Outdated."""
+    def setUp(self):
+        super().setUp()
+        self.code.claims = CLAIMS
+        claim = ClaimAnchor("abc1234", "Greets in an f-string", "ticket line 1", "VERIFIED")
+        self.on_claim = self.on(claim)
+        self.on_proof = self.on(replace(claim, proof=Proof("PASS", "the unit tests")))
+        self.on_media = self.on(replace(claim, proof=Proof("PASS", "the page greets [shot](/tmp/run-1/greet.png)")))
+
+    def on(self, claim_anchor):
+        return open_thread(self.store, self.notes, self.code, self.history, "reviewer", "Why?",
+                           claim_anchor=claim_anchor).thread.id
+
+    def outdated(self):
+        return {t.thread.id: t.thread.outdated for t in list_threads(self.store, self.notes, self.code)}
+
+    def test_are_placed_while_claims_md_has_their_claim_and_proof(self):
+        self.assertEqual(self.outdated(), {self.on_claim: False, self.on_proof: False, self.on_media: False})
+
+    def test_stay_placed_when_a_rerun_writes_its_media_to_new_paths(self):
+        self.code.claims = CLAIMS.replace("/tmp/run-1/", "/tmp/run-2/")
+
+        self.assertFalse(self.outdated()[self.on_media])
+
+    def test_on_a_proof_are_outdated_when_its_text_changed_and_on_the_claim_not(self):
+        self.code.claims = CLAIMS.replace("the unit tests", "the unit tests, twice")
+
+        self.assertEqual(self.outdated(), {self.on_claim: False, self.on_proof: True, self.on_media: False})
+
+    def test_are_all_outdated_when_the_title_changed_or_claims_md_is_gone(self):
+        for claims in (CLAIMS.replace("## Greets", "## Says hello"), None):
+            self.code.claims = claims
+
+            self.assertEqual(set(self.outdated().values()), {True})
+
+    def test_nothing_is_kept_so_a_thread_is_placed_again_when_its_claim_comes_back(self):
+        kept = len(self.store.load())
+        self.code.claims = None
+
+        self.assertEqual(set(self.outdated().values()), {True})
+        self.code.claims = CLAIMS
+        self.assertEqual(set(self.outdated().values()), {False})
+        self.assertEqual(len(self.store.load()), kept, "the status and outdated are never written")
 
 
 if __name__ == "__main__":

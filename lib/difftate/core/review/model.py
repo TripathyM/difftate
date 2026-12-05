@@ -36,6 +36,7 @@ from dataclasses import dataclass, replace
 from typing import Collection, Dict, List, NamedTuple, Optional, Set, Tuple, Union
 
 from ..changes.model import Moved, Outdated, Snapshot, same_code
+from .claims import Proof
 
 REVIEWER = "reviewer"
 CODING_AGENT = "agent"
@@ -131,16 +132,34 @@ class Anchor:
 
 
 @dataclass(frozen=True)
+class ClaimAnchor:
+    """A claim anchor (GLOSSARY.md, Anchor): a thread on a claim of claims.md,
+    or on one <proof> of it (None: the whole claim). It keeps a copy of what
+    the reviewer saw: the verified <commit>, the claim's <title>, <source> and
+    <result>, and the proof's verdict and text. The thread finds its claim
+    again by title, and its proof by text (claims.Claims.find)."""
+    commit: str
+    title: str
+    source: str
+    result: str
+    proof: Optional[Proof] = None
+
+
+@dataclass(frozen=True)
 class Thread:
     """A conversation about one anchor, or about the changeset as a whole (a
-    general thread: no anchor). <status_by> is the reviewer name of the last
-    thread status change (None for none, or one with no name)."""
+    general thread: no anchor). <anchor> is a code anchor, <claim_anchor> a
+    claim anchor: a thread has one or the other, or neither. <status_by> is
+    the reviewer name of the last thread status change (None for none, or one
+    with no name). A claim thread's <outdated> is worked out from claims.md as
+    it is now when threads are listed (list_threads), never kept."""
     id: str
     anchor: Optional[Anchor]
     status: str = "open"
     outdated: bool = False
     comments: Tuple[Comment, ...] = ()
     status_by: Optional[str] = None
+    claim_anchor: Optional[ClaimAnchor] = None
 
 
 class ListedThread(NamedTuple):
@@ -222,6 +241,7 @@ class ThreadOpened:
     thread_id: str
     anchor: Optional[Anchor]
     time: str
+    claim_anchor: Optional[ClaimAnchor] = None
 
 
 @dataclass(frozen=True)
@@ -511,9 +531,10 @@ class Review:
     def open_thread(self, author: str, body: str, anchor: Optional[Anchor] = None,
                     snapshot: Optional[Snapshot] = None, on_branch: bool = True,
                     shown: Optional[Snapshot] = None, since: Union[None, Moved, Outdated] = None,
-                    by: Optional[str] = None) -> List[Event]:
-        """A thread on <anchor>, or a general thread (no anchor), with <author>'s
-        first comment, written by the reviewer named <by>. <snapshot> is the
+                    by: Optional[str] = None, claim_anchor: Optional[ClaimAnchor] = None) -> List[Event]:
+        """A thread on <anchor>, on <claim_anchor>, or a general thread (no
+        anchor), with <author>'s first comment, written by the reviewer named
+        <by>. A claim anchor needs the claim's title and result. <snapshot> is the
         anchor's file now, from the code reader: needed with an anchor.
         <on_branch>: whether the review's branch is checked out (see
         _need_branch).
@@ -524,6 +545,11 @@ class Review:
         moved_or_outdated)."""
         if author != REVIEWER:
             raise NotAllowed("only a reviewer opens a thread")
+        if claim_anchor is not None:
+            if anchor is not None:
+                raise NotAllowed("a thread has a code anchor or a claim anchor, not both")
+            if not claim_anchor.title.strip() or not claim_anchor.result.strip():
+                raise NotAllowed("a claim anchor needs the claim's title and result")
         _need_branch(on_branch)
         thread_id, time = _new_id(), _now()
         outdated, moved_since = False, None
@@ -544,7 +570,7 @@ class Review:
                 # longer has that code there, it changed since: outdated at once
                 outdated = snapshot.code is None or not same_code(anchor.code, snapshot.code)
         events: List[Event] = [
-            ThreadOpened(thread_id, anchor, time),
+            ThreadOpened(thread_id, anchor, time, claim_anchor),
             CommentAdded(thread_id, Comment(_new_id(), author, "comment", body, time, self._seq + 1, by)),
         ]
         if outdated:
@@ -829,7 +855,7 @@ class Review:
     def apply(self, event: Event) -> None:
         """The one place the Review's state changes."""
         if isinstance(event, ThreadOpened):
-            self._threads[event.thread_id] = Thread(event.thread_id, event.anchor)
+            self._threads[event.thread_id] = Thread(event.thread_id, event.anchor, claim_anchor=event.claim_anchor)
             if event.anchor is not None and event.anchor.snapshot_id:
                 self._snapshots.add(event.anchor.snapshot_id)
         elif isinstance(event, (CommentAdded, NoteWritten)):
