@@ -45,7 +45,7 @@ A **capability** is one thing difftate can do that a viewer may use. Each one be
 
 ### 3.1 Threads
 
-**What it is.** A **thread** is a conversation about one **anchor**, or about the changeset as a whole (a **general thread**: `anchor` null). An anchor is a file, a **side** (`old`: before the change; `new`: after it), a line range, and the code on those lines when the thread was opened. When only the line numbers of its code change, the anchor moves with it. When the code itself changes, the thread is **outdated**: it stays, and keeps the lines and code it was written on. A thread may instead have a **AC anchor** (`acAnchor`, with `anchor` null): it is about an AC of `desk-check.md` (see 3.9), or one proof of it. A thread holds **comments** (the reviewer's), **replies** (the coding agent's) and **notes** (difftate's own progress messages: a queued note or a progress note). Its **thread status** is `open`, `resolved` or `dismissed`; only a reviewer changes it. Its **thread state** says where an open thread stands in the loop: `held`, `waiting`, `queued`, `working`, `replied` or `failed` (null when not open).
+**What it is.** A **thread** is a conversation about one **anchor**, or about the changeset as a whole (a **general thread**: `anchor` null). An anchor is a file, a **side** (`old`: before the change; `new`: after it), a line range, and the code on those lines when the thread was opened. When only the line numbers of its code change, the anchor moves with it. When the code itself changes, the thread is **outdated**: it stays, and keeps the lines and code it was written on. A thread may instead have an **AC anchor** (`acAnchor`, with `anchor` null): it is about an AC of `desk-check.md` (see 3.9), or one proof of it. A thread holds **comments** (the reviewer's), **replies** (the coding agent's) and **notes** (difftate's own progress messages: a queued note or a progress note). Its **thread status** is `open`, `resolved` or `dismissed`; only a reviewer changes it. Its **thread state** says where an open thread stands in the loop: `held`, `waiting`, `queued`, `working`, `replied` or `failed` (null when not open).
 
 A thread, as every call returns it:
 
@@ -84,7 +84,7 @@ A thread, as every call returns it:
 - Show the thread state: it tells the reviewer whether the coding agent has the thread (`queued`, `working`), answered (`replied`) or failed (`failed`: its run ended with no reply; a new comment sends it again).
 - Resolving or dismissing a thread is the reviewer's. Offer reopening (`open`) too.
 - 409 while another branch is checked out: show the message, keep the reviewer's text.
-- A thread with a `acAnchor` belongs with its AC (see 3.9). A viewer that doesn't show the desk check shows it as a general thread.
+- A thread with an `acAnchor` belongs with its AC (see 3.9). A viewer that doesn't show the desk check shows it as a general thread.
 
 ### 3.2 Review path
 
@@ -248,7 +248,7 @@ A thread, as every call returns it:
 - With `trackedByGit` true, warn that `desk-check.md` is committed or added to git: it should never be.
 - `source`, `report` and `thumbnail` may be `""` or `null`: show nothing for them. A proof's `text` is markdown.
 - `code` names the files an entry is about, with new-file `ranges` as in the review path (`[]`: the whole file); an entry can open that code. `[]` for none.
-- List each file of the changeset that no entry's `code` names under "Not in the ACs", after the entries: a change no AC asked for. List none with no desk check, one out of shape, or one for another branch.
+- List each file of the changeset in the view shown that no entry's `code` names under "Not in the ACs", after the entries: a change no AC asked for. List none with no desk check, one out of shape, or one for another branch.
 - Find an AC thread's entry by its `title`, and its proof by its `text` with each markdown link's target removed (`[video](a.webm)` compares as `[video]`): a desk check rerun writes its media to new paths. An AC thread is `outdated` when `desk-check.md` no longer has that entry or proof, or is gone; difftate works it out at each listing. Show an outdated one with its `acAnchor`, the copy of what the reviewer saw. A Stale entry doesn't make its threads outdated.
 - Draw an AC thread's `box` on its media where the media is shown (a box on the thumbnail), and show its marked picture with the thread's comments.
 - The viewer reads `desk-check.md` and its media through these calls only, and never writes them. Media need the token like every call: a browser page fetches them and shows what it got.
@@ -293,4 +293,4 @@ What the demo doesn't show: no file is **not on the path** (the review path name
 Two clients of this API ship with difftate, in the folder `difftate` runs from (`bin/difftate` there; on GitHub, `TripathyM/difftate`):
 
 - The Neovim viewer's API client, `lua/difftate/api.lua`: finding the watcher, the token through `curl -K -`, naming the folder. The rest of `lua/difftate/` places threads, the review path and the other capabilities in Neovim.
-- The browser viewer, `lib/difftate/adapters/inbound/review_api/web/`: every capability, polling every 1.5 s, in tabs: Desk check (with a `desk-check.md`), Conversation and Files changed. It signs in with a cookie instead of the token; your viewer uses the token. `main.js` starts it. `poll.js` holds the calls of one poll, and `actions.js` the calls that change something. What each part shows is made by a module that draws nothing (`page.js` for the whole page, from `files_changed.js`, `conversation.js`, `threads.js`, `file_tree.js` and `diff_rows.js`), and the `draw_*.js` modules draw it. `diff.js` reads the unified diff; `review_path.js` orders the files by the review path and builds a stop; `claims.js` builds the Claims tab.
+- The browser viewer, `lib/difftate/adapters/inbound/review_api/web/`: every capability, polling every 1.5 s, in tabs: Desk check (with a `desk-check.md`), Conversation and Files changed. It signs in with a cookie instead of the token; your viewer uses the token. `main.js` starts it. `poll.js` holds the calls of one poll, and `actions.js` the calls that change something. What each part shows is made by a module that draws nothing (`page.js` for the whole page, from `files_changed.js`, `conversation.js`, `threads.js`, `file_tree.js` and `diff_rows.js`), and the `draw_*.js` modules draw it. `diff.js` reads the unified diff; `review_path.js` orders the files by the review path and builds a stop; `claims.js` builds the Desk check tab.

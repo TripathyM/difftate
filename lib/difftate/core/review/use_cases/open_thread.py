@@ -36,7 +36,7 @@ def open_thread(store: ForKeepingTheReview, notes: NotesInProgress, code: ForRea
     picture with the box drawn on it, at the picture's size). It is kept in <pictures> by its
     sha256, which the claim anchor keeps; NotAllowed otherwise."""
     if picture is not None and claim_anchor is None:
-        raise NotAllowed("a marked picture needs a claim anchor")
+        raise NotAllowed("a marked picture needs an AC anchor")
     if claim_anchor is not None:  # the picture's hash is difftate's to give, never a viewer's
         claim_anchor = replace(claim_anchor, picture=_checked(code, claim_anchor, picture))
     review = Review.from_events(store.load() + notes.events())  # notes too: a comment's seq comes after them

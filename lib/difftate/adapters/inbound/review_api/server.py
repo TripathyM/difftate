@@ -71,8 +71,8 @@ watcher serves. Naming another base switches the folder's review to it.
                                         viewers show) the path is cut down to the view's files,
                                         numbers kept, and "skipped" and "not_on_the_path" are the
                                         view's files only (?view= is all changes)
-  GET   /api/desk-check                     the verifier's claims (desk-check.md, read at each request):
-                                        docs/viewer-guide.md, 3.9 Claims
+  GET   /api/desk-check                     the desk check (desk-check.md, read at each request):
+                                        docs/viewer-guide.md, 3.9 Desk check
   GET   /api/desk-check/media?path=<path>   a picture or video desk-check.md names now (a Thumbnail: or
                                         a link in a proof), exactly as it names it: png, jpg, gif,
                                         webm or mp4, by name and by first bytes, a regular file

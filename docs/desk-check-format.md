@@ -112,4 +112,4 @@ The viewer also says how many commits HEAD is past the checked commit, and when 
 
 ## Not in the ACs
 
-At the end of the Desk check tab, the viewer lists each file of the changeset (Files changed) that no entry names in a `Code:` line, under "Not in the ACs"; each opens the file in Files changed. Nothing is listed when every changed file is named, when there is no `desk-check.md` or it can't be read, or when it is for another branch.
+At the end of the Desk check tab, the viewer lists each file Files changed shows (the changeset in the view shown) that no entry names in a `Code:` line, under "Not in the ACs"; each opens the file in Files changed. Nothing is listed when every changed file is named, when there is no `desk-check.md` or it can't be read, or when it is for another branch.

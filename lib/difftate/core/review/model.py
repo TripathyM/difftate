@@ -566,9 +566,9 @@ class Review:
             raise NotAllowed("only a reviewer opens a thread")
         if claim_anchor is not None:
             if anchor is not None:
-                raise NotAllowed("a thread has a code anchor or a claim anchor, not both")
+                raise NotAllowed("a thread has a code anchor or an AC anchor, not both")
             if not claim_anchor.title.strip() or not claim_anchor.result.strip():
-                raise NotAllowed("a claim anchor needs the claim's title and result")
+                raise NotAllowed("an AC anchor needs the entry's title and result")
             # A marked picture is the media, the picture, and a box or (on a video) a frame time: a range
             # may have no box (things move). Any one of them needs the rest
             a = claim_anchor
