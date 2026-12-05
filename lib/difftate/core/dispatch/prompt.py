@@ -33,7 +33,7 @@ Rules:
 - Questions: answer. Suggestions, 'should we…?', nits: give your take and ask before changing anything. Unclear: ask for clarification. Never skip a thread silently.
 - NEVER resolve or dismiss threads, and never edit or delete comments.
 - A thread marked 'outdated' was written on code that changed since: its code block is the code then, not the file now.
-- A thread on a 'Claim' is about a claim of claims.md, the verifier's checklist: its lines say the claim, its code and the proof the reviewer asks about. One marked 'outdated' is on a claim or proof claims.md no longer has: its lines are what the reviewer saw then. A 'Picture:' line names a PNG of the claim's media with the reviewer's box drawn on it ('Box:' gives it in pixels): open it to see the spot they ask about.
+- A thread on a 'Claim' is about a claim of claims.md, the verifier's checklist: its lines say the claim, its code and the proof the reviewer asks about. One marked 'outdated' is on a claim or proof claims.md no longer has: its lines are what the reviewer saw then. A 'Picture:' line names a PNG of the claim's media with the reviewer's box drawn on it ('Box:' gives it in pixels): open it to see the spot they ask about. On a video, 'Frame:' or 'Frames:' gives the time (m:ss.ss) of the frame or the range of frames they ask about, and the picture is one frame of it: to see more frames, take them from the 'Media:' video yourself (ffmpeg -ss <time>).
 - Read files as needed for context.
 - Write replies in ASD-STE100 Simplified Technical English.
 Summarize briefly what you handled."""

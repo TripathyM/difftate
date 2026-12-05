@@ -15,7 +15,8 @@ from ..ports import ForKeepingPictures, ForKeepingTheReview, ForRecordingReviewH
 from .read_claims_media import SIGNATURES, named_media
 
 PICTURE_MAX = 5 * 1024 * 1024  # bytes in a marked picture
-PICTURES = ("png", "jpg", "gif")  # the media a box is drawn on: a video's frame is #359's
+PICTURES = ("png", "jpg", "gif")  # the media a box is drawn on
+VIDEOS = ("webm", "mp4")  # the media a frame time is on: the picture is one of its frames
 
 
 def open_thread(store: ForKeepingTheReview, notes: NotesInProgress, code: ForReadingTheCode,
@@ -90,8 +91,9 @@ def _checked(code: ForReadingTheCode, claim_anchor: ClaimAnchor, picture: Option
     if size is None:
         raise NotAllowed("a marked picture is a PNG")
     media = claim_anchor.media
-    if media is None or posixpath.splitext(media)[1][1:].lower() not in PICTURES or media not in named_media(code):
-        raise NotAllowed("a marked picture is of a picture claims.md names now")
+    kinds = PICTURES if claim_anchor.frame is None else VIDEOS
+    if media is None or posixpath.splitext(media)[1][1:].lower() not in kinds or media not in named_media(code):
+        raise NotAllowed("a marked picture is of a picture claims.md names now, or with a frame time of a video")
     box = claim_anchor.box
     if box is not None and (box.x + box.w > size[0] or box.y + box.h > size[1]):
         raise NotAllowed("a box is inside the picture")

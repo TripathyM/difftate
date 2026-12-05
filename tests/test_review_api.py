@@ -536,7 +536,8 @@ class TheReviewApi(unittest.TestCase):
 
         # Threads on a claim and on a proof: listed with claimAnchor and anchor null, still placed when a
         # rerun only writes its media to new paths, Outdated when the proof's text or the claim's title changes
-        rerun = CLAIMS.replace("<commit>", head) + "- PASS: the page [shot](/tmp/runs/<run>/greet.png)\n"
+        rerun = CLAIMS.replace("<commit>", head) + ("- PASS: the page [shot](/tmp/runs/<run>/greet.png)\n"
+                                                    "- PASS: the e2e [video](/tmp/runs/<run>/e2e.webm)\n")
         self.write("claims.md", rerun.replace("<run>", "1"))
         greets = {"commit": head, "title": "Greets in an f-string", "source": "ticket line 1", "result": "VERIFIED",
                   "proof": None}
@@ -562,6 +563,19 @@ class TheReviewApi(unittest.TestCase):
                               (dict(marked, box={"x": "4"}), picture), (dict(marked, media="/tmp/runs/greet.png"), picture),
                               (marked, "not base64!")):
             call("POST", "/api/threads", {"anchor": None, "claimAnchor": refused, "picture": sent, "body": "Hi"})
+        # A box on a paused video frame, and a range of frames with no box (#359): the thread keeps the frame
+        # time; the picture is one frame. Refused: a frame on a picture, a video with no frame, a range that
+        # ends before it starts, a frame out of shape
+        on_video = dict(greets, title="Long numbers", source="ticket line 2", result="OPEN",
+                        proof={"verdict": "PASS", "text": "the e2e [video](/tmp/runs/1/e2e.webm)"},
+                        media={"path": "/tmp/runs/1/e2e.webm"}, box={"x": 4, "y": 8, "w": 30, "h": 20},
+                        frame={"start": 3.25, "end": 3.25})
+        call("POST", "/api/threads", {"anchor": None, "claimAnchor": on_video, "picture": picture, "body": "What is this?"})
+        call("POST", "/api/threads", {"anchor": None, "claimAnchor": dict(on_video, box=None, frame={"start": 1, "end": 4.5}),
+                                      "picture": picture, "body": "Why does it jump?"})
+        for refused in (dict(marked, frame={"start": 1, "end": 1}), dict(on_video, frame=None),
+                        dict(on_video, frame={"start": 4.5, "end": 1}), dict(on_video, frame={"start": "1"})):
+            call("POST", "/api/threads", {"anchor": None, "claimAnchor": refused, "picture": picture, "body": "Hi"})
         call("GET", f"/api/threads/{boxed['id']}/picture")
         call("GET", f"/api/threads/{boxed['id']}/picture", token=False)
         call("GET", "/api/threads/nope/picture")
