@@ -7,7 +7,7 @@ import shutil
 import unittest
 from html.parser import HTMLParser
 
-from browser import WEB, answers, run_js
+from browser import DOCUMENT, WEB, answers, run_js
 
 
 def ids_inside(outer):
@@ -117,27 +117,6 @@ console.log(JSON.stringify({json.dumps(boxes)}.map((box) => m.{function}(box, {j
     def test_where_no_file_header_is_over_the_node_only_the_pinned_one_covers_it(self):
         self.assertEqual(self.shown("uncoverBy", (60, 80), (99, 119), (100, 120), (120, 140), fileHead=False),
                          [-40, -1, 0, 0])
-
-
-# As much of a document as drawing the files needs: a tree of nodes
-DOCUMENT = """
-const node = (tag) => ({
-  tag, children: [], parent: null, className: "", textContent: "", dataset: {},
-  setAttribute() {}, addEventListener() {}, contains: () => false,
-  getBoundingClientRect: () => ({ top: 0, bottom: 0 }),
-  get classList() { return { contains: (name) => this.className.split(" ").includes(name) }; },
-  append(...added) { for (const c of added) if (typeof c !== "string") this.insertBefore(c, null); },
-  insertBefore(c, ref) { c.remove(); c.parent = this; this.children.splice(ref ? this.children.indexOf(ref) : this.children.length, 0, c); },
-  replaceChildren(...added) { for (const c of [...this.children]) c.remove(); this.append(...added); },
-  remove() { if (this.parent) this.parent.children.splice(this.parent.children.indexOf(this), 1); this.parent = null; },
-});
-const byId = new Map();
-globalThis.document = {
-  createElement: node, createElementNS: (_, tag) => node(tag), activeElement: null,
-  getElementById: (id) => byId.get(id) ?? byId.set(id, node("div")).get(id),
-};
-const all = (n) => [n, ...n.children.flatMap(all)];
-"""
 
 
 @unittest.skipUnless(shutil.which("node"), "needs node")
