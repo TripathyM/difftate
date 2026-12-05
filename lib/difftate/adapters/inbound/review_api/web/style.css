@@ -366,7 +366,7 @@ kbd { min-width: 24px; padding: 0 4px; border: 1px solid var(--borderColor-defau
 .chip { padding: 0 var(--space-sm); border: 1px solid var(--borderColor-default); border-radius: 999px; background: var(--bgColor-muted); font: 600 12px var(--fontStack-monospace); color: var(--fgColor-default); }
 .thread-group { margin: var(--space-md) 0 var(--space-xs); font-size: 12px; font-weight: 600; color: var(--fgColor-muted); }
 
-/* The Claims tab (claims.js): problems first, each VERIFIED claim that holds folded to one line */
+/* The Desk check tab (claims.js): problems first, each VERIFIED claim that holds folded to one line */
 #claims-tab { max-width: 792px; margin: 0 auto; padding: var(--space-md) var(--space-md) 64px; font: 14px/1.5 var(--fontStack-sansSerif); }
 #claims-list { display: flex; flex-direction: column; gap: var(--space-sm); }
 .claim { padding: var(--space-sm) var(--space-md); border: 1px solid var(--borderColor-default); border-radius: var(--borderRadius-medium); }

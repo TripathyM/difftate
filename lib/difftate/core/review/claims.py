@@ -1,8 +1,8 @@
 """The claims (GLOSSARY.md, Claim): a verifier's checklist of the behaviours
 the change should have, each with its source, its proofs and its result, read
-out of the text of claims.md.
+out of the text of desk-check.md.
 
-The text has the shape docs/claims-format.md states: `Branch:`, `Commit:`
+The text has the shape docs/desk-check-format.md states: `Branch:`, `Commit:`
 and an optional `Report:` line before the first `##` heading, then a `##`
 heading per claim with its `Source:`, `Result:`, `Code:` and `Thumbnail:`
 lines and a list item per proof (`- PASS: …`). A heading inside a fenced code
@@ -21,7 +21,9 @@ from .review_path import _file_of, _headings, _ranges_of
 RESULTS = ("VERIFIED", "FAILED", "OPEN")
 VERDICTS = ("PASS", "FAIL", "QUESTION", "NOT RUN", "MODEL-OK", "MODEL-DOUBT")
 CLAIM = re.compile(r"^## +(.*\S) *$")
-KEY = re.compile(r"^(Branch|Commit|Report|Source|Result|Code|Thumbnail): *(.*?) *$")
+KEY = re.compile(r"^(Branch|Commit|Report|AC|Source|Result|Code|Thumbnail): *(.*?) *$")
+# An AC line's value: the AC's number, and the scenarios its proofs cover: 2 (S1, S3)
+AC = re.compile(r"^(\d+)(?: *\( *([^\s,()]+(?: *, *[^\s,()]+)*) *\))?$")
 LIST_ITEM = re.compile(r"^[-*] ")
 PROOF = re.compile(r"^[-*] +([A-Z][A-Z -]*?) *: *(.*?) *$")
 CODE = re.compile(r"`([^`]+)`")
@@ -58,7 +60,9 @@ class Claim:
     for none), its result (one of RESULTS) and its proofs. <code>: the files
     it is about, none when the verifier named none; <thumbnail>: the path of
     the one picture the verifier picked, None for none. <stale>: the code
-    changed after the verified commit, so the result may no longer hold."""
+    changed after the verified commit, so the result may no longer hold.
+    <ac>: the number its AC: line gives, None for none; <scenarios>: the
+    scenarios that line says its proofs cover."""
     number: int
     title: str
     source: str
@@ -67,17 +71,24 @@ class Claim:
     code: Tuple[CodeRef, ...] = ()
     thumbnail: Optional[str] = None
     stale: bool = False
+    ac: Optional[int] = None
+    scenarios: Tuple[str, ...] = ()
+
+    @property
+    def label(self) -> str:
+        """What a viewer calls it: "AC 2" by its AC: line, "Entry 4" by its place without one."""
+        return f"AC {self.ac}" if self.ac is not None else f"Entry {self.number}"
 
 
 @dataclass(frozen=True)
 class Claims:
-    """The claims of claims.md, verified on <commit> of <branch>. <report>:
+    """The claims of desk-check.md, verified on <commit> of <branch>. <report>:
     the path of the verifier's full report, None for none.
 
     What the core adds from git: <commits_behind>, how many commits the
     checked-out HEAD is past <commit> (None when git doesn't know the
     commit); <checked_out>, the branch checked out now; <tracked>, whether git
-    tracks claims.md (it should never be committed)."""
+    tracks desk-check.md (it should never be committed)."""
     branch: str
     commit: str
     claims: Tuple[Claim, ...]
@@ -127,7 +138,7 @@ class Claims:
 def parse(text: str) -> Claims:
     """The claims written in <text>. Raises BadClaims for no Branch: or no
     Commit: line, a Commit: that is no sha, a claim with no Result: or one it
-    doesn't know, a Code: line with no file in backticks, and a list
+    doesn't know, an AC: line out of shape or a second one, a Code: line with no file in backticks, and a list
     item under a claim that is no proof: a verdict it doesn't know, or NOT RUN
     with no reason."""
     head = {}
@@ -150,6 +161,10 @@ def parse(text: str) -> Claims:
         elif key:
             if key[1] == "Result" and key[2] not in RESULTS:
                 raise BadClaims(f'line {at}: "{stripped}" is not one of {", ".join(RESULTS)}')
+            if key[1] == "AC" and not AC.match(key[2]):
+                raise BadClaims(f'line {at}: "{stripped}" is not AC: <n> or AC: <n> (<scenario>, ...)')
+            if key[1] == "AC" and claims[-1].ac is not None:
+                raise BadClaims(f'line {at}: "{stripped}" is a second AC: line')
             if key[1] == "Code" and not CODE.search(key[2]):
                 raise BadClaims(f'line {at}: "{stripped}" names no file in backticks')
             claims[-1] = _with_key(claims[-1], key[1], key[2])
@@ -162,7 +177,7 @@ def parse(text: str) -> Claims:
             claims[-1] = replace(claims[-1], proofs=claims[-1].proofs + (Proof(proof[1], proof[2]),))
     for name in ("Branch", "Commit"):
         if not head.get(name):
-            raise BadClaims(f"no {name}: line before the first claim")
+            raise BadClaims(f"no {name}: line before the first AC")
     for claim, at in zip(claims, at_heading):
         if not claim.result:
             raise BadClaims(f'line {at}: "{claim.title}" has no Result:')
@@ -174,6 +189,9 @@ def _with_key(claim: Claim, key: str, value: str) -> Claim:
         return replace(claim, source=value)
     if key == "Result":
         return replace(claim, result=value)
+    if key == "AC":
+        number, scenarios = AC.match(value).groups()
+        return replace(claim, ac=int(number), scenarios=tuple(s.strip() for s in scenarios.split(",")) if scenarios else ())
     if key == "Thumbnail":
         return replace(claim, thumbnail=value)
     if key == "Code":

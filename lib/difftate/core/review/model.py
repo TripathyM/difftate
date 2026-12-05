@@ -152,14 +152,14 @@ class Frame:
 
 @dataclass(frozen=True)
 class ClaimAnchor:
-    """A claim anchor (GLOSSARY.md, Anchor): a thread on a claim of claims.md,
+    """A claim anchor (GLOSSARY.md, Anchor): a thread on a claim of desk-check.md,
     or on one <proof> of it (None: the whole claim). It keeps a copy of what
     the reviewer saw: the verified <commit>, the claim's <title>, <source> and
     <result>, and the proof's verdict and text. The thread finds its claim
     again by title, and its proof by text (claims.Claims.find).
 
     With a marked picture (GLOSSARY.md), <media> is the path of the picture
-    the reviewer drew on, as claims.md names it, <box> the box they drew, and
+    the reviewer drew on, as desk-check.md names it, <box> the box they drew, and
     <picture> the sha256 of the marked picture: the three go together. On a
     video, <frame> is the time of the frame or the range of frames asked
     about; the picture is one frame of it, and the box may be left out."""
@@ -180,7 +180,7 @@ class Thread:
     general thread: no anchor). <anchor> is a code anchor, <claim_anchor> a
     claim anchor: a thread has one or the other, or neither. <status_by> is
     the reviewer name of the last thread status change (None for none, or one
-    with no name). A claim thread's <outdated> is worked out from claims.md as
+    with no name). A claim thread's <outdated> is worked out from desk-check.md as
     it is now when threads are listed (list_threads), never kept."""
     id: str
     anchor: Optional[Anchor]
@@ -566,9 +566,9 @@ class Review:
             raise NotAllowed("only a reviewer opens a thread")
         if claim_anchor is not None:
             if anchor is not None:
-                raise NotAllowed("a thread has a code anchor or a claim anchor, not both")
+                raise NotAllowed("a thread has a code anchor or an AC anchor, not both")
             if not claim_anchor.title.strip() or not claim_anchor.result.strip():
-                raise NotAllowed("a claim anchor needs the claim's title and result")
+                raise NotAllowed("an AC anchor needs the entry's title and result")
             # A marked picture is the media, the picture, and a box or (on a video) a frame time: a range
             # may have no box (things move). Any one of them needs the rest
             a = claim_anchor

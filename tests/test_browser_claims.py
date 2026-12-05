@@ -8,19 +8,19 @@ import unittest
 from browser import DOCUMENT, answers, changed, released, run_js
 
 # The released transcript's claims: 1 VERIFIED on app.py with a thumbnail, 2 OPEN with no code
-CLAIMS = released("GET", "/api/claims", lambda a: a["claims"] and a["claims"]["commitsBehind"] == 0)
-NO_CLAIMS = {"claims": None, "problem": None}
+CLAIMS = released("GET", "/api/desk-check", lambda a: a["deskCheck"] and a["deskCheck"]["commitsBehind"] == 0)
+NO_CLAIMS = {"deskCheck": None, "problem": None}
 
 
 def claim(number, result, stale=False, **more):
-    """A claim as GET /api/claims gives it."""
+    """A claim as GET /api/desk-check gives it."""
     return dict({"number": number, "title": f"Claim {number}", "source": "", "result": result, "stale": stale,
-                 "proofs": [], "code": [], "thumbnail": None}, **more)
+                 "proofs": [], "code": [], "thumbnail": None, "ac": None}, **more)
 
 
 def with_claims(*items, **head):
-    """GET /api/claims's answer with <items>, verified on the branch checked out unless <head> says else."""
-    return {"problem": None, "claims": dict(CLAIMS["claims"], items=list(items), **head)}
+    """GET /api/desk-check's answer with <items>, verified on the branch checked out unless <head> says else."""
+    return {"problem": None, "deskCheck": dict(CLAIMS["deskCheck"], items=list(items), **head)}
 
 
 def page_with(claims=CLAIMS, files=("app.py", "lib.py")):
@@ -52,9 +52,9 @@ class TheTab(Pages):
     def test_with_a_claims_md_the_review_opens_on_a_claims_tab_first_counting_the_verified(self):
         tabs, shown = self.page("[page().tabs.map((t) => [t.id, t.text, t.count, t.current]), page().tab]")
 
-        self.assertEqual(tabs, [["claims", "Claims", "1/2", True], ["conversation", "Conversation", 0, False],
+        self.assertEqual(tabs, [["desk-check", "Desk check", "1/2", True], ["conversation", "Conversation", 0, False],
                                 ["files", "Files changed", 2, False]])
-        self.assertEqual(shown, "claims")
+        self.assertEqual(shown, "desk-check")
 
     def test_without_a_claims_md_there_is_no_claims_tab(self):
         tabs = self.page("page().tabs.map((t) => t.id)", page_with(NO_CLAIMS))
@@ -62,9 +62,9 @@ class TheTab(Pages):
         self.assertEqual(tabs, ["conversation", "files"])
 
     def test_on_the_claims_tab_when_claims_md_goes_it_says_so(self):
-        got = self.page("[page().tabs.map((t) => t.id), body().kind, body().empty]", page_with(NO_CLAIMS), address="claims")
+        got = self.page("[page().tabs.map((t) => t.id), body().kind, body().empty]", page_with(NO_CLAIMS), address="desk-check")
 
-        self.assertEqual(got, [["claims", "conversation", "files"], "claims", "No claims.md in this folder."])
+        self.assertEqual(got, [["desk-check", "conversation", "files"], "desk-check", "No desk-check.md in this folder."])
 
 
 class ProblemsFirst(Pages):
@@ -99,11 +99,11 @@ class TheHead(Pages):
                                "Verified at 3f2a9c1, 4 commits behind"])
 
     def test_a_commit_git_does_not_know_is_said_with_every_claim_stale(self):
-        unknown = released("GET", "/api/claims", lambda a: a["claims"] and a["claims"]["commitsBehind"] is None)
+        unknown = released("GET", "/api/desk-check", lambda a: a["deskCheck"] and a["deskCheck"]["commitsBehind"] is None)
 
         got = self.page("body().verifiedAt", page_with(unknown))
 
-        self.assertEqual(got, "Verified at 0000000, a commit git doesn't know (rebased away?): every claim is Stale")
+        self.assertEqual(got, "Verified at 0000000, a commit git doesn't know (rebased away?): every AC is Stale")
 
     def test_the_full_report_is_named_by_its_path(self):
         got = [self.page("body().report", page_with(one)) for one in (CLAIMS, with_claims(report=None))]
@@ -118,21 +118,21 @@ class TheHead(Pages):
             "[body().notices, [...body().first, ...body().folded].map((c) => [c.number, c.result, c.proofs.length]), page().tabs[0].count]",
             page_with(other))
 
-        self.assertEqual(notices, [{"kind": "warning", "text": "These claims are for another branch (feature/old): main is checked out. Their results are hidden."}])
+        self.assertEqual(notices, [{"kind": "warning", "text": "This desk check is for another branch (feature/old): main is checked out. Its results are hidden."}])
         self.assertEqual(shown, [[1, None, 0], [2, None, 0]])
         self.assertEqual(count, "2")
 
     def test_a_claims_md_git_tracks_is_warned_of(self):
         got = self.page("body().notices", page_with(with_claims(trackedByGit=True)))
 
-        self.assertEqual(got, [{"kind": "warning", "text": "git tracks claims.md: it should never be committed. Take it out (git rm --cached claims.md)."}])
+        self.assertEqual(got, [{"kind": "warning", "text": "git tracks desk-check.md: it should never be committed. Take it out (git rm --cached desk-check.md)."}])
 
     def test_a_claims_md_out_of_shape_says_what_is_wrong(self):
-        broken = released("GET", "/api/claims", lambda a: a["problem"])
+        broken = released("GET", "/api/desk-check", lambda a: a["problem"])
 
         got = self.page("[body().problem, page().tabs[0].count]", page_with(broken))
 
-        self.assertEqual(got, ["claims.md can't be read: no Branch: line before the first claim", ""])
+        self.assertEqual(got, ["desk-check.md can't be read: no Branch: line before the first AC", ""])
 
 
 
@@ -148,6 +148,11 @@ class AClaim(Pages):
 
         self.assertEqual(got, [["ticket line 1", {"path": "/tmp/runs/greet.png", "kind": "image"}],
                                ["ticket line 3", {"path": "/tmp/runs/login.webm", "kind": "video"}]])
+
+    def test_it_is_called_by_its_ac_line_with_the_scenarios_it_covers_or_by_its_place_without_one(self):
+        got = self.page("[...body().first, ...body().folded].map((c) => [c.number, c.label, c.scenarios])")
+
+        self.assertEqual(got, [[2, "Entry 2", ""], [1, "AC 1", "S1, S2"]])
 
     def test_a_proof_s_media_are_links_to_open_and_its_other_links_name_their_path(self):
         proof = {"verdict": "PASS", "text": "e2e `login`, [video](/tmp/run/login.mp4) and [log](/tmp/run/e2e.log)"}
@@ -176,11 +181,11 @@ class AClaim(Pages):
     def test_a_file_s_header_names_the_claims_about_it(self):
         code = lambda *files: [{"file": f, "ranges": []} for f in files]
         given = page_with(with_claims(claim(1, "OPEN", code=code("app.py")), claim(2, "VERIFIED"),
-                                      claim(3, "FAILED", code=code("lib.py", "app.py"))))
+                                      claim(3, "FAILED", code=code("lib.py", "app.py"), ac={"number": 7, "scenarios": []})))
 
         got = self.page("body().files.map((f) => [f.path, f.claims])", given, address="files")
 
-        self.assertEqual(got, [["app.py", "Claims: 1, 3"], ["lib.py", "Claim: 3"]])
+        self.assertEqual(got, [["app.py", "Entry 1, AC 7"], ["lib.py", "AC 7"]])
 
 
     def test_another_branch_s_claims_name_no_file_here_and_jump_nowhere(self):
@@ -200,12 +205,37 @@ class AClaim(Pages):
         self.assertEqual(got, [[3, False], [2, False], [1, True]])
 
 
-# The Claims tab of GET /api/claims's <claims>, drawn (drawClaims) in browser.py's DOCUMENT; fetched
+class NotInTheACs(Pages):
+    """The changed files no entry's Code: line names, at the end of the tab: changes no AC asked for."""
+    NOT_IN = "body().notInAcs.map((f) => [f.path, f.target && f.target.file])"
+
+    def test_a_changed_file_no_entry_names_is_listed_and_opens_in_files_changed(self):
+        # The transcript's entries: 1 names app.py, 2 names no code
+        got, tab = self.page(f"[{self.NOT_IN}, (() => {{ s = st.followCode(s, body().notInAcs[0].target.file); return page().tab; }})()]")
+
+        self.assertEqual((got, tab), ([["lib.py", "lib.py"]], "files"))
+
+    def test_none_when_every_changed_file_is_named(self):
+        code = [{"file": "app.py", "ranges": []}, {"file": "lib.py", "ranges": [[1, 1]]}]
+
+        self.assertEqual(self.page(self.NOT_IN, page_with(with_claims(claim(1, "OPEN", code=code)))), [])
+
+    def test_none_without_a_desk_check_one_out_of_shape_or_one_for_another_branch(self):
+        broken = {"deskCheck": None, "problem": "desk-check.md can't be read: no Branch: line before the first AC"}
+        other = with_claims(claim(1, "OPEN"), branch="feature/old", checkedOut="main", anotherBranch=True)
+
+        got = [self.page(self.NOT_IN, page_with(answer), address="desk-check") for answer in (NO_CLAIMS, broken, other)]
+
+        self.assertEqual(got, [[], [], []])
+
+
+# The Claims tab of GET /api/desk-check's <claims>, drawn (drawClaims) in browser.py's DOCUMENT; fetched
 # lists the media asked for, opened the media opened full size. find(name) gives the nodes of that
 # class; shape(n) is a node as [tag, attributes, text?, ...children]; onScreen(n) scrolls <n> on screen
 DRAWN = """
 import * as st from "{STATE}";
 import { claimsTab } from "{CLAIMS}";
+import { filesChanged } from "{FILES}";
 DOCUMENT
 const fetched = [], opened = [], watched = [];
 globalThis.IntersectionObserver = class {
@@ -217,7 +247,8 @@ globalThis.IntersectionObserver = class {
 const onScreen = (n) => watched.filter((w) => w.nodes.has(n)).forEach((w) => w.seen([{ target: n, isIntersecting: true }], w));
 const find = (name) => all(document.getElementById("claims-list")).filter((n) => n.className.split(" ").includes(name));
 const shape = (n) => [n.tag, Object.assign(n.className ? { class: n.className } : {}, n.attrs), ...(n.textContent ? [n.textContent] : []), ...n.children.map(shape)];
-m.drawClaims(claimsTab(st.polled(st.initialState("claims"), ANSWERS), []), {
+const polled = st.polled(st.initialState("desk-check"), ANSWERS);
+m.drawClaims(claimsTab(polled, filesChanged(polled).files), {
   media: (path) => { fetched.push(path); return new Promise(() => {}); },
   openMedia: (shown) => opened.push(shown), followCode() {}, setOpen() {},
 });
@@ -229,6 +260,12 @@ class AProofWithMedia(unittest.TestCase):
     def drawn(self, show, *items, steps=""):
         script = DRAWN.replace("DOCUMENT", DOCUMENT).replace("ANSWERS", json.dumps(page_with(with_claims(*items))))
         return run_js("draw_claims", f"{script}{steps}\nconsole.log(JSON.stringify({show}));")
+
+    def test_the_files_not_in_the_acs_come_last_under_their_heading_each_a_link(self):
+        got = self.drawn('all(document.getElementById("claims-not-in")).map((n) => [n.tag, n.textContent])', claim(1, "OPEN"))
+
+        self.assertEqual([n for n in got if n[0] in ("h3", "button")],
+                         [["h3", "Not in the ACs"], ["button", "app.py"], ["button", "lib.py"]])
 
     def test_a_picture_shows_a_small_thumbnail_by_its_link(self):
         proof = {"verdict": "PASS", "text": "[screen](/tmp/run/greet.png)"}

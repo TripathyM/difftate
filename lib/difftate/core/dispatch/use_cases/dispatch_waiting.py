@@ -45,7 +45,7 @@ def commit_messages(dispatch: Dispatch) -> List[str]:
 
 
 def claims_now(dispatch: Dispatch, threads: Sequence[Thread]) -> Optional[Claims]:
-    """claims.md as it is now, for the claim threads; None when there are
+    """desk-check.md as it is now, for the claim threads; None when there are
     none, or it is gone or can't be read: those threads show what the reviewer saw."""
     if not any(t.claim_anchor for t in threads):
         return None

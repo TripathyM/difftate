@@ -63,7 +63,7 @@ let refused = null;
 try {{ await media("gone.png"); }} catch (e) {{ refused = [e.status, e.message]; }}
 console.log(JSON.stringify([sent[0], blob, refused]));""")
 
-        self.assertEqual(got, [["/api/claims/media?path=%2Ftmp%2Frun%2Fa%20b.png&folder=%2Frepo",
+        self.assertEqual(got, [["/api/desk-check/media?path=%2Ftmp%2Frun%2Fa%20b.png&folder=%2Frepo",
                                 {"method": "GET", "credentials": "same-origin", "headers": {"X-Difftate": "page"}}],
                                "the bytes", [404, "not found"]])
 

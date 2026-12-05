@@ -14,9 +14,9 @@ is no longer on its lines. Notes are left out: they cost tokens every time and
 say nothing about the code. Each comment names its reviewer, by reviewer name
 when it has one; an export also names a reply's agent, by agent name. Threads are the core's (model.py, Thread).
 
-A claim thread shows its claim as claims.md has it now (<claims>, read_claims):
+A claim thread shows its claim as desk-check.md has it now (<claims>, read_claims):
 title, source, result with the verified commit, how far behind it is and
-whether it is Stale, its Code: lines, and the proof. When claims.md no longer
+whether it is Stale, its Code: lines, and the proof. When desk-check.md no longer
 has the claim or the proof, it shows the copy of what the reviewer saw, and
 says it is outdated.
 """
@@ -30,7 +30,7 @@ from .model import ClaimAnchor, Comment, Thread
 
 ANCHOR_MAX_LINES = 20
 OUTDATED_MARK = " — outdated: its code changed after the thread was written"
-CLAIM_OUTDATED_MARK = " — outdated: claims.md no longer has this claim or proof"
+CLAIM_OUTDATED_MARK = " — outdated: desk-check.md no longer has this AC or proof"
 
 
 def commits_part(messages: Sequence[str]) -> str:
@@ -48,7 +48,7 @@ def commits_part(messages: Sequence[str]) -> str:
 def location(t: Thread, claims: Optional[Claims] = None) -> str:
     if t.claim_anchor is not None:
         found = _found(t, claims)
-        return f"Claim {found[0].number if found else ''}".rstrip() + f" · {t.claim_anchor.title}"
+        return (found[0].label if found else "AC") + f" · {t.claim_anchor.title}"
     a = t.anchor
     if a is None:
         return "general thread (not tied to a line)"
@@ -87,18 +87,18 @@ def _code_ref(ref: CodeRef) -> str:
 def claim_lines(a: ClaimAnchor, claims: Optional[Claims], found: Optional[Tuple[Claim, Optional[int]]],
                 outdated: bool) -> List[str]:
     """The claim a thread is on, as <claims> has it now (<found> there), or
-    the copy of what the reviewer saw when it is <outdated> or claims.md
+    the copy of what the reviewer saw when it is <outdated> or desk-check.md
     can't be read now."""
     if found is None or claims is None:
-        said = "Outdated: what the reviewer saw then" if outdated else "What the reviewer saw (claims.md can't be read now)"
-        lines = [f"{said}, at {a.commit}:", f"Claim: {a.title}",
+        said = "Outdated: what the reviewer saw then" if outdated else "What the reviewer saw (desk-check.md can't be read now)"
+        lines = [f"{said}, at {a.commit}:", f"Title: {a.title}",
                  f"Source: {a.source}", f"Result: {a.result}"]
         return lines + ([f"Proof: {a.proof.verdict}: {a.proof.text}"] if a.proof else [])
     claim, place = found
     behind = ("git doesn't know that commit" if claims.commits_behind is None
               else f"{claims.commits_behind} commit{'' if claims.commits_behind == 1 else 's'} behind")
     stale = "Stale: its code changed since" if claim.stale else "not Stale"
-    lines = [f"Claim: {claim.title}", f"Source: {claim.source}",
+    lines = [f"Title: {claim.title}", f"Source: {claim.source}",
              f"Result: {claim.result}; verified at {claims.commit}, {behind}; {stale}"]
     if claim.code:
         lines.append("Code: " + ", ".join(_code_ref(r) for r in claim.code))
@@ -141,7 +141,7 @@ def render_full(t: Thread, new_ids: Collection[str], with_status: bool = False, 
                 agent: str = "you", named_replies: bool = False, claims: Optional[Claims] = None,
                 picture_at: Optional[Callable[[str], str]] = None) -> str:
     """<t> with its code (or, on a claim, the claim from <claims>, the
-    claims.md as it is now) and every comment and reply. <with_status> adds
+    desk-check.md as it is now) and every comment and reply. <with_status> adds
     its thread status to the heading, and <state> its thread state by name
     (held, waiting, replied…), as an open thread has one. The coding agent's
     replies are <agent>'s lines, or their agent's when <named_replies>."""
