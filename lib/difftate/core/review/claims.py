@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, replace
-from typing import Collection, List, Optional, Tuple
+from typing import Collection, List, Optional, Set, Tuple
 
 from .review_path import _file_of, _headings, _ranges_of
 
@@ -25,6 +25,7 @@ KEY = re.compile(r"^(Branch|Commit|Report|Source|Result|Code|Thumbnail): *(.*?) 
 LIST_ITEM = re.compile(r"^[-*] ")
 PROOF = re.compile(r"^[-*] +([A-Z][A-Z -]*?) *: *(.*?) *$")
 CODE = re.compile(r"`([^`]+)`")
+LINK = re.compile(r"\]\(([^()\s]+)\)")  # a markdown link's target: [video](/tmp/run/login.webm)
 SHA = re.compile(r"^[0-9a-fA-F]{4,64}$")  # a commit, full or short: not a branch or HEAD
 # A test file: in a test folder, or named as test frameworks name them (test_x.py, x_test.go, x.test.ts, x_spec.rb)
 TEST_FILE = re.compile(r"(^|/)(tests?|spec|specs|__tests__)/|(^|/)test_[^/]*$|[_.](test|spec)\.[^/]+$")
@@ -98,6 +99,12 @@ class Claims:
             return any(not is_test_file(f) for f in changed)
 
         return replace(self, claims=tuple(replace(c, stale=is_stale(c)) for c in self.claims))
+
+    def media(self) -> Set[str]:
+        """The paths of the media the claims name: each Thumbnail:, and each
+        markdown link in a proof's text. Only these may be served."""
+        named = {c.thumbnail for c in self.claims if c.thumbnail}
+        return named | {link for c in self.claims for p in c.proofs for link in LINK.findall(p.text)}
 
     @property
     def another_branch(self) -> bool:

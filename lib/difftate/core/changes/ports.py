@@ -11,7 +11,7 @@ id, so a file that is its snapshot has the snapshot's id.
 """
 from __future__ import annotations
 
-from typing import Collection, Dict, List, Optional, Protocol, Sequence
+from typing import BinaryIO, Collection, Dict, List, Optional, Protocol, Sequence
 
 from .model import Changeset, ChangesSince, FileInView, Hunk, Snapshot
 
@@ -110,6 +110,12 @@ class ForReadingTheCode(Protocol):
 
     def claims_tracked(self) -> bool:
         """Whether git tracks claims.md: it was committed or added by mistake."""
+        ...
+
+    def open_media(self, path: str) -> Optional[BinaryIO]:
+        """The file at <path>, one that claims.md names (absolute, or from the
+        top of the checked-out folder), open for reading; None when it is no
+        regular file there."""
         ...
 
     def changes_since(self, commit: str) -> Optional[ChangesSince]:
