@@ -17,7 +17,7 @@ from core_fakes import CodeThatCantKeep, FakeCode, FakeHistory, FakePictures, Un
 from difftate.adapters.outbound.memory_store import MemoryStore  # noqa: E402
 from difftate.core.changes.model import FileInView  # noqa: E402
 from difftate.core.review.claims import Proof  # noqa: E402
-from difftate.core.review.model import Anchor, Box, ClaimAnchor, Conflict, CouldNotRead, NotAllowed, NotesInProgress, Review  # noqa: E402
+from difftate.core.review.model import Anchor, Box, ClaimAnchor, Frame, Conflict, CouldNotRead, NotAllowed, NotesInProgress, Review  # noqa: E402
 from difftate.core.review.use_cases.open_thread import open_thread  # noqa: E402
 
 BASE = "def greet(name):\n    return 'hi ' + name\n"
@@ -243,7 +243,7 @@ class OpeningAThreadWithAMarkedPicture(unittest.TestCase):
         refused = [(ON_THE_THUMBNAIL, b"GIF89a" + b"x" * 20), (ON_THE_THUMBNAIL, b"\x89PNG\r\n\x1a\n" + b"no IHDR here"),
                    (replace(ON_THE_THUMBNAIL, box=Box(80, 20, 30, 40)), PNG),  # past the picture's right edge
                    (replace(ON_THE_THUMBNAIL, box=Box(10, 70, 30, 40)), PNG),
-                   (replace(ON_THE_THUMBNAIL, media="/tmp/run/e2e.webm"), PNG),  # a video's frame is #359's
+                   (replace(ON_THE_THUMBNAIL, media="/tmp/run/e2e.webm"), PNG),  # a video needs a frame time
                    (ON_THE_THUMBNAIL, PNG + b"x" * (5 * 1024 * 1024)),
                    (replace(ON_THE_THUMBNAIL, media="/etc/passwd.png"), PNG)]
         for claim_anchor, picture in refused:
@@ -278,6 +278,48 @@ class OpeningAThreadWithAMarkedPicture(unittest.TestCase):
             open_thread(self.store, NotesInProgress(), self.code, FakeHistory(), "agent", "Hi",
                         claim_anchor=ON_THE_THUMBNAIL, picture=PNG, pictures=self.pictures)
 
+        self.assertEqual(self.pictures.kept, {})
+
+
+ON_THE_VIDEO = replace(ON_A_PROOF, media="/tmp/run/e2e.webm", box=Box(10, 20, 30, 40), frame=Frame(3.25, 3.25))
+
+
+class OpeningAThreadOnAVideoFrame(unittest.TestCase):
+    """A box on a paused video frame, or a range of frames (#359): the
+    picture is one frame of the video, the claim anchor keeps the times."""
+    def setUp(self):
+        self.store = MemoryStore()
+        self.code = FakeCode({"app.py": APP}, claims=CLAIMS)
+        self.pictures = FakePictures()
+
+    def open_on(self, claim_anchor, picture=PNG):
+        return open_thread(self.store, NotesInProgress(), self.code, FakeHistory(), "reviewer", "Why empty here?",
+                           claim_anchor=claim_anchor, picture=picture, pictures=self.pictures).thread
+
+    def test_a_box_on_a_paused_frame_keeps_the_frame_time_with_the_media_and_box(self):
+        thread = self.open_on(ON_THE_VIDEO)
+
+        self.assertEqual(thread.claim_anchor, replace(ON_THE_VIDEO, picture=hashlib.sha256(PNG).hexdigest()))
+        self.assertEqual(Review.from_events(self.store.load()).thread(thread.id), thread)
+
+    def test_a_range_of_frames_needs_no_box(self):
+        thread = self.open_on(replace(ON_THE_VIDEO, box=None, frame=Frame(1.0, 4.5)))
+
+        self.assertEqual((thread.claim_anchor.frame, thread.claim_anchor.box), (Frame(1.0, 4.5), None))
+
+    def test_a_frame_goes_only_on_a_video_with_its_picture_and_in_order(self):
+        refused = [(replace(ON_THE_VIDEO, frame=None), PNG),  # a video with no frame time
+                   (replace(ON_THE_VIDEO, media="/tmp/run/1.png"), PNG),  # a frame on a picture
+                   (ON_THE_VIDEO, None), (replace(ON_THE_VIDEO, media=None, box=None), PNG),
+                   (replace(ON_THE_VIDEO, frame=Frame(4.5, 1.0)), PNG), (replace(ON_THE_VIDEO, frame=Frame(-1.0, 2.0)), PNG),
+                   (replace(ON_THE_VIDEO, media="/tmp/run/other.webm"), PNG),  # a video claims.md doesn't name
+                   (replace(ON_THE_VIDEO, frame=Frame(0.0, float("inf"))), PNG), (replace(ON_THE_VIDEO, frame=Frame(1e308, 1e308)), PNG),
+                   (replace(ON_THE_VIDEO, frame=Frame(float("nan"), 1.0)), PNG)]
+        for claim_anchor, picture in refused:
+            with self.subTest(claim_anchor=claim_anchor, picture=picture is not None), self.assertRaises(NotAllowed):
+                self.open_on(claim_anchor, picture)
+
+        self.assertEqual(self.store.load(), [])
         self.assertEqual(self.pictures.kept, {})
 
 

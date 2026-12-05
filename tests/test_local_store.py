@@ -24,7 +24,7 @@ from difftate.adapters.outbound.local_store import LocalStore  # noqa: E402
 from difftate.adapters.outbound.local_store.lines import read_events  # noqa: E402
 from difftate.adapters.inbound.review_api.json_format import thread_json  # noqa: E402
 from difftate.core.review.model import (  # noqa: E402
-    Anchor, Box, ClaimAnchor, Comment, CommentAdded, CouldNotRead, DoneCleared, DoneMarked, DoneUndone, ListedThread,
+    Anchor, Box, ClaimAnchor, Frame, Comment, CommentAdded, CouldNotRead, DoneCleared, DoneMarked, DoneUndone, ListedThread,
     NotesInProgress, Review, ThreadOpened,
 )
 from difftate.core.review.claims import Proof  # noqa: E402
@@ -123,6 +123,18 @@ class TheLocalStore(unittest.TestCase):
         self.assertEqual({k: line["claimAnchor"][k] for k in ("media", "box", "picture")},
                          {"media": "/tmp/run/greet.png", "box": {"x": 1, "y": 2, "w": 3, "h": 4}, "picture": "ab" * 32})
         self.assertEqual(LocalStore(store.folder).load(), [ThreadOpened("t1", None, TIME, marked)])
+
+    def test_a_frame_of_a_video_keeps_its_times_in_the_opened_line_and_loads_back(self):
+        on_video = ClaimAnchor("abc1234", "Greets", "", "OPEN", media="/tmp/run/e2e.webm", picture="ab" * 32,
+                               frame=Frame(1.0, 4.5))
+        store = self.open_store()
+
+        store.append([ThreadOpened("t1", None, TIME, on_video)])
+
+        [line] = [json.loads(line) for line in read(self.events_file(store)).splitlines()]
+        self.assertEqual({k: line["claimAnchor"][k] for k in ("media", "box", "frame")},
+                         {"media": "/tmp/run/e2e.webm", "box": None, "frame": {"start": 1.0, "end": 4.5}})
+        self.assertEqual(LocalStore(store.folder).load(), [ThreadOpened("t1", None, TIME, on_video)])
 
     def test_the_done_marks_are_lines_of_their_own_and_load_back_as_they_were(self):
         marks = [DoneMarked("a" * 40, TIME), DoneUndone("a" * 40, TIME), DoneCleared("b" * 40, TIME)]

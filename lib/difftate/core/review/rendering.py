@@ -22,6 +22,7 @@ says it is outdated.
 """
 from __future__ import annotations
 
+import math
 from typing import Callable, Collection, List, Optional, Sequence, Tuple
 
 from .claims import Claim, Claims, CodeRef
@@ -107,17 +108,33 @@ def claim_lines(a: ClaimAnchor, claims: Optional[Claims], found: Optional[Tuple[
     return lines
 
 
+def frame_time(seconds: float) -> str:
+    """<seconds> as m:ss.ss, to the hundredth: 75.5 is "1:15.50"."""
+    hundredths = math.floor(seconds * 100 + 0.5)
+    return f"{hundredths // 6000}:{hundredths % 6000 / 100:05.2f}"
+
+
 def marked_lines(a: ClaimAnchor, picture_at: Optional[Callable[[str], str]]) -> List[str]:
     """The marked picture of a claim thread (GLOSSARY.md), for the coding agent
-    to open: the media the reviewer drew on, the box, and where the picture
-    is on disk (<picture_at>; None: only its sha256 is known here). None
-    without one."""
-    if a.media is None or a.box is None or a.picture is None:
+    to open: the media the reviewer drew on, on a video the frame time or the
+    range, the box, and where the picture is on disk (<picture_at>; None:
+    only its sha256 is known here). None without one."""
+    if a.media is None or a.picture is None or (a.box is None and a.frame is None):
         return []
-    b = a.box
-    where = f"{picture_at(a.picture)} (the media with the box drawn on it: open it)" if picture_at \
+    lines = [f"Media: {a.media}"]
+    f = a.frame
+    if f is not None:
+        lines.append(f"Frame: {frame_time(f.start)}" if f.start == f.end
+                     else f"Frames: {frame_time(f.start)}\u2013{frame_time(f.end)}")
+    if a.box is not None:
+        b = a.box
+        lines.append(f"Box: {b.x} {b.y} {b.w} {b.h} (x y w h, pixels of the media)")
+    what = ("the media with the box drawn on it" if f is None
+            else "a frame of the video with the box drawn on it" if a.box is not None
+            else "that frame of the video" if f.start == f.end else "the first frame of the range")
+    where = f"{picture_at(a.picture)} ({what}: open it)" if picture_at \
         else f"sha256 {a.picture} (not on this machine)"
-    return [f"Media: {a.media}", f"Box: {b.x} {b.y} {b.w} {b.h} (x y w h, pixels of the media)", f"Picture: {where}"]
+    return lines + [f"Picture: {where}"]
 
 
 def render_full(t: Thread, new_ids: Collection[str], with_status: bool = False, state: Optional[str] = None,

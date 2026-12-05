@@ -12,7 +12,7 @@ import binascii
 from typing import Any, Dict, Optional
 
 from ....core.changes.model import Changeset
-from ....core.review.model import (AUTHOR_OF, MODES, NOTE_KINDS, Anchor, Box, ClaimAnchor, Comment, DoneMark, DoneStatus, ListedThread,
+from ....core.review.model import (AUTHOR_OF, MODES, NOTE_KINDS, Anchor, Box, ClaimAnchor, Comment, DoneMark, DoneStatus, Frame, ListedThread,
                                    ModeStatus)
 from ....core.review.claims import Claim, Claims, Proof
 from ....core.review.feedback import Feedback
@@ -23,7 +23,8 @@ THREAD_STATUSES = ("open", "resolved", "dismissed")
 SIDES = ("old", "new")
 ANCHOR_NEEDS = "anchor needs file, side (old|new), startLine and endLine (1 ≤ start ≤ end)"
 CLAIM_ANCHOR_NEEDS = ("claimAnchor needs title and result, commit and source as text, proof null or "
-                      "{verdict, text}, media null or {path}, and box null or {x, y, w, h} as whole numbers")
+                      "{verdict, text}, media null or {path}, box null or {x, y, w, h} as whole numbers, and frame null or "
+                      "{start, end} as seconds")
 PICTURE_NEEDS = "picture needs a PNG in base64"
 NAME_MAX = 100  # characters in a reviewer name or an agent name
 
@@ -133,7 +134,7 @@ def claim_anchor_from_json(anchor: Any) -> Optional[ClaimAnchor]:
                                                for k in ("commit", "title", "source", "result")) \
             or "title" not in anchor or "result" not in anchor:
         raise BadRequest(CLAIM_ANCHOR_NEEDS)
-    proof, media, box = anchor.get("proof"), anchor.get("media"), anchor.get("box")
+    proof, media, box, frame = anchor.get("proof"), anchor.get("media"), anchor.get("box"), anchor.get("frame")
     if proof is not None and (not isinstance(proof, dict) or not isinstance(proof.get("verdict"), str)
                               or not isinstance(proof.get("text"), str)):
         raise BadRequest(CLAIM_ANCHOR_NEEDS)
@@ -142,11 +143,15 @@ def claim_anchor_from_json(anchor: Any) -> Optional[ClaimAnchor]:
     if box is not None and (not isinstance(box, dict) or not all(
             isinstance(box.get(k), int) and not isinstance(box.get(k), bool) for k in ("x", "y", "w", "h"))):
         raise BadRequest(CLAIM_ANCHOR_NEEDS)
+    if frame is not None and (not isinstance(frame, dict) or not all(
+            isinstance(frame.get(k), (int, float)) and not isinstance(frame.get(k), bool) for k in ("start", "end"))):
+        raise BadRequest(CLAIM_ANCHOR_NEEDS)
     # The picture's hash is never read from a viewer: difftate gives it (open_thread)
     return ClaimAnchor(anchor.get("commit", ""), anchor["title"], anchor.get("source", ""), anchor["result"],
                        None if proof is None else Proof(proof["verdict"], proof["text"]),
                        None if media is None else media["path"],
-                       None if box is None else Box(box["x"], box["y"], box["w"], box["h"]))
+                       None if box is None else Box(box["x"], box["y"], box["w"], box["h"]),
+                       frame=None if frame is None else Frame(frame["start"], frame["end"]))
 
 
 def picture_from_json(picture: Any) -> Optional[bytes]:
@@ -177,13 +182,15 @@ def anchor_json(anchor: Anchor) -> Dict[str, Any]:
 
 def claim_anchor_json(anchor: ClaimAnchor) -> Dict[str, Any]:
     """The claim anchor; with a marked picture, its "media", "box" and "picture"
-    (its sha256: GET /api/threads/<id>/picture serves it), else null."""
+    (its sha256: GET /api/threads/<id>/picture serves it), and on a video its
+    "frame" ({start, end} in seconds), else null."""
     proof, box = anchor.proof, anchor.box
     return {"commit": anchor.commit, "title": anchor.title, "source": anchor.source, "result": anchor.result,
             "proof": None if proof is None else {"verdict": proof.verdict, "text": proof.text},
             "media": None if anchor.media is None else {"path": anchor.media},
             "box": None if box is None else {"x": box.x, "y": box.y, "w": box.w, "h": box.h},
-            "picture": anchor.picture}
+            "picture": anchor.picture,
+            "frame": None if anchor.frame is None else {"start": anchor.frame.start, "end": anchor.frame.end}}
 
 
 def comment_json(comment: Comment) -> Dict[str, Any]:

@@ -141,6 +141,17 @@ class Box:
     h: int
 
 
+FRAME_MAX = 24 * 60 * 60  # seconds: the latest frame time a video question may name
+
+
+@dataclass(frozen=True)
+class Frame:
+    """The time of the video frame a reviewer asks about, in seconds from the
+    video's start: one paused frame (<start> == <end>), or a range of them."""
+    start: float
+    end: float
+
+
 @dataclass(frozen=True)
 class ClaimAnchor:
     """A claim anchor (GLOSSARY.md, Anchor): a thread on a claim of claims.md,
@@ -151,7 +162,9 @@ class ClaimAnchor:
 
     With a marked picture (GLOSSARY.md), <media> is the path of the picture
     the reviewer drew on, as claims.md names it, <box> the box they drew, and
-    <picture> the sha256 of the marked picture: the three go together."""
+    <picture> the sha256 of the marked picture: the three go together. On a
+    video, <frame> is the time of the frame or the range of frames asked
+    about; the picture is one frame of it, and the box may be left out."""
     commit: str
     title: str
     source: str
@@ -160,6 +173,7 @@ class ClaimAnchor:
     media: Optional[str] = None
     box: Optional[Box] = None
     picture: Optional[str] = None
+    frame: Optional[Frame] = None
 
 
 @dataclass(frozen=True)
@@ -567,9 +581,14 @@ class Review:
                 raise NotAllowed("a thread has a code anchor or a claim anchor, not both")
             if not claim_anchor.title.strip() or not claim_anchor.result.strip():
                 raise NotAllowed("a claim anchor needs the claim's title and result")
-            marked = (claim_anchor.media, claim_anchor.box, claim_anchor.picture)
-            if any(part is not None for part in marked) and not all(marked):
-                raise NotAllowed("a marked picture needs the media path, the box and the picture")
+            # A marked picture is the media, the picture, and a box or (on a video) a frame time: a range
+            # may have no box (things move). Any one of them needs the rest
+            a = claim_anchor
+            whole = a.media is not None and a.picture is not None and (a.box is not None or a.frame is not None)
+            if any(part is not None for part in (a.media, a.picture, a.box, a.frame)) and not whole:
+                raise NotAllowed("a marked picture needs the media path, the box (or on a video the frame time) and the picture")
+            if a.frame is not None and not 0 <= a.frame.start <= a.frame.end <= FRAME_MAX:
+                raise NotAllowed(f"a frame time needs a start of 0 or more, and an end at or after it, at most {FRAME_MAX} seconds")
             box = claim_anchor.box
             if box is not None and (box.x < 0 or box.y < 0 or box.w < 1 or box.h < 1):
                 raise NotAllowed("a box needs x and y of 0 or more, and w and h of 1 or more")
