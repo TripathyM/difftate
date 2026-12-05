@@ -3892,6 +3892,9 @@ class ReviewExport(NeovimHarness, unittest.TestCase):
         nvim = self.nvim()
         nvim.command("DifftateOpen")
         self.drawn(nvim)
+        # Neovim reports the focus only after it drew the threads (report_focus in review.lua): a report
+        # that lands after the snapshot would show as an event of the export
+        wait_for("the focus report", lambda: '"type":"focus"' in "".join(self.events_text()))
         before = (self.api("GET", "/api/threads?view="), self.thread(tid))
         events = self.events_text()
 
