@@ -9,7 +9,7 @@ difftate owns this format and how claims are shown. The verification tools make 
 - `claims.md` sits at the top of the checked-out folder, next to `review-path.md`. Never commit it: a viewer warns when git tracks it.
 - Media (screenshots, videos) and the full report stay outside the repository, named by path.
 - difftate reads the file again at each request: rewrite it at any time.
-- The maker of `claims.md` vouches that the media it names hold no private data. difftate serves only the files `claims.md` names.
+- The maker of `claims.md` vouches that the media it names hold no private data. difftate serves only the files `claims.md` names (`GET /api/claims/media`): a `Thumbnail:` or a markdown link in a proof, exactly as written, absolute or from the folder's top. It serves only png, jpg, gif, webm and mp4 files, known by the end of their name and by their first bytes, that are regular files and no symlink, on a path with no `..`.
 
 ## Example
 

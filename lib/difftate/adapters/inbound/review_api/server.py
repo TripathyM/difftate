@@ -82,6 +82,12 @@ watcher serves. Naming another base switches the folder's review to it.
                                         viewers show) the path is cut down to the view's files,
                                         numbers kept, and "skipped" and "not_on_the_path" are the
                                         view's files only (?view= is all changes)
+  GET   /api/claims                     the verifier's claims (claims.md, read at each request):
+                                        docs/viewer-guide.md, 3.9 Claims
+  GET   /api/claims/media?path=<path>   a picture or video claims.md names now (a Thumbnail: or
+                                        a link in a proof), exactly as it names it: png, jpg, gif,
+                                        webm or mp4, by name and by first bytes, a regular file
+                                        and no symlink, no ".." in the path. 404 for anything else
   GET   /api/done                       whether the review is Done: {"done", "time", "commit" (the
                                         mark that made it Done: null when it isn't), "lastMark":
                                         {"kind": "done"|"undone"|"cleared", "time", "commit"} or
@@ -203,6 +209,7 @@ import json
 import os
 import re
 import secrets
+import shutil
 import socket
 import threading
 import urllib.error
@@ -214,6 +221,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from ....core.review.claims import BadClaims
 from ....core.review.review_path import BadReviewPath
+from ....core.review.use_cases.read_claims_media import ClaimMedia
 from ....core.review.model import AUTHOR_OF, CODING_AGENT, DIFFTATE, REVIEWER, SESSION, Conflict, CouldNotRead, NotAllowed, NotFound
 from .json_format import (NOTE_KINDS, BadRequest, agent_json, anchor_from_json, changeset_json, comment_json, done_json,
                           fields, mode_json, need, need_agent, need_bool, need_kind, need_mode, need_status, need_text,
@@ -250,9 +258,20 @@ PAGE_HEADERS = {
                                "frame-ancestors 'none'",
 }
 
+# A claim's media: never cached, never taken for another type, never run as a page
+MEDIA_HEADERS = {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+    "Content-Security-Policy": "default-src 'none'; sandbox",
+}
+
 
 class PlainText(str):
     """An answer that is text, not JSON (the export)."""
+
+
+# A claim's media, by its kind (core/review/use_cases/read_claims_media.py)
+MEDIA_TYPES = {"png": "image/png", "jpg": "image/jpeg", "gif": "image/gif", "webm": "video/webm", "mp4": "video/mp4"}
 
 
 def token_file(folder):
@@ -509,6 +528,9 @@ def _handler(folders, token, login, default_reviewer, page_url, on_stop):
         except BadClaims as e:
             return claims_json(None, f"claims.md can't be read: {e}")
 
+    def get_claims_media(s, q, p):
+        return s.review.read_claims_media((q.get("path") or [""])[0])
+
     def switch_view(s, q, p):
         return s.shown.switch(a_view(s, fields(p).get("view", "")))
 
@@ -636,6 +658,7 @@ def _handler(folders, token, login, default_reviewer, page_url, on_stop):
         ("GET", r"/api/feedback", lambda s, q, p: feedback_json(s.review.read_feedback(), s.review.about), True),
         ("GET", r"/api/review-path", get_review_path, True),
         ("GET", r"/api/claims", get_claims, True),
+        ("GET", r"/api/claims/media", get_claims_media, True),
         ("GET", r"/api/done", lambda s, q, p: done_json(s.review.read_done()), True),
         ("PUT", r"/api/done", put_done, True),
         ("GET", r"/api/mode", lambda s, q, p: mode_json(s.review.read_mode()), True),
@@ -681,6 +704,18 @@ def _handler(folders, token, login, default_reviewer, page_url, on_stop):
                 self.send_header(name, value)
             self.end_headers()
             self.wfile.write(data)
+
+        def _send_media(self, media):
+            """A claim's media, streamed (a video can be large): never cached, sniffed as another type or run."""
+            with media.file as f:
+                size = f.seek(0, os.SEEK_END)
+                f.seek(0)
+                self.send_response(200)
+                for name, value in (("Content-Type", MEDIA_TYPES[media.kind]), ("Content-Length", str(size)),
+                                    *MEDIA_HEADERS.items()):
+                    self.send_header(name, value)
+                self.end_headers()
+                shutil.copyfileobj(f, self.wfile)
 
         def _cookie_name(self):
             # Cookies don't keep ports apart: one name per watcher's port
@@ -755,6 +790,8 @@ def _handler(folders, token, login, default_reviewer, page_url, on_stop):
             except tuple(STATUS_OF) as e:
                 status = next(STATUS_OF[kind] for kind in type(e).__mro__ if kind in STATUS_OF)
                 return self._send(status, {"error": str(e)})
+            if isinstance(result, ClaimMedia):
+                return self._send_media(result)
             if isinstance(result, PlainText):
                 return self._send_bytes(200, "text/plain; charset=utf-8", result.encode())
             self._send(200, result)

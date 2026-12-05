@@ -7042,6 +7042,37 @@
  {
   "request": [
    "GET",
+   "/api/claims/media?path=greet.png",
+   null
+  ],
+  "status": 200,
+  "answer": "<image/png, 15 bytes>"
+ },
+ {
+  "request": [
+   "GET",
+   "/api/claims/media?path=other.png",
+   null
+  ],
+  "status": 404,
+  "answer": {
+   "error": "not found"
+  }
+ },
+ {
+  "request": [
+   "GET",
+   "/api/claims/media?path=run.log",
+   null
+  ],
+  "status": 404,
+  "answer": {
+   "error": "not found"
+  }
+ },
+ {
+  "request": [
+   "GET",
    "/api/done",
    null
   ],
