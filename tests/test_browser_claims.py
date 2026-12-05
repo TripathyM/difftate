@@ -181,6 +181,63 @@ class TheSummary(Pages):
         self.assertEqual(got, ["desk-check.md can't be read: no Commit: line before the first AC", ""])
 
 
+TOGGLE = """const { toggleOnlyNotVerified, followClaim } = await import("{CLAIMS}");"""
+
+
+class TheToggle(Pages):
+    """"Only not VERIFIED" hides the ACs that hold; it is page state (#376, AC 4 and AC 5)."""
+
+    def test_on_it_shows_failed_open_and_stale_only_and_off_the_held_ones_fold_again(self):
+        steps = TOGGLE + """
+const before = [body().toggle, body().summary];
+s = toggleOnlyNotVerified(s);
+const on = [body().toggle, SHAPE_, body().summary];
+s = toggleOnlyNotVerified(s);
+const off = [body().toggle, SHAPE_];""".replace("SHAPE_", SHAPE)
+
+        before, on, off = self.page("[before, on, off]", page_with(SIX), steps=steps)
+
+        self.assertEqual(before, [{"on": False}, "3 VERIFIED · 1 FAILED · 1 OPEN · 1 Stale"])
+        self.assertEqual(on, [{"on": True}, ["5 FAILED open", "6 OPEN open", "4 ~VERIFIED~ open"],
+                              "3 VERIFIED · 1 FAILED · 1 OPEN · 1 Stale"])
+        self.assertEqual(off, [{"on": False}, ["5 FAILED open", "6 OPEN open", "4 ~VERIFIED~ open",
+                                               "1 VERIFIED folded", "2 VERIFIED folded", "3 VERIFIED folded"]])
+
+    def test_with_every_ac_verified_it_says_so_and_shows_no_ac(self):
+        steps = TOGGLE + "\nconst said = body().allHidden;\ns = toggleOnlyNotVerified(s);"
+
+        got = self.page(f"[said, body().allHidden, {SHAPE}]", page_with(ALL_VERIFIED), steps=steps)
+
+        self.assertEqual(got, ["", "Every AC is VERIFIED.", []])
+
+    def test_with_no_summary_there_is_no_toggle(self):
+        other = released("GET", "/api/desk-check", lambda a: (a["deskCheck"] or {}).get("anotherBranch"))
+        broken = {"deskCheck": None, "problem": "desk-check.md can't be read: no Commit: line before the first AC"}
+
+        got = [self.page("body().toggle", page_with(one)) for one in (other, broken)]
+
+        self.assertEqual(got, [None, None])
+
+    def test_it_is_off_when_the_page_loads_again(self):
+        steps = TOGGLE + """
+s = toggleOnlyNotVerified(s);
+s = st.polled(st.initialState(null), ANSWERS_);""".replace("ANSWERS_", json.dumps(page_with(SIX)))
+
+        got = self.page(f"[body().toggle, {SHAPE}.length]", page_with(SIX), steps=steps)
+
+        self.assertEqual(got, [{"on": False}, 6])
+
+    def test_following_a_thread_link_to_a_hidden_ac_turns_it_off_and_opens_the_ac(self):
+        steps = TOGGLE + """
+s = toggleOnlyNotVerified(s);
+s = st.showTab(s, "conversation");
+s = followClaim(s, "on-ac-2", 2);"""
+
+        got = self.page(f"[page().tab, body().toggle, {SHAPE}.find((c) => c.startsWith('2 '))]", page_with(SIX), steps=steps)
+
+        self.assertEqual(got, ["desk-check", {"on": False}, "2 VERIFIED open"])
+
+
 ONE = "[...body().first, ...body().folded].find((c) => c.number === 1)"
 
 
@@ -282,7 +339,7 @@ import * as st from "{STATE}";
 import { claimsTab } from "{CLAIMS}";
 import { filesChanged } from "{FILES}";
 DOCUMENT
-const fetched = [], opened = [], watched = [];
+const fetched = [], opened = [], watched = [], toggled = [];
 globalThis.IntersectionObserver = class {
   constructor(seen) { this.seen = seen; this.nodes = new Set(); watched.push(this); }
   observe(n) { this.nodes.add(n); }
@@ -295,7 +352,7 @@ const shape = (n) => [n.tag, Object.assign(n.className ? { class: n.className } 
 const polled = st.polled(st.initialState("desk-check"), ANSWERS);
 m.drawClaims(claimsTab(polled, filesChanged(polled).files), {
   media: (path) => { fetched.push(path); return new Promise(() => {}); },
-  openMedia: (shown) => opened.push(shown), followCode() {}, setOpen() {},
+  openMedia: (shown) => opened.push(shown), followCode() {}, setOpen() {}, toggleOnlyNotVerified: () => toggled.push(true),
 });
 """
 
@@ -365,3 +422,26 @@ class AProofWithMedia(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@unittest.skipUnless(shutil.which("node"), "needs node")
+class TheSummaryDrawn(unittest.TestCase):
+    def drawn(self, show, answer, steps=""):
+        script = DRAWN.replace("DOCUMENT", DOCUMENT).replace("ANSWERS", json.dumps(page_with(answer)))
+        return run_js("draw_claims", f"{script}{steps}\nconsole.log(JSON.stringify({show}));")
+
+    def test_the_line_shows_above_the_acs_with_the_toggle_beside_it_which_turns_it_on(self):
+        show = 'all(document.getElementById("claims-summary")).filter((n) => ["strong", "button"].includes(n.tag)).map((n) => [n.tag, n.textContent, n.attrs["aria-pressed"]])'
+
+        got, toggled = self.drawn(f"[{show}, toggled]", SIX,
+                                  steps='all(document.getElementById("claims-summary")).find((n) => n.tag === "button").click();')
+
+        self.assertEqual(got, [["strong", "3 VERIFIED · 1 FAILED · 1 OPEN · 1 Stale", None], ["button", "Only not VERIFIED", "false"]])
+        self.assertEqual(toggled, [True])
+
+    def test_with_no_summary_there_is_no_line_and_no_toggle(self):
+        other = released("GET", "/api/desk-check", lambda a: (a["deskCheck"] or {}).get("anotherBranch"))
+
+        got = self.drawn('all(document.getElementById("claims-summary")).length', other)
+
+        self.assertEqual(got, 1)  # the empty slot only
