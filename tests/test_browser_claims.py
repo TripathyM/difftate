@@ -180,5 +180,22 @@ class AClaim(Pages):
         self.assertEqual(got, [["app.py", "Claims: 1, 3"], ["lib.py", "Claim: 3"]])
 
 
+    def test_another_branch_s_claims_name_no_file_here_and_jump_nowhere(self):
+        code = [{"file": "app.py", "ranges": [[1, 1]]}]
+        other = page_with(with_claims(claim(1, "OPEN", code=code), branch="feature/old", checkedOut="main", anotherBranch=True))
+
+        refs = self.page(f"{ONE}.code.map((r) => [r.text, r.target])", other)
+        header = self.page("body().files.map((f) => f.claims)", other, address="files")
+
+        self.assertEqual((refs, header), ([["app.py:1", None]], ["", ""]))
+
+    def test_only_a_verified_claim_that_holds_folds(self):
+        items = [claim(1, "VERIFIED"), claim(2, "VERIFIED", stale=True), claim(3, "FAILED")]
+
+        got = self.page("[...body().first, ...body().folded].map((c) => [c.number, c.foldable])", page_with(with_claims(*items)))
+
+        self.assertEqual(got, [[3, False], [2, False], [1, True]])
+
+
 if __name__ == "__main__":
     unittest.main()
