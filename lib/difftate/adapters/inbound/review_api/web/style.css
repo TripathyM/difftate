@@ -394,6 +394,16 @@ kbd { min-width: 24px; padding: 0 4px; border: 1px solid var(--borderColor-defau
 .verdict.pass, .verdict.model-ok { color: var(--fgColor-success); }
 .verdict.fail, .verdict.model-doubt { color: var(--fgColor-danger); }
 .verdict.question, .verdict.not-run { color: var(--fgColor-attention); }
+/* Threads on a claim or a proof (#357): Ask on a proof line shows when pointed at; Answer always */
+.claim-top { display: flex; align-items: baseline; gap: var(--space-sm); }
+.claim-top > :first-child { flex: 1; }
+.thread-count { color: var(--fgColor-muted); font-size: 12px; font-weight: 400; }
+.proof .thread-count { margin-left: var(--space-sm); }
+.btn.ask { margin-left: var(--space-sm); padding: 0 var(--space-sm); font-size: 12px; }
+.proof .btn.ask:not(.always) { visibility: hidden; }
+.proof:hover .btn.ask, .proof:focus-within .btn.ask { visibility: visible; }
+.proof-threads:not(:empty), .claim-threads:not(:empty) { margin: var(--space-xs) 0 var(--space-sm); }
+#claims-gone { margin-top: var(--space-md); }
 .media-view img, .media-view video { display: block; max-width: 100%; margin: 0 auto; }
 .file-claims { color: var(--fgColor-accent); font-size: 12px; white-space: nowrap; }
 .file-claims:hover { text-decoration: underline; }
