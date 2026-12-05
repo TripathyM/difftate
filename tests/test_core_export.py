@@ -17,7 +17,7 @@ from core_fakes import FakeCode, FakeHistory, FakePictures, png  # noqa: E402
 from difftate.adapters.outbound.memory_store import MemoryStore  # noqa: E402
 from difftate.core.changes.model import ChangesSince  # noqa: E402
 from difftate.core.review.claims import Proof  # noqa: E402
-from difftate.core.review.model import Anchor, Box, ClaimAnchor, CouldNotRead, NotesInProgress, NotFound  # noqa: E402
+from difftate.core.review.model import Anchor, Box, ClaimAnchor, CouldNotRead, Frame, NotesInProgress, NotFound  # noqa: E402
 from difftate.core.review.use_cases.add_comment import add_comment  # noqa: E402
 from difftate.core.review.use_cases.end_run import end_run  # noqa: E402
 from difftate.core.review.use_cases.export_review import export_review  # noqa: E402
@@ -324,6 +324,21 @@ class AClaimThread(ExportTest):
         self.assertIn("Media: /tmp/run/greet.png\nBox: 1 2 3 4 (x y w h, pixels of the media)\n"
                       f"Picture: /pictures/{sha}.png (the media with the box drawn on it: open it)\n"
                       "reviewer: Why this word?", text)
+
+
+    def test_on_a_video_frame_has_the_frame_time_and_says_more_frames_may_be_taken(self):
+        self.code.claims = ("Branch: feature\nCommit: 9c41e07\n\n## Greets\nSource: ticket line 1\nResult: VERIFIED\n\n"
+                            "- PASS: the e2e [video](/tmp/run/e2e.mp4)\n")
+        pictures = FakePictures()
+        tid = open_thread(self.store, self.notes, self.code, self.history, "reviewer", "What moves here?",
+                          claim_anchor=ClaimAnchor("9c41e07", "Greets", "ticket line 1", "VERIFIED",
+                                                   media="/tmp/run/e2e.mp4", frame=Frame(3.25, 3.25)),
+                          picture=png(10, 10), pictures=pictures).thread.id
+
+        text = export_review(self.store, self.notes, self.code, reply_command, thread=tid[:8], pictures=pictures)
+
+        self.assertIn("Media: /tmp/run/e2e.mp4\nFrame: 0:03.25\nPicture: ", text)
+        self.assertIn("'Frame:' or 'Frames:'", text)
 
 
 if __name__ == "__main__":

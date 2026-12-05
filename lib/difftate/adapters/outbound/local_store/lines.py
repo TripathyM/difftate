@@ -11,7 +11,7 @@ existing reviews hold):
 An "opened" line has "claimAnchor" (after "time") only for a thread on a
 claim, so a line from before claim anchors reads back as it was written; its
 "media", "box" and "picture" (the marked picture's sha256) only with a marked
-picture.
+picture, and "frame" ({start, end}) only on a video's frame.
 A "done" line has "reviewPath", the review path's text, only when there was a file.
 A "note" line is a note's final body: notes are stored only once final. A
 note given to the store before it is final (the core gives none: lasting)
@@ -35,7 +35,7 @@ from typing import Any, Dict, List, Optional
 
 from ....core.review.claims import Proof
 from ....core.review.model import (
-    AgentOverridden, Anchor, Box, ClaimAnchor, Comment, CommentAdded, DoneCleared, DoneMarked, DoneUndone, Event, FileViewed, FocusChanged, ModeChanged, NoteWritten,
+    AgentOverridden, Anchor, Box, ClaimAnchor, Comment, CommentAdded, DoneCleared, DoneMarked, DoneUndone, Event, FileViewed, FocusChanged, Frame, ModeChanged, NoteWritten,
     ReviewSubmitted, RunEnded, RunStarted, ThreadMoved, ThreadOpened, ThreadOutdated, ThreadStatusChanged,
 )
 
@@ -51,11 +51,11 @@ def _anchor(line: Optional[Dict[str, Any]]) -> Optional[Anchor]:
 def _claim_anchor(line: Optional[Dict[str, Any]]) -> Optional[ClaimAnchor]:
     if line is None:
         return None
-    proof, box = line.get("proof"), line.get("box")
+    proof, box, frame = line.get("proof"), line.get("box"), line.get("frame")
     return ClaimAnchor(line["commit"], line["title"], line["source"], line["result"],
                        None if proof is None else Proof(proof["verdict"], proof["text"]),
                        line.get("media"), None if box is None else Box(box["x"], box["y"], box["w"], box["h"]),
-                       line.get("picture"))
+                       line.get("picture"), None if frame is None else Frame(frame["start"], frame["end"]))
 
 
 def _comment(line: Dict[str, Any]) -> Comment:
@@ -125,13 +125,16 @@ def _anchor_line(anchor: Optional[Anchor]) -> Optional[Dict[str, Any]]:
 
 def _claim_anchor_line(anchor: ClaimAnchor) -> Dict[str, Any]:
     """The claim anchor as JSON: as the review API writes it, but a line has
-    "media", "box" and "picture" only with a marked picture."""
+    "media", "box" and "picture" only with a marked picture, and "frame" only
+    on a video's frame."""
     proof, box = anchor.proof, anchor.box
     line = {"commit": anchor.commit, "title": anchor.title, "source": anchor.source, "result": anchor.result,
             "proof": None if proof is None else {"verdict": proof.verdict, "text": proof.text}}
     if anchor.picture is not None:
         line.update(media=anchor.media, box=None if box is None else {"x": box.x, "y": box.y, "w": box.w, "h": box.h},
                     picture=anchor.picture)
+    if anchor.frame is not None:
+        line["frame"] = {"start": anchor.frame.start, "end": anchor.frame.end}
     return line
 
 

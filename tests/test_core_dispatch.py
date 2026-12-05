@@ -28,7 +28,7 @@ from difftate.core.dispatch.use_cases.poll import poll  # noqa: E402
 from difftate.core.dispatch.use_cases.recover_runs import recover_runs  # noqa: E402
 from difftate.core.changes.model import ChangesSince  # noqa: E402
 from difftate.core.review.claims import Proof  # noqa: E402
-from difftate.core.review.model import Anchor, Box, ClaimAnchor, CouldNotRead, Review, RunEnded  # noqa: E402
+from difftate.core.review.model import Anchor, Box, ClaimAnchor, Frame, CouldNotRead, Review, RunEnded  # noqa: E402
 from difftate.main import bind_review  # noqa: E402
 
 
@@ -369,6 +369,43 @@ class ThePromptOfAThreadWithAMarkedPicture(DispatchTest):
 
         self.assertIn("Result: FAILED\nMedia: /tmp/run-2/banner.png\nBox: 10 20 30 40", agent.started[0][0])
         self.assertIn(f"### Thread {tid[:8]}", agent.started[0][0])
+
+
+class ThePromptOfAThreadOnAVideoFrame(DispatchTest):
+    """A box on a paused frame, or a range of frames (#359): the prompt names
+    the video, the frame time or the range, and the one frame as a picture."""
+    def setUp(self):
+        super().setUp()
+        self.code.claims = CLAIMS
+        self.code.since = {"9c41e07": ChangesSince((), 0)}
+        self.review = bind_review(self.store, self.code, FakeHistory(), {"id": "r", "branch": "feature", "base": "main"},
+                                  pictures=FakePictures())
+        self.dispatch = Dispatch(self.review, clock=self.clock)
+
+    def prompt_on(self, claim_anchor):
+        self.review.open_thread("reviewer", "Why empty here?", claim_anchor=replace(
+            DECLINED, media="/tmp/run-2/e2e.webm", **claim_anchor), picture=png(100, 100))
+        agent = FakeCodingAgent(FakeRun([[Finished(True), Exited(0)]]))
+        self.poll(agent)
+        return agent.started[0][0]
+
+    def test_a_paused_frame_has_its_time_and_the_box_on_that_frame(self):
+        sha = hashlib.sha256(png(100, 100)).hexdigest()
+
+        text = self.prompt_on(dict(frame=Frame(75.5, 75.5), box=Box(10, 20, 30, 40)))
+
+        self.assertIn("Media: /tmp/run-2/e2e.webm\nFrame: 1:15.50\nBox: 10 20 30 40 (x y w h, pixels of the media)\n"
+                      f"Picture: /pictures/{sha}.png (a frame of the video with the box drawn on it: open it)\n"
+                      "reviewer (new): Why empty here?", text)
+
+    def test_a_range_has_its_start_and_end_and_its_first_frame_as_the_picture(self):
+        text = self.prompt_on(dict(frame=Frame(1.0, 4.5)))
+
+        self.assertIn("Media: /tmp/run-2/e2e.webm\nFrames: 0:01.00\u20130:04.50\nPicture: ", text)
+        self.assertIn("(the first frame of the range: open it)", text)
+
+    def test_its_rules_say_the_coding_agent_may_take_more_frames_itself(self):
+        self.assertIn("'Frame:' or 'Frames:'", self.prompt_on(dict(frame=Frame(1.0, 4.5))))
 
 
 class ARunWithNoReply(DispatchTest):
