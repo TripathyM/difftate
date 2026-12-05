@@ -4,6 +4,7 @@ The memory store (an adapter) keeps the review. These stand in for git, the
 review history, the coding agent, the reporter and the clock.
 """
 import difflib
+import io
 import hashlib
 import os
 import sys
@@ -37,13 +38,16 @@ class FakeCode:
     sets it again to rewrite the file. <claims> is the text of claims.md the
     same way, <claims_tracked> whether git tracks it, and <since> what changed
     since a commit ({commit: ChangesSince}; a commit not in it is unknown).
+    <media> are the files outside the repository a claims.md may name
+    ({path: bytes}).
     <checked_out_as> is the name of the branch checked out while the review's
     branch is.
     """
 
     def __init__(self, files, commit="commit-1", diff_hashes=None, on_branch=True, base=None, views=None,
-                 messages=None, review_path=None, claims=None, claims_tracked=False, since=None):
+                 messages=None, review_path=None, claims=None, claims_tracked=False, since=None, media=None):
         self.files = files
+        self.media = dict(media or {})
         self.review_path = review_path
         self.claims = claims
         self.tracked = claims_tracked
@@ -125,6 +129,9 @@ class FakeCode:
 
     def claims_tracked(self):
         return self.tracked
+
+    def open_media(self, path):
+        return io.BytesIO(self.media[path]) if path in self.media else None
 
     def changes_since(self, commit):
         return self.since.get(commit)

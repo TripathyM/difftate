@@ -223,6 +223,8 @@ A thread, as every call returns it:
              "thumbnail": "/tmp/verify-runs/42/login.png"}]}}
 ```
 
+- `GET /api/claims/media` with `?path=<path>` sends nothing. Returns the picture or video at `<path>` (`image/png`, `image/jpeg`, `image/gif`, `video/webm` or `video/mp4`), when the `claims.md` there now names it: a `thumbnail`, or a link in a proof's `text`. Send the path exactly as `claims.md` writes it, URL-encoded. Anything else gets 404: a path it doesn't name, another type, a file whose first bytes are not its type, a symlink, or a path with `..`.
+
 **Rules.**
 
 - Read it again when you poll: the verifier may rewrite it at any time.
@@ -232,7 +234,7 @@ A thread, as every call returns it:
 - With `trackedByGit` true, warn that `claims.md` is committed or added to git: it should never be.
 - `source`, `report` and `thumbnail` may be `""` or `null`: show nothing for them. A proof's `text` is markdown.
 - `code` names the files a claim is about, with new-file `ranges` as in the review path (`[]`: the whole file); a claim row can open that code. `[]` for none.
-- The viewer reads `claims.md` through this call only, and never writes it.
+- The viewer reads `claims.md` and its media through these calls only, and never writes them. Media need the token like every call: a browser page fetches them and shows what it got.
 
 ### Calls that are not a capability
 

@@ -117,10 +117,13 @@ def serve(repo, folder, history):
 
 
 def answer_of(response):
-    """What the API answered: its JSON, or its text for a text/plain answer (the export)."""
+    """What the API answered: its JSON, its text for a text/plain answer (the export), or for media
+    (a claim's picture or video) its type and size, as text."""
     data = response.read()
     if response.headers.get_content_type() == "text/plain":
         return data.decode("utf-8")
+    if response.headers.get_content_maintype() in ("image", "video"):
+        return f"<{response.headers.get_content_type()}, {len(data)} bytes>"
     return json.loads(data or b"null")
 
 
@@ -516,7 +519,16 @@ class TheReviewApi(unittest.TestCase):
         call("GET", "/api/claims")
         self.write("claims.md", "## No branch\n")
         call("GET", "/api/claims")
-        os.remove(os.path.join(self.repo, "claims.md"))
+
+        # A claim's media: one claims.md names, one it doesn't, and one of a type that is never served
+        self.write("claims.md", CLAIMS.replace("<commit>", head) + "- PASS: [shot](greet.png), [log](run.log)\n")
+        with open(os.path.join(self.repo, "greet.png"), "wb") as f:
+            f.write(b"\x89PNG\r\n\x1a\n" + b"picture")
+        self.write("run.log", "a log\n")
+        for path in ("greet.png", "other.png", "run.log"):
+            call("GET", "/api/claims/media?path=" + path)
+        for name in ("claims.md", "greet.png", "run.log"):
+            os.remove(os.path.join(self.repo, name))
 
         # Done
         call("GET", "/api/done")
@@ -1232,6 +1244,130 @@ class TheClaimsRoute(ServedOnFakes, unittest.TestCase):
         self.serve()
 
         self.assertEqual(self.ask("GET", "/api/claims", token=False), (401, {"error": "missing or wrong token"}))
+
+
+PNG = b"\x89PNG\r\n\x1a\n" + b"picture"
+
+
+def ask_media(api, path, token=True):
+    """GET /api/claims/media?path=<path> about the folder the API serves: (status, Content-Type, the bytes)."""
+    url = with_folder("/api/claims/media?path=" + urllib.parse.quote(path, safe=""), api.test_folder)
+    headers = {"Authorization": f"Bearer {api.token}"} if token else {}
+    req = urllib.request.Request(api.address().url + url, headers=headers)
+    try:
+        with urllib.request.urlopen(req, timeout=10) as r:
+            return r.status, r.headers.get("Content-Type"), r.read()
+    except urllib.error.HTTPError as e:
+        with e:
+            return e.code, e.headers.get("Content-Type"), e.read()
+
+
+class TheClaimsMediaRoute(ServedOnFakes, unittest.TestCase):
+    """GET /api/claims/media: a picture or video the folder's claims.md names,
+    and nothing else (docs/claims-format.md). Everything refused is 404."""
+
+    CLAIMS = ("Branch: feature\nCommit: c0ffee1\n\n"
+              "## Login works\nResult: VERIFIED\nThumbnail: /runs/login.png\n\n"
+              "- PASS: the e2e login flow, [video](/runs/login.webm)\n")
+
+    def serve_media(self, media, claims=None):
+        self.serve(code=FakeCode({"app.py": "x = 1\n"}, claims=claims or self.CLAIMS, media=media))
+
+    def media(self, path, token=True):
+        return ask_media(self.api, path, token)
+
+    def test_it_serves_a_thumbnail_claims_md_names_with_its_type(self):
+        self.serve_media({"/runs/login.png": PNG})
+
+        self.assertEqual(self.media("/runs/login.png"), (200, "image/png", PNG))
+
+    def test_it_serves_a_video_a_proof_links_to(self):
+        webm = b"\x1a\x45\xdf\xa3" + b"video"
+        self.serve_media({"/runs/login.webm": webm})
+
+        self.assertEqual(self.media("/runs/login.webm"), (200, "video/webm", webm))
+
+    def test_a_path_that_only_resembles_a_named_one_is_not_found(self):
+        # Each is a real file: only the name claims.md writes is served
+        tricks = ("/runs/../runs/login.png", "/runs/./login.png", "/runs//login.png", "runs/login.png",
+                  "/runs/login.png/", " /runs/login.png", "/runs/login.png ", "/RUNS/login.png", "/runs/login.PNG",
+                  "/runs/login.png%00", "/runs/login", "/runs/other.png", "", "/etc/passwd")
+        self.serve_media({path: PNG for path in tricks})
+
+        for path in tricks:
+            with self.subTest(path=path):
+                self.assertEqual(self.media(path)[0], 404)
+
+    def test_a_named_file_of_another_type_is_not_found(self):
+        named = ("/runs/report.html", "/runs/log.txt", "/runs/login.svg", "/runs/login.jpeg", "/runs/login",
+                 "/runs/.png", "/home/me/.ssh/id_rsa", "/runs/login.png.txt")
+        claims = ("Branch: feature\nCommit: c0ffee1\nReport: /runs/report.html\n\n## Login works\nResult: VERIFIED\n"
+                  + "".join(f"- PASS: [proof]({path})\n" for path in named))
+        self.serve_media({path: PNG for path in named}, claims)
+
+        for path in named:
+            with self.subTest(path=path):
+                self.assertEqual(self.media(path)[0], 404)
+
+    def test_a_named_path_through_a_parent_folder_is_not_found(self):
+        named = ("/runs/../etc/login.png", "../login.png", "runs/../../login.png")
+        claims = ("Branch: feature\nCommit: c0ffee1\n\n## Login works\nResult: VERIFIED\n"
+                  + "".join(f"- PASS: [proof]({path})\n" for path in named))
+        self.serve_media({path: PNG for path in named}, claims)
+
+        for path in named:
+            with self.subTest(path=path):
+                self.assertEqual(self.media(path)[0], 404)
+
+    def test_a_named_file_that_is_not_there_is_not_found(self):
+        self.serve_media({})
+
+        self.assertEqual(self.media("/runs/login.png"), (404, "application/json", b'{"error": "not found"}'))
+
+    def test_a_named_file_whose_bytes_are_not_its_type_is_not_found(self):
+        # A file that changed type: login.png rewritten as text, or as a video
+        for content in (b"-----BEGIN PRIVATE KEY-----\n", b"", b"\x1a\x45\xdf\xa3video", b"<svg onload=alert(1)>"):
+            with self.subTest(content=content):
+                self.serve_media({"/runs/login.png": content})
+
+                self.assertEqual(self.media("/runs/login.png")[0], 404)
+
+    def test_each_type_is_known_by_its_first_bytes(self):
+        files = {"/runs/a.png": PNG, "/runs/b.jpg": b"\xff\xd8\xffjpeg", "/runs/c.gif": b"GIF89agif",
+                 "/runs/d.gif": b"GIF87agif", "/runs/e.webm": b"\x1a\x45\xdf\xa3webm",
+                 "/runs/f.mp4": b"\x00\x00\x00\x18ftypmp42"}
+        claims = ("Branch: feature\nCommit: c0ffee1\n\n## Login works\nResult: VERIFIED\n"
+                  + "".join(f"- PASS: [proof]({path})\n" for path in files))
+        self.serve_media(files, claims)
+
+        self.assertEqual([self.media(path)[:2] for path in files],
+                         [(200, "image/png"), (200, "image/jpeg"), (200, "image/gif"), (200, "image/gif"),
+                          (200, "video/webm"), (200, "video/mp4")])
+
+    def test_it_needs_the_token(self):
+        self.serve_media({"/runs/login.png": PNG})
+
+        self.assertEqual(self.media("/runs/login.png", token=False)[0], 401)
+
+    def test_media_is_never_cached_sniffed_or_run(self):
+        self.serve_media({"/runs/login.png": PNG})
+        url = with_folder("/api/claims/media?path=/runs/login.png", self.api.test_folder)
+        req = urllib.request.Request(self.api.address().url + url, headers={"Authorization": f"Bearer {self.api.token}"})
+
+        with urllib.request.urlopen(req, timeout=10) as r:
+            headers = {k: r.headers[k] for k in ("Cache-Control", "X-Content-Type-Options", "Content-Security-Policy")}
+
+        self.assertEqual(headers, {"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
+                                   "Content-Security-Policy": "default-src 'none'; sandbox"})
+
+    def test_with_no_claims_md_or_one_out_of_shape_nothing_is_found(self):
+        code = FakeCode({"app.py": "x = 1\n"}, media={"/runs/login.png": PNG})
+        self.serve(code=code)
+        self.assertEqual(self.media("/runs/login.png"), (404, "application/json", b'{"error": "not found"}'))
+
+        code.claims = "Thumbnail: /runs/login.png\n## Login works\nThumbnail: /runs/login.png\n"  # no Branch:
+
+        self.assertEqual(self.media("/runs/login.png")[0], 404)
 
 
 class TheAgentRoutes(ServedOnFakes, unittest.TestCase):

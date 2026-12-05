@@ -29,10 +29,11 @@ from __future__ import annotations
 
 import os
 import re
+import stat
 import subprocess
 import time
 from dataclasses import replace
-from typing import Callable, Collection, NamedTuple, Dict, FrozenSet, Iterable, List, Optional, Sequence, Set, Tuple
+from typing import BinaryIO, Callable, Collection, NamedTuple, Dict, FrozenSet, Iterable, List, Optional, Sequence, Set, Tuple
 
 from ....core.changes.model import Changeset, ChangesSince, FileInView, Hunk, Snapshot, Versions
 from ....core.review.model import CouldNotRead
@@ -276,6 +277,18 @@ class GitCodeReader:
 
     def claims_tracked(self) -> bool:
         return self._run("ls-files", "--error-unmatch", "--", CLAIMS)[0] == 0
+
+    def open_media(self, path: str) -> Optional[BinaryIO]:
+        # O_NOFOLLOW: the file itself must be no link (its name could be a picture's, its target a key);
+        # the folders on the way may be (/tmp is one on macOS). O_NONBLOCK: a named pipe doesn't hang.
+        try:
+            fd = os.open(os.path.join(self.top, path), os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        except OSError:
+            return None
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            os.close(fd)
+            return None
+        return os.fdopen(fd, "rb")
 
     def changes_since(self, commit: str) -> Optional[ChangesSince]:
         # A file moved is changed under both names: a claim may name the old one
