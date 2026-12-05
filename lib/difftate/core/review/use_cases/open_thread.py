@@ -3,6 +3,8 @@ the changeset as a whole."""
 from __future__ import annotations
 
 import hashlib
+import posixpath
+import struct
 from dataclasses import replace
 from typing import Optional, Tuple, Union
 
@@ -13,6 +15,7 @@ from ..ports import ForKeepingPictures, ForKeepingTheReview, ForRecordingReviewH
 from .read_claims_media import SIGNATURES, named_media
 
 PICTURE_MAX = 5 * 1024 * 1024  # bytes in a marked picture
+PICTURES = ("png", "jpg", "gif")  # the media a box is drawn on: a video's frame is #359's
 
 
 def open_thread(store: ForKeepingTheReview, notes: NotesInProgress, code: ForReadingTheCode,
@@ -27,8 +30,9 @@ def open_thread(store: ForKeepingTheReview, notes: NotesInProgress, code: ForRea
     kept then.
 
     <picture> is a marked picture (GLOSSARY.md), the bytes a viewer sent: a
-    PNG of at most PICTURE_MAX bytes, of a claim anchor with a media path
-    that claims.md names now and a box. It is kept in <pictures> by its
+    PNG of at most PICTURE_MAX bytes, of a claim anchor with the path of a
+    picture that claims.md names now and a box inside the PNG (it is the
+    picture with the box drawn on it, at the picture's size). It is kept in <pictures> by its
     sha256, which the claim anchor keeps; NotAllowed otherwise."""
     if picture is not None and claim_anchor is None:
         raise NotAllowed("a marked picture needs a claim anchor")
@@ -82,9 +86,22 @@ def _checked(code: ForReadingTheCode, claim_anchor: ClaimAnchor, picture: Option
         return None
     if len(picture) > PICTURE_MAX:
         raise NotAllowed(f"a marked picture is at most {PICTURE_MAX // (1024 * 1024)} MB")
-    if not SIGNATURES["png"].match(picture):
+    size = _png_size(picture)
+    if size is None:
         raise NotAllowed("a marked picture is a PNG")
-    if claim_anchor.media is None or claim_anchor.media not in named_media(code):
-        raise NotAllowed("a marked picture is of media claims.md names now")
+    media = claim_anchor.media
+    if media is None or posixpath.splitext(media)[1][1:].lower() not in PICTURES or media not in named_media(code):
+        raise NotAllowed("a marked picture is of a picture claims.md names now")
+    box = claim_anchor.box
+    if box is not None and (box.x + box.w > size[0] or box.y + box.h > size[1]):
+        raise NotAllowed("a box is inside the picture")
     return hashlib.sha256(picture).hexdigest()
+
+
+def _png_size(data: bytes) -> Optional[Tuple[int, int]]:
+    """The (width, height) a PNG's IHDR chunk gives, right after its signature; None for no PNG."""
+    if not SIGNATURES["png"].match(data) or data[12:16] != b"IHDR" or len(data) < 24:
+        return None
+    width, height = struct.unpack(">II", data[16:24])
+    return (width, height) if width and height else None
 

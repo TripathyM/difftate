@@ -17,7 +17,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "lib"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from core_fakes import FakeClock, FakeCode, FakeCodingAgent, FakeHistory, FakePictures, FakeReporter, FakeRun  # noqa: E402
+from core_fakes import FakeClock, FakeCode, FakeCodingAgent, FakeHistory, FakePictures, FakeReporter, FakeRun, png  # noqa: E402
 from difftate.adapters.outbound.memory_store import MemoryStore  # noqa: E402
 from difftate.core.dispatch.model import (  # noqa: E402
     Dispatch, Exited, Finished, ModelChosen, Output, Reply, Said, AgentSessionStarted, Step, Unparsed,
@@ -344,13 +344,13 @@ class ThePromptOfAThreadWithAMarkedPicture(DispatchTest):
 
     def started_on(self, claim_anchor):
         tid = self.review.open_thread("reviewer", "Why empty here?", claim_anchor=claim_anchor,
-                                      picture=b"\x89PNG\r\n\x1a\nmarked").thread.id
+                                      picture=png(100, 100)).thread.id
         agent = FakeCodingAgent(FakeRun([[Finished(True), Exited(0)]]))
         self.poll(agent)
         return tid, agent.started[0][0]
 
     def test_it_has_the_media_the_box_and_where_the_picture_is_after_the_claim(self):
-        sha = hashlib.sha256(b"\x89PNG\r\n\x1a\nmarked").hexdigest()
+        sha = hashlib.sha256(png(100, 100)).hexdigest()
 
         _, text = self.started_on(replace(DECLINED, media="/tmp/run-2/banner.png", box=Box(10, 20, 30, 40)))
 
@@ -362,7 +362,7 @@ class ThePromptOfAThreadWithAMarkedPicture(DispatchTest):
     def test_an_outdated_one_keeps_them_after_the_copy(self):
         tid = self.review.open_thread("reviewer", "Why empty here?", claim_anchor=replace(
             DECLINED, media="/tmp/run-2/banner.png", box=Box(10, 20, 30, 40)),
-            picture=b"\x89PNG\r\n\x1a\nmarked").thread.id
+            picture=png(100, 100)).thread.id
         self.code.claims = None
         agent = FakeCodingAgent(FakeRun([[Finished(True), Exited(0)]]))
         self.poll(agent)

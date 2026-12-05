@@ -13,7 +13,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "lib"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from core_fakes import CodeThatCantKeep, FakeCode, FakeHistory, FakePictures, UnreadableCode  # noqa: E402
+from core_fakes import CodeThatCantKeep, FakeCode, FakeHistory, FakePictures, UnreadableCode, png  # noqa: E402
 from difftate.adapters.outbound.memory_store import MemoryStore  # noqa: E402
 from difftate.core.changes.model import FileInView  # noqa: E402
 from difftate.core.review.claims import Proof  # noqa: E402
@@ -211,8 +211,8 @@ class OpeningAThreadOnAClaim(unittest.TestCase):
 
 
 CLAIMS = ("Branch: feature\nCommit: abc1234\n\n## A declined card says why\nSource: ticket, acceptance 3\n"
-          "Result: FAILED\nThumbnail: /tmp/run/banner.png\n\n- FAIL: the e2e shows an empty banner [shot](/tmp/run/1.png)\n")
-PNG = b"\x89PNG\r\n\x1a\n" + b"the screenshot with a box drawn on it"
+          "Result: FAILED\nThumbnail: /tmp/run/banner.png\n\n- FAIL: the e2e shows an empty banner [shot](/tmp/run/1.png) [video](/tmp/run/e2e.webm)\n")
+PNG = png(100, 100, b"the screenshot with a box drawn on it")
 ON_THE_THUMBNAIL = replace(ON_A_PROOF, proof=None, media="/tmp/run/banner.png", box=Box(10, 20, 30, 40))
 
 
@@ -240,7 +240,10 @@ class OpeningAThreadWithAMarkedPicture(unittest.TestCase):
         self.assertEqual(thread.claim_anchor.media, "/tmp/run/1.png")
 
     def test_a_picture_that_is_not_a_png_or_over_5_mb_or_for_media_claims_md_doesnt_name_is_refused(self):
-        refused = [(ON_THE_THUMBNAIL, b"GIF89a" + b"x" * 20),
+        refused = [(ON_THE_THUMBNAIL, b"GIF89a" + b"x" * 20), (ON_THE_THUMBNAIL, b"\x89PNG\r\n\x1a\n" + b"no IHDR here"),
+                   (replace(ON_THE_THUMBNAIL, box=Box(80, 20, 30, 40)), PNG),  # past the picture's right edge
+                   (replace(ON_THE_THUMBNAIL, box=Box(10, 70, 30, 40)), PNG),
+                   (replace(ON_THE_THUMBNAIL, media="/tmp/run/e2e.webm"), PNG),  # a video's frame is #359's
                    (ON_THE_THUMBNAIL, PNG + b"x" * (5 * 1024 * 1024)),
                    (replace(ON_THE_THUMBNAIL, media="/etc/passwd.png"), PNG)]
         for claim_anchor, picture in refused:

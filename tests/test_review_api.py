@@ -48,7 +48,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "lib"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from core_fakes import FakeCode, FakeHistory, FakePictures, UnreadableCode  # noqa: E402
+from core_fakes import FakeCode, FakeHistory, FakePictures, UnreadableCode, png  # noqa: E402
 from difftate.adapters.inbound.review_api import ReviewApi, ShownView  # noqa: E402
 from difftate.adapters.outbound import git  # noqa: E402
 from difftate.adapters.outbound.coding_agents.reply_channel import DT_REPLY  # noqa: E402
@@ -552,12 +552,13 @@ class TheReviewApi(unittest.TestCase):
         # is served behind the token. Refused: media claims.md doesn't name, no PNG, no box, a box out of shape,
         # a picture that isn't base64
         marked = dict(greets, media={"path": "/tmp/runs/greet.png"}, box={"x": 4, "y": 8, "w": 30, "h": 20})
-        picture = base64.b64encode(b"\x89PNG\r\n\x1a\n" + b"marked").decode()
+        picture = base64.b64encode(png(64, 32)).decode()
         boxed = call("POST", "/api/threads", {"anchor": None, "claimAnchor": marked, "picture": picture,
                                               "body": "Why this word?"})
         for refused, sent in ((dict(marked, media={"path": "/tmp/runs/other.png"}), picture),
                               (marked, base64.b64encode(b"GIF89a gif").decode()), (dict(marked, box=None), picture),
                               (dict(marked, box={"x": 0, "y": 0, "w": 0, "h": 5}), picture),
+                              (dict(marked, box={"x": 40, "y": 8, "w": 30, "h": 20}), picture),
                               (dict(marked, box={"x": "4"}), picture), (dict(marked, media="/tmp/runs/greet.png"), picture),
                               (marked, "not base64!")):
             call("POST", "/api/threads", {"anchor": None, "claimAnchor": refused, "picture": sent, "body": "Hi"})
@@ -1716,6 +1717,9 @@ class SlowStore(MemoryStore):
         return events
 
 
+MARKED_PNG = png(8, 8)
+
+
 class TheMarkedPictureRoute(ServedOnFakes, unittest.TestCase):
     """GET /api/threads/<id>/picture: a thread's marked picture, kept by
     difftate, served like a claim's media."""
@@ -1727,7 +1731,7 @@ class TheMarkedPictureRoute(ServedOnFakes, unittest.TestCase):
     def setUp(self):
         self.serve(code=FakeCode({"app.py": "x = 1\n"}, claims=self.CLAIMS), pictures=FakePictures())
         self.thread = self.ask("POST", "/api/threads", {"anchor": None, "claimAnchor": self.MARKED, "body": "Here?",
-                                                        "picture": base64.b64encode(PNG).decode()})[1]
+                                                        "picture": base64.b64encode(MARKED_PNG).decode()})[1]
 
     def picture(self, thread_id, token=True):
         url = with_folder(f"/api/threads/{thread_id}/picture", self.api.test_folder)
@@ -1744,7 +1748,7 @@ class TheMarkedPictureRoute(ServedOnFakes, unittest.TestCase):
     def test_it_is_the_png_the_viewer_sent_never_cached_sniffed_or_run(self):
         self.assertEqual(self.picture(self.thread["id"]),
                          (200, {"Content-Type": "image/png", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
-                                "Content-Security-Policy": "default-src 'none'; sandbox"}, PNG))
+                                "Content-Security-Policy": "default-src 'none'; sandbox"}, MARKED_PNG))
 
     def test_it_needs_the_token(self):
         self.assertEqual(self.picture(self.thread["id"], token=False)[0], 401)
@@ -1755,7 +1759,7 @@ class TheMarkedPictureRoute(ServedOnFakes, unittest.TestCase):
         self.assertEqual(self.picture(general["id"])[0], 404)
 
     def test_a_picture_over_5_mb_is_refused(self):
-        big = base64.b64encode(PNG + b"x" * (5 * 1024 * 1024)).decode()
+        big = base64.b64encode(MARKED_PNG + b"x" * (5 * 1024 * 1024)).decode()
 
         status, answer = self.ask("POST", "/api/threads", {"anchor": None, "claimAnchor": self.MARKED, "body": "Big",
                                                             "picture": big})

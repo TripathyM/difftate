@@ -119,7 +119,8 @@ def _anchor_line(anchor: Optional[Anchor]) -> Optional[Dict[str, Any]]:
 
 
 def _claim_anchor_line(anchor: ClaimAnchor) -> Dict[str, Any]:
-    """The claim anchor as JSON: the same in a line and in the review API."""
+    """The claim anchor as JSON: as the review API writes it, but a line has
+    "media", "box" and "picture" only with a marked picture."""
     proof, box = anchor.proof, anchor.box
     line = {"commit": anchor.commit, "title": anchor.title, "source": anchor.source, "result": anchor.result,
             "proof": None if proof is None else {"verdict": proof.verdict, "text": proof.text}}

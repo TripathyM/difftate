@@ -308,3 +308,12 @@ class FakePictures:
 
     def where(self, name):
         return f"/pictures/{name}.png"
+
+
+def png(width, height, rest=b"marked"):
+    """The first bytes of a PNG <width> × <height>: its signature and its IHDR chunk, then <rest>."""
+    import struct
+    import zlib
+    ihdr = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
+    return (b"\x89PNG\r\n\x1a\n" + struct.pack(">I", len(ihdr)) + b"IHDR" + ihdr
+            + struct.pack(">I", zlib.crc32(b"IHDR" + ihdr)) + rest)

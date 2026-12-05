@@ -13,7 +13,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "lib"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from core_fakes import FakeCode, FakeHistory, FakePictures  # noqa: E402
+from core_fakes import FakeCode, FakeHistory, FakePictures, png  # noqa: E402
 from difftate.adapters.outbound.memory_store import MemoryStore  # noqa: E402
 from difftate.core.changes.model import ChangesSince  # noqa: E402
 from difftate.core.review.claims import Proof  # noqa: E402
@@ -316,7 +316,7 @@ class AClaimThread(ExportTest):
         tid = open_thread(self.store, self.notes, self.code, self.history, "reviewer", "Why this word?",
                           claim_anchor=ClaimAnchor("9c41e07", "Greets", "ticket line 1", "VERIFIED",
                                                    media="/tmp/run/greet.png", box=Box(1, 2, 3, 4)),
-                          picture=b"\x89PNG\r\n\x1a\nmarked", pictures=pictures).thread.id
+                          picture=png(10, 10), pictures=pictures).thread.id
 
         text = export_review(self.store, self.notes, self.code, reply_command, thread=tid[:8], pictures=pictures)
 
