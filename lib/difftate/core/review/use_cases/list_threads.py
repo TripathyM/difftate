@@ -22,7 +22,7 @@ def list_threads(store: ForKeepingTheReview, notes: NotesInProgress, code: ForRe
     While another branch is checked out, the code on disk is that branch's:
     no thread with an anchor is placed in it, whatever the view.
 
-    A claim thread is Outdated when claims.md as it is now no longer has its
+    A claim thread is Outdated when desk-check.md as it is now no longer has its
     claim or its proof (Claims.find), or is gone: worked out here, never kept."""
     review = Review.from_events(store.load() + notes.events())
     listed = [ListedThread(t, review.state(t.id)) for t in review.threads(status)]
@@ -36,7 +36,7 @@ def list_threads(store: ForKeepingTheReview, notes: NotesInProgress, code: ForRe
 
 
 def _claims_now(code: ForReadingTheCode) -> Optional[Claims]:
-    """claims.md as it is now; None when it is gone, or can't be read as claims."""
+    """desk-check.md as it is now; None when it is gone, or can't be read as claims."""
     try:
         text = code.claims_text()
         return None if text is None else parse(text)

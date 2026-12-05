@@ -1,5 +1,5 @@
-"""Reading a claim's media: a picture or video that the folder's claims.md
-names, as it is now, and nothing else (docs/claims-format.md)."""
+"""Reading a claim's media: a picture or video that the folder's desk-check.md
+names, as it is now, and nothing else (docs/desk-check-format.md)."""
 from __future__ import annotations
 
 import posixpath
@@ -29,7 +29,7 @@ class ClaimMedia(NamedTuple):
 
 
 def read_claims_media(code: ForReadingTheCode, path: str) -> ClaimMedia:
-    """The media at <path>, when the claims.md as it is now names <path>
+    """The media at <path>, when the desk-check.md as it is now names <path>
     exactly, as a png, jpg, gif, webm or mp4 file (by its name, and by its
     first bytes), with no ".." in it. Raises NotFound otherwise, the same for
     each: the answer doesn't tell what is on the disk."""
@@ -52,7 +52,7 @@ def read_claims_media(code: ForReadingTheCode, path: str) -> ClaimMedia:
 
 
 def named_media(code: ForReadingTheCode) -> Set[str]:
-    """The media claims.md names now; none without one, or with one out of shape."""
+    """The media desk-check.md names now; none without one, or with one out of shape."""
     text = code.claims_text()
     if text is None:
         return set()

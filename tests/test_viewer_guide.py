@@ -70,7 +70,7 @@ class ViewerGuideTest(unittest.TestCase):
         capabilities = [h for h in headings if re.match(r"3\.\d ", h)]
         self.assertEqual([h.split(" ", 1)[1] for h in capabilities],
                          ["Threads", "Review path", "Views", "Viewed files", "Review mode: live, batched, submit",
-                          "Done", "The coding agent that replies", "Export", "Claims"])
+                          "Done", "The coding agent that replies", "Export", "Desk check"])
         for capability, text in zip(capabilities, re.split(r"^### 3\.\d .*$", guide, flags=re.MULTILINE)[1:]):
             for part in ("**What it is.**", "**Calls.**", "**Rules.**"):
                 self.assertIn(part, text, capability)
@@ -80,10 +80,10 @@ class ViewerGuideTest(unittest.TestCase):
 
     def test_threads_and_claims_describe_the_claim_anchor(self):
         guide = self.guide()
-        threads, claims = (guide.split(f"### {n}")[1].split("\n### ")[0] for n in ("3.1 Threads", "3.9 Claims"))
+        threads, claims = (guide.split(f"### {n}")[1].split("\n### ")[0] for n in ("3.1 Threads", "3.9 Desk check"))
 
         for section in (threads, claims):
-            self.assertIn("`claimAnchor`", section)
+            self.assertIn("`acAnchor`", section)
 
     def test_the_help_names_it(self):
         run = self.difftate("--help")

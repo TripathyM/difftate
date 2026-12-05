@@ -21,7 +21,7 @@ KINDS = tuple(AUTHOR_OF)  # comment, reply, queued, progress
 THREAD_STATUSES = ("open", "resolved", "dismissed")
 SIDES = ("old", "new")
 ANCHOR_NEEDS = "anchor needs file, side (old|new), startLine and endLine (1 ≤ start ≤ end)"
-CLAIM_ANCHOR_NEEDS = ("claimAnchor needs title and result, commit and source as text, proof null or "
+CLAIM_ANCHOR_NEEDS = ("acAnchor needs title and result, commit and source as text, proof null or "
                       "{verdict, text}, media null or {path}, box null or {x, y, w, h} as whole numbers, and frame null or "
                       "{start, end} as seconds")
 PICTURE_NEEDS = "picture needs a PNG in base64"
@@ -203,7 +203,7 @@ def thread_json(listed: ListedThread) -> Dict[str, Any]:
     no claim anchor shows it as a general thread."""
     t = listed.thread
     thread = {"id": t.id, "anchor": anchor_json(t.anchor) if t.anchor else None,
-              "claimAnchor": claim_anchor_json(t.claim_anchor) if t.claim_anchor else None, "outdated": t.outdated,
+              "acAnchor": claim_anchor_json(t.claim_anchor) if t.claim_anchor else None, "outdated": t.outdated,
               "status": t.status, "statusBy": t.status_by, "comments": [comment_json(c) for c in t.comments],
               "state": listed.state}
     if not listed.in_view:
@@ -261,16 +261,17 @@ def _claim_json(claim: Claim) -> Dict[str, Any]:
     return {"number": claim.number, "title": claim.title, "source": claim.source, "result": claim.result,
             "stale": claim.stale, "proofs": [{"verdict": p.verdict, "text": p.text} for p in claim.proofs],
             "code": [{"file": c.file, "ranges": [list(r) for r in c.ranges]} for c in claim.code],
-            "thumbnail": claim.thumbnail}
+            "thumbnail": claim.thumbnail,
+            "ac": None if claim.ac is None else {"number": claim.ac, "scenarios": list(claim.scenarios)}}
 
 
 def claims_json(claims: Optional[Claims], problem: Optional[str] = None) -> Dict[str, Any]:
-    """{"claims": null, "problem": null} with no claims.md; {"claims": null,
+    """{"deskCheck": null, "problem": null} with no desk-check.md; {"deskCheck": null,
     "problem": why} when it can't be read as claims; else the claims, as
     docs/viewer-guide.md (3.9 Claims) shows them."""
     if claims is None:
-        return {"claims": None, "problem": problem}
-    return {"problem": None, "claims": {
+        return {"deskCheck": None, "problem": problem}
+    return {"problem": None, "deskCheck": {
         "branch": claims.branch, "commit": claims.commit, "report": claims.report,
         "commitsBehind": claims.commits_behind, "checkedOut": claims.checked_out,
         "anotherBranch": claims.another_branch, "trackedByGit": claims.tracked,

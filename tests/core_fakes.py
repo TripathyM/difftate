@@ -35,10 +35,10 @@ class FakeCode:
     review's branch is checked out ("other" is, when it isn't). <messages>
     are the review's commit messages, oldest first. <review_path> is the text
     of review-path.md in the checked-out folder (None: there is none); a test
-    sets it again to rewrite the file. <claims> is the text of claims.md the
+    sets it again to rewrite the file. <claims> is the text of desk-check.md the
     same way, <claims_tracked> whether git tracks it, and <since> what changed
     since a commit ({commit: ChangesSince}; a commit not in it is unknown).
-    <media> are the files outside the repository a claims.md may name
+    <media> are the files outside the repository a desk-check.md may name
     ({path: bytes}).
     <checked_out_as> is the name of the branch checked out while the review's
     branch is.
