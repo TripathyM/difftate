@@ -50,6 +50,23 @@ console.log(JSON.stringify(sent));""")
         self.assertEqual((sent[1][1]["headers"]["Content-Type"], json.loads(sent[1][1]["body"])),
                          ("application/json", {"file": "a.py", "viewed": True}))
 
+    def test_a_claim_s_media_is_fetched_signed_in_as_a_blob_by_its_path_as_claims_md_writes_it(self):
+        got = run_js("api", f"""
+{FAKE_FETCH}
+const media = m.claimsMedia(async (url, options) => {{
+  sent.push([url, options]);
+  return url.includes("gone") ? {{ ok: false, status: 404, text: async () => '{{"error": "not found"}}' }}
+    : {{ ok: true, status: 200, blob: async () => "the bytes" }};
+}}, "/repo");
+const blob = await media("/tmp/run/a b.png");
+let refused = null;
+try {{ await media("gone.png"); }} catch (e) {{ refused = [e.status, e.message]; }}
+console.log(JSON.stringify([sent[0], blob, refused]));""")
+
+        self.assertEqual(got, [["/api/claims/media?path=%2Ftmp%2Frun%2Fa%20b.png&folder=%2Frepo",
+                                {"method": "GET", "credentials": "same-origin", "headers": {"X-Difftate": "page"}}],
+                               "the bytes", [404, "not found"]])
+
     def test_a_failed_call_says_why_in_words_for_the_reviewer(self):
         said = run_js("api", f"""
 {FAKE_FETCH}
