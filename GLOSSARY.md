@@ -19,7 +19,7 @@ The record of every thread, comment and reply, and every Done mark, from every r
 _Avoid_: log, archive
 
 **Outdated**:
-A thread whose anchored code changed after the thread was written. It stays in the review, and shows the code it was written on.
+A thread whose anchor no longer holds, for either kind of anchor. A code thread is outdated when its anchored code changed after the thread was written; a claim thread when its claim title, or its proof text with link targets removed, is no longer in `claims.md`. It stays in the review, and shows what it was written on: the code, or the copy of the claim and proof. A Stale claim doesn't make its threads outdated.
 
 **Viewed file**:
 A file of the changeset that the reviewer marked as read. It stays viewed in every view, across reloads and commits, until the file's diff changes; then the mark is cleared.
@@ -49,7 +49,9 @@ A conversation about one anchor, or about the changeset as a whole (a general th
 _Avoid_: comment (a thread holds comments), issue
 
 **Anchor**:
-Where a thread is attached: a file, a side, a line range, and the code on those lines when the thread was opened. When only the line numbers of its code change, the anchor moves with it; when the code itself changes, the thread is outdated.
+Where a thread is attached. A thread has one of two kinds:
+- **Code anchor**: a file, a side, a line range, and the code on those lines when the thread was opened. When only the line numbers of its code change, the anchor moves with it; when the code itself changes, the thread is outdated.
+- **Claim anchor**: a claim, and optionally one of its proofs, with a copy of what the reviewer saw (the verified commit, the claim's title, source and result, the proof's verdict and text). The thread finds its claim again by title, and its proof by text with link targets removed (ADR 0012).
 _Avoid_: location, position, follow (that is what the Watcher does with the branch)
 
 **Side**:
