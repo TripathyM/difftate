@@ -291,3 +291,20 @@ class FakeReporter:
 
     def of(self, what):
         return [r[1:] for r in self.reported if r[0] == what]
+
+
+class FakePictures:
+    """The pictures, in memory ({name: bytes}): a marked picture is kept by
+    the sha256 of its bytes, and an agent opens it at where(name)."""
+
+    def __init__(self):
+        self.kept = {}
+
+    def keep(self, name, png):
+        self.kept[name] = png
+
+    def open(self, name):
+        return io.BytesIO(self.kept[name]) if name in self.kept else None
+
+    def where(self, name):
+        return f"/pictures/{name}.png"

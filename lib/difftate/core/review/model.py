@@ -130,17 +130,34 @@ class Anchor:
 
 
 @dataclass(frozen=True)
+class Box:
+    """A box the reviewer drew on a claim's media: its top left corner (<x>,
+    <y>) and its width and height, in pixels of the media."""
+    x: int
+    y: int
+    w: int
+    h: int
+
+
+@dataclass(frozen=True)
 class ClaimAnchor:
     """A claim anchor (GLOSSARY.md, Anchor): a thread on a claim of claims.md,
     or on one <proof> of it (None: the whole claim). It keeps a copy of what
     the reviewer saw: the verified <commit>, the claim's <title>, <source> and
     <result>, and the proof's verdict and text. The thread finds its claim
-    again by title, and its proof by text (claims.Claims.find)."""
+    again by title, and its proof by text (claims.Claims.find).
+
+    With a marked picture (GLOSSARY.md), <media> is the path of the picture
+    the reviewer drew on, as claims.md names it, <box> the box they drew, and
+    <picture> the sha256 of the marked picture: the three go together."""
     commit: str
     title: str
     source: str
     result: str
     proof: Optional[Proof] = None
+    media: Optional[str] = None
+    box: Optional[Box] = None
+    picture: Optional[str] = None
 
 
 @dataclass(frozen=True)
@@ -538,6 +555,12 @@ class Review:
                 raise NotAllowed("a thread has a code anchor or a claim anchor, not both")
             if not claim_anchor.title.strip() or not claim_anchor.result.strip():
                 raise NotAllowed("a claim anchor needs the claim's title and result")
+            marked = (claim_anchor.media, claim_anchor.box, claim_anchor.picture)
+            if any(part is not None for part in marked) and not all(marked):
+                raise NotAllowed("a marked picture needs the media path, the box and the picture")
+            box = claim_anchor.box
+            if box is not None and (box.x < 0 or box.y < 0 or box.w < 1 or box.h < 1):
+                raise NotAllowed("a box needs x and y of 0 or more, and w and h of 1 or more")
         _need_branch(on_branch)
         thread_id, time = _new_id(), _now()
         outdated, moved_since = False, None
