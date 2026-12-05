@@ -72,6 +72,14 @@ CLAIMS = ("Branch: feature\nCommit: <commit>\nReport: /tmp/runs/report.html\n\n"
           "Thumbnail: /tmp/runs/greet.png\n\n- PASS: the unit tests\n- MODEL-OK: reads right\n\n"
           "## Long numbers\nSource: ticket line 2\nResult: OPEN\n\n- NOT RUN: e2e, no browser\n")
 
+# Five ACs: a VERIFIED and a FAILED whose code (app.py) changed since main, an OPEN, two VERIFIED unchanged
+SUMMED = ("Branch: <branch>\nCommit: <commit>\n\n"
+          "## Greets\nAC: 1\nResult: VERIFIED\nCode: `app.py`\n\n"
+          "## Greets twice\nAC: 2\nResult: FAILED\nCode: `app.py`\n\n"
+          "## Documented\nAC: 3\nResult: OPEN\nCode: `README.md`\n\n"
+          "## Titled\nAC: 4\nResult: VERIFIED\nCode: `README.md`\n\n"
+          "## Short\nAC: 5\nResult: VERIFIED\nCode: `README.md`\n")
+
 
 def agent_list_functions(review, names, repository=lambda: ""):
     """The API's entry functions for a machine's agent list <names>, whose
@@ -522,6 +530,16 @@ class TheReviewApi(unittest.TestCase):
         self.write("desk-check.md", CLAIMS.replace("<commit>", "0000000"))  # a commit git doesn't know: all Stale
         call("GET", "/api/desk-check")
         self.write("desk-check.md", "## No branch\n")
+        call("GET", "/api/desk-check")
+        # Its summary: verified on main, so app.py changed since (#376, AC 2 and AC 3)
+        main = subprocess.run(["git", "-C", self.repo, "rev-parse", "main"], check=True, capture_output=True,
+                              text=True).stdout.strip()
+        self.write("desk-check.md", SUMMED.replace("<branch>", "feature").replace("<commit>", main))
+        call("GET", "/api/desk-check")
+        self.write("desk-check.md", "Branch: feature\nCommit: 0000000\n\n## Login\nResult: VERIFIED\n\n"
+                                    "## Lockout\nResult: FAILED\n\n## Reset\nResult: OPEN\n")
+        call("GET", "/api/desk-check")
+        self.write("desk-check.md", SUMMED.replace("<branch>", "other/branch").replace("<commit>", main))
         call("GET", "/api/desk-check")
 
         # A claim's media: one desk-check.md names, one it doesn't, and one of a type that is never served
@@ -1276,7 +1294,8 @@ class TheClaimsRoute(ServedOnFakes, unittest.TestCase):
                  "code": [{"file": "app.py", "ranges": [[1, 2]]}], "thumbnail": "/tmp/runs/a.png",
                  "ac": {"number": 4, "scenarios": ["S1", "S3"]}},
                 {"number": 2, "title": "Logout works", "source": "ticket line 2", "result": "OPEN", "stale": True,
-                 "proofs": [{"verdict": "NOT RUN", "text": "e2e, no browser"}], "code": [], "thumbnail": None, "ac": None}]}}))
+                 "proofs": [{"verdict": "NOT RUN", "text": "e2e, no browser"}], "code": [], "thumbnail": None, "ac": None}],
+            "summary": {"verified": 1, "failed": 0, "open": 1, "stale": 0}}}))
 
     def test_claims_for_another_branch_tracked_by_git_with_a_commit_git_does_not_know(self):
         code = FakeCode({"app.py": "x = 1\n"}, claims=self.CLAIMS, claims_tracked=True, on_branch=False)
@@ -1287,6 +1306,33 @@ class TheClaimsRoute(ServedOnFakes, unittest.TestCase):
         self.assertEqual({k: claims[k] for k in ("commitsBehind", "checkedOut", "anotherBranch", "trackedByGit")},
                          {"commitsBehind": None, "checkedOut": "other", "anotherBranch": True, "trackedByGit": True})
         self.assertEqual([c["stale"] for c in claims["items"]], [True, True])
+
+    FIVE_ACS = ("Branch: feature\nCommit: c0ffee1\n\n"
+                "## Login\nAC: 1\nResult: VERIFIED\nCode: `app.py`\n\n"
+                "## Lockout\nAC: 2\nResult: FAILED\nCode: `app.py`\n\n"
+                "## Reset\nAC: 3\nResult: OPEN\nCode: `lib.py`\n\n"
+                "## Logout\nAC: 4\nResult: VERIFIED\nCode: `lib.py`\n\n"
+                "## Signup\nAC: 5\nResult: VERIFIED\nCode: `lib.py`\n")
+
+    def test_the_summary_counts_each_ac_once_a_verified_whose_code_changed_as_stale(self):
+        self.serve(code=FakeCode({"app.py": "x = 1\n"}, claims=self.FIVE_ACS,
+                                 since={"c0ffee1": ChangesSince(("app.py",), 1)}))
+
+        self.assertEqual(self.ask("GET", "/api/desk-check")[1]["deskCheck"]["summary"],
+                         {"verified": 2, "failed": 1, "open": 1, "stale": 1})
+
+    def test_with_a_commit_git_does_not_know_every_verified_counts_as_stale(self):
+        three = ("Branch: feature\nCommit: c0ffee1\n\n## Login\nResult: VERIFIED\n\n"
+                 "## Lockout\nResult: FAILED\n\n## Reset\nResult: OPEN\n")
+        self.serve(code=FakeCode({"app.py": "x = 1\n"}, claims=three))
+
+        self.assertEqual(self.ask("GET", "/api/desk-check")[1]["deskCheck"]["summary"],
+                         {"verified": 0, "failed": 1, "open": 1, "stale": 1})
+
+    def test_another_branch_s_desk_check_has_no_summary(self):
+        self.serve(code=FakeCode({"app.py": "x = 1\n"}, claims=self.FIVE_ACS, on_branch=False))
+
+        self.assertIsNone(self.ask("GET", "/api/desk-check")[1]["deskCheck"]["summary"])
 
     def test_a_file_out_of_shape_is_no_claims_and_the_problem_until_it_is_fixed(self):
         code = FakeCode({"app.py": "x = 1\n"}, claims="## Login works\n")

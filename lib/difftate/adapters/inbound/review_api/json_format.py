@@ -14,7 +14,7 @@ from typing import Any, Dict, Optional
 from ....core.changes.model import Changeset
 from ....core.review.model import (AUTHOR_OF, MODES, NOTE_KINDS, Anchor, Box, ClaimAnchor, Comment, DoneMark, DoneStatus, Frame, ListedThread,
                                    ModeStatus)
-from ....core.review.claims import Claim, Claims, Proof
+from ....core.review.claims import Claim, Claims, Proof, Summary
 from ....core.review.review_path import ReviewPath, Stop
 
 KINDS = tuple(AUTHOR_OF)  # comment, reply, queued, progress
@@ -275,7 +275,12 @@ def claims_json(claims: Optional[Claims], problem: Optional[str] = None) -> Dict
         "branch": claims.branch, "commit": claims.commit, "report": claims.report,
         "commitsBehind": claims.commits_behind, "checkedOut": claims.checked_out,
         "anotherBranch": claims.another_branch, "trackedByGit": claims.tracked,
-        "items": [_claim_json(c) for c in claims.claims]}}
+        "items": [_claim_json(c) for c in claims.claims], "summary": _summary_json(claims.summary)}}
+
+
+def _summary_json(summary: Optional[Summary]) -> Optional[Dict[str, int]]:
+    return None if summary is None else {"verified": summary.verified, "failed": summary.failed,
+                                         "open": summary.open, "stale": summary.stale}
 
 
 def done_mark_json(mark: Optional[DoneMark]) -> Optional[Dict[str, Any]]:

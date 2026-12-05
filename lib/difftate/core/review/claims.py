@@ -81,6 +81,21 @@ class Claim:
 
 
 @dataclass(frozen=True)
+class Summary:
+    """How the desk check stands: how many ACs hold (VERIFIED, code
+    unchanged), FAILED, OPEN, and are Stale (VERIFIED, code changed). Each
+    AC counts once: a Stale FAILED or OPEN counts by its result."""
+    verified: int
+    failed: int
+    open: int
+    stale: int
+
+    def __str__(self) -> str:
+        return (f"{self.verified} VERIFIED · {self.failed} FAILED · "
+                f"{self.open} OPEN · {self.stale} Stale")
+
+
+@dataclass(frozen=True)
 class Claims:
     """The claims of desk-check.md, verified on <commit> of <branch>. <report>:
     the path of the verifier's full report, None for none.
@@ -128,6 +143,16 @@ class Claims:
         place = next((n for n, p in enumerate(claim.proofs, 1)
                       if without_link_targets(p.text) == without_link_targets(proof.text)), None)
         return None if place is None else (claim, place)
+
+    @property
+    def summary(self) -> Optional[Summary]:
+        """The four counts; None for another branch's desk check, whose
+        results are hidden."""
+        if self.another_branch:
+            return None
+        results = [(c.result, c.stale and c.result == "VERIFIED") for c in self.claims]
+        return Summary(verified=results.count(("VERIFIED", False)), failed=results.count(("FAILED", False)),
+                       open=results.count(("OPEN", False)), stale=results.count(("VERIFIED", True)))
 
     @property
     def another_branch(self) -> bool:

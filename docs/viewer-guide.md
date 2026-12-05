@@ -223,8 +223,11 @@ A thread, as every call returns it:
              "result": "VERIFIED", "stale": true,
              "proofs": [{"verdict": "PASS", "text": "`tests/test_magic_link.py`, 4 tests"}],
              "code": [{"file": "src/auth/magic_link.py", "ranges": [[10, 48], [90, 90]]}],
-             "thumbnail": "/tmp/desk-checks/42/login.png", "ac": {"number": 1, "scenarios": ["S1", "S2"]}}]}}
+             "thumbnail": "/tmp/desk-checks/42/login.png", "ac": {"number": 1, "scenarios": ["S1", "S2"]}}],
+  "summary": {"verified": 0, "failed": 1, "open": 1, "stale": 1}}}
 ```
+
+- `summary` counts the entries once each: `verified` the ones that hold (`VERIFIED` and not Stale), `stale` the `VERIFIED` ones that are Stale, `failed` and `open` by result, Stale or not. The four add up to the number of entries. It is `null` when there are no counts: for another branch's desk check (with no `desk-check.md`, or one out of shape, `deskCheck` is `null` too).
 
 - A thread on an AC is a thread (see 3.1) with `"anchor": null` and an **AC anchor**, `acAnchor`: a copy of what the reviewer saw, the entry's checked `commit` (the desk check's `commit`), its `title`, `source` and `result`, and the `proof` asked about (`{"verdict", "text"}` as `proofs` has it), or `null` for the whole entry. `POST /api/threads` sends `{"anchor": null, "acAnchor": {"commit", "title", "source", "result", "proof"}, "body"}`; an AC anchor with a blank `title` or `result` gets 403, one missing them or with a value that isn't text gets 400. Threads come back with it from `GET /api/threads`.
 
@@ -243,6 +246,7 @@ A thread, as every call returns it:
 - Read it again when you poll: the desk check may be rewritten at any time.
 - Show problems first: `FAILED`, `OPEN` and Stale entries, then each `VERIFIED` entry folded to one line. Show a Stale entry's result crossed out.
 - Call an entry `AC <ac.number>`; with `ac` null (no `AC:` line), `Entry <number>`. Show its `scenarios` with it.
+- Show one summary line above the entries, the four counts of `summary` in this order, 0 too: `3 VERIFIED · 1 FAILED · 1 OPEN · 1 Stale`. With `summary` null, show no line. Count nothing yourself: the counts come from difftate.
 - Show `"verified at <commit>, <commitsBehind> commits behind"` above the entries. `commitsBehind` is `null` when git doesn't know the commit: then every entry is Stale; say the commit is unknown.
 - With `anotherBranch` true, say "this desk check is for another branch (<branch>)" and hide the results: `checkedOut` is the branch checked out now.
 - With `trackedByGit` true, warn that `desk-check.md` is committed or added to git: it should never be.

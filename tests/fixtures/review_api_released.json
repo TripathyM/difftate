@@ -6689,7 +6689,13 @@
       "thumbnail": null,
       "ac": null
      }
-    ]
+    ],
+    "summary": {
+     "verified": 1,
+     "failed": 0,
+     "open": 1,
+     "stale": 0
+    }
    }
   }
  },
@@ -6763,7 +6769,13 @@
       "thumbnail": null,
       "ac": null
      }
-    ]
+    ],
+    "summary": {
+     "verified": 0,
+     "failed": 0,
+     "open": 1,
+     "stale": 1
+    }
    }
   }
  },
@@ -6777,6 +6789,308 @@
   "answer": {
    "deskCheck": null,
    "problem": "desk-check.md can't be read: no Branch: line before the first AC"
+  }
+ },
+ {
+  "request": [
+   "GET",
+   "/api/desk-check",
+   null
+  ],
+  "status": 200,
+  "answer": {
+   "problem": null,
+   "deskCheck": {
+    "branch": "feature",
+    "commit": "<hash-1>",
+    "report": null,
+    "commitsBehind": 1,
+    "checkedOut": "feature",
+    "anotherBranch": false,
+    "trackedByGit": false,
+    "items": [
+     {
+      "number": 1,
+      "title": "Greets",
+      "source": "",
+      "result": "VERIFIED",
+      "stale": true,
+      "proofs": [],
+      "code": [
+       {
+        "file": "app.py",
+        "ranges": []
+       }
+      ],
+      "thumbnail": null,
+      "ac": {
+       "number": 1,
+       "scenarios": []
+      }
+     },
+     {
+      "number": 2,
+      "title": "Greets twice",
+      "source": "",
+      "result": "FAILED",
+      "stale": true,
+      "proofs": [],
+      "code": [
+       {
+        "file": "app.py",
+        "ranges": []
+       }
+      ],
+      "thumbnail": null,
+      "ac": {
+       "number": 2,
+       "scenarios": []
+      }
+     },
+     {
+      "number": 3,
+      "title": "Documented",
+      "source": "",
+      "result": "OPEN",
+      "stale": false,
+      "proofs": [],
+      "code": [
+       {
+        "file": "README.md",
+        "ranges": []
+       }
+      ],
+      "thumbnail": null,
+      "ac": {
+       "number": 3,
+       "scenarios": []
+      }
+     },
+     {
+      "number": 4,
+      "title": "Titled",
+      "source": "",
+      "result": "VERIFIED",
+      "stale": false,
+      "proofs": [],
+      "code": [
+       {
+        "file": "README.md",
+        "ranges": []
+       }
+      ],
+      "thumbnail": null,
+      "ac": {
+       "number": 4,
+       "scenarios": []
+      }
+     },
+     {
+      "number": 5,
+      "title": "Short",
+      "source": "",
+      "result": "VERIFIED",
+      "stale": false,
+      "proofs": [],
+      "code": [
+       {
+        "file": "README.md",
+        "ranges": []
+       }
+      ],
+      "thumbnail": null,
+      "ac": {
+       "number": 5,
+       "scenarios": []
+      }
+     }
+    ],
+    "summary": {
+     "verified": 2,
+     "failed": 1,
+     "open": 1,
+     "stale": 1
+    }
+   }
+  }
+ },
+ {
+  "request": [
+   "GET",
+   "/api/desk-check",
+   null
+  ],
+  "status": 200,
+  "answer": {
+   "problem": null,
+   "deskCheck": {
+    "branch": "feature",
+    "commit": "0000000",
+    "report": null,
+    "commitsBehind": null,
+    "checkedOut": "feature",
+    "anotherBranch": false,
+    "trackedByGit": false,
+    "items": [
+     {
+      "number": 1,
+      "title": "Login",
+      "source": "",
+      "result": "VERIFIED",
+      "stale": true,
+      "proofs": [],
+      "code": [],
+      "thumbnail": null,
+      "ac": null
+     },
+     {
+      "number": 2,
+      "title": "Lockout",
+      "source": "",
+      "result": "FAILED",
+      "stale": true,
+      "proofs": [],
+      "code": [],
+      "thumbnail": null,
+      "ac": null
+     },
+     {
+      "number": 3,
+      "title": "Reset",
+      "source": "",
+      "result": "OPEN",
+      "stale": true,
+      "proofs": [],
+      "code": [],
+      "thumbnail": null,
+      "ac": null
+     }
+    ],
+    "summary": {
+     "verified": 0,
+     "failed": 1,
+     "open": 1,
+     "stale": 1
+    }
+   }
+  }
+ },
+ {
+  "request": [
+   "GET",
+   "/api/desk-check",
+   null
+  ],
+  "status": 200,
+  "answer": {
+   "problem": null,
+   "deskCheck": {
+    "branch": "other/branch",
+    "commit": "<hash-1>",
+    "report": null,
+    "commitsBehind": 1,
+    "checkedOut": "feature",
+    "anotherBranch": true,
+    "trackedByGit": false,
+    "items": [
+     {
+      "number": 1,
+      "title": "Greets",
+      "source": "",
+      "result": "VERIFIED",
+      "stale": true,
+      "proofs": [],
+      "code": [
+       {
+        "file": "app.py",
+        "ranges": []
+       }
+      ],
+      "thumbnail": null,
+      "ac": {
+       "number": 1,
+       "scenarios": []
+      }
+     },
+     {
+      "number": 2,
+      "title": "Greets twice",
+      "source": "",
+      "result": "FAILED",
+      "stale": true,
+      "proofs": [],
+      "code": [
+       {
+        "file": "app.py",
+        "ranges": []
+       }
+      ],
+      "thumbnail": null,
+      "ac": {
+       "number": 2,
+       "scenarios": []
+      }
+     },
+     {
+      "number": 3,
+      "title": "Documented",
+      "source": "",
+      "result": "OPEN",
+      "stale": false,
+      "proofs": [],
+      "code": [
+       {
+        "file": "README.md",
+        "ranges": []
+       }
+      ],
+      "thumbnail": null,
+      "ac": {
+       "number": 3,
+       "scenarios": []
+      }
+     },
+     {
+      "number": 4,
+      "title": "Titled",
+      "source": "",
+      "result": "VERIFIED",
+      "stale": false,
+      "proofs": [],
+      "code": [
+       {
+        "file": "README.md",
+        "ranges": []
+       }
+      ],
+      "thumbnail": null,
+      "ac": {
+       "number": 4,
+       "scenarios": []
+      }
+     },
+     {
+      "number": 5,
+      "title": "Short",
+      "source": "",
+      "result": "VERIFIED",
+      "stale": false,
+      "proofs": [],
+      "code": [
+       {
+        "file": "README.md",
+        "ranges": []
+       }
+      ],
+      "thumbnail": null,
+      "ac": {
+       "number": 5,
+       "scenarios": []
+      }
+     }
+    ],
+    "summary": null
+   }
   }
  },
  {

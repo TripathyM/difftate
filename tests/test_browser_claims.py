@@ -136,6 +136,51 @@ class TheHead(Pages):
 
 
 
+def summary(verified, failed, open_, stale):
+    return {"verified": verified, "failed": failed, "open": open_, "stale": stale}
+
+
+# The six-AC file of spec #376: AC 1-3 VERIFIED unchanged, AC 4 VERIFIED whose code changed, AC 5 FAILED, AC 6 OPEN
+SIX = with_claims(*[claim(n, "VERIFIED", ac={"number": n, "scenarios": []}) for n in (1, 2, 3)],
+                  claim(4, "VERIFIED", stale=True, ac={"number": 4, "scenarios": []}, code=[{"file": "src/login.py", "ranges": []}]),
+                  claim(5, "FAILED", ac={"number": 5, "scenarios": []}), claim(6, "OPEN", ac={"number": 6, "scenarios": []}),
+                  commit="abc1234", commitsBehind=2, summary=summary(3, 1, 1, 1))
+ALL_VERIFIED = with_claims(*[claim(n, "VERIFIED", ac={"number": n, "scenarios": []}) for n in (1, 2, 3, 4)],
+                           summary=summary(4, 0, 0, 0))
+
+
+class TheSummary(Pages):
+    """One line above the ACs: the four counts GET /api/desk-check's summary gives (#376, AC 1 to AC 3)."""
+
+    def test_the_six_ac_file_reads_its_four_counts(self):
+        self.assertEqual(self.page("body().summary", page_with(SIX)), "3 VERIFIED · 1 FAILED · 1 OPEN · 1 Stale")
+
+    def test_counts_of_0_are_shown(self):
+        self.assertEqual(self.page("body().summary", page_with(ALL_VERIFIED)), "4 VERIFIED · 0 FAILED · 0 OPEN · 0 Stale")
+
+    def test_the_line_and_the_tab_button_agree_on_the_released_five_ac_answer(self):
+        five = released("GET", "/api/desk-check", lambda a: (a["deskCheck"] or {}).get("summary") == summary(2, 1, 1, 1))
+
+        got = self.page("[body().summary, page().tabs[0].text, page().tabs[0].count]", page_with(five))
+
+        self.assertEqual(got, ["2 VERIFIED · 1 FAILED · 1 OPEN · 1 Stale", "Desk check", "2/5"])
+
+    def test_another_branch_s_desk_check_has_the_notice_and_no_line(self):
+        other = released("GET", "/api/desk-check", lambda a: (a["deskCheck"] or {}).get("anotherBranch"))
+
+        notices, line = self.page("[body().notices.map((n) => n.text), body().summary]", page_with(other))
+
+        self.assertEqual(notices, ["This desk check is for another branch (other/branch): feature is checked out. Its results are hidden."])
+        self.assertEqual(line, "")
+
+    def test_a_file_out_of_shape_shows_its_problem_and_no_line(self):
+        broken = {"deskCheck": None, "problem": "desk-check.md can't be read: no Commit: line before the first AC"}
+
+        got = self.page("[body().problem, body().summary]", page_with(broken))
+
+        self.assertEqual(got, ["desk-check.md can't be read: no Commit: line before the first AC", ""])
+
+
 ONE = "[...body().first, ...body().folded].find((c) => c.number === 1)"
 
 
