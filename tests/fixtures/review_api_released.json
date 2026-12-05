@@ -7580,7 +7580,7 @@
   ],
   "status": 403,
   "answer": {
-   "error": "a frame time needs a start of 0 or more, and an end at or after it"
+   "error": "a frame time needs a start of 0 or more, and an end at or after it, at most 86400 seconds"
   }
  },
  {

@@ -152,7 +152,9 @@ class AClaim(Pages):
     def test_a_proof_s_media_are_links_to_open_and_its_other_links_name_their_path(self):
         proof = {"verdict": "PASS", "text": "e2e `login`, [video](/tmp/run/login.mp4) and [log](/tmp/run/e2e.log)"}
 
-        got = self.page(f"{ONE}.proofs.map((p) => ({{ verdict: p.verdict, parts: p.parts }}))", page_with(with_claims(claim(1, "OPEN", proofs=[proof]))))
+        # (a video's part has the ask its frames open too: test_browser_frames)
+        got = self.page(f"{ONE}.proofs.map((p) => ({{ verdict: p.verdict, parts: p.parts.map(({{ ask, ...part }}) => part) }}))",
+                        page_with(with_claims(claim(1, "OPEN", proofs=[proof]))))
 
         self.assertEqual(got, [{"verdict": "PASS", "parts": [
             {"text": "e2e "}, {"code": "login"}, {"text": ", "},
@@ -261,7 +263,7 @@ class AProofWithMedia(unittest.TestCase):
         got = self.drawn("opened", claim(1, "OPEN", proofs=[proof]),
                          steps='find("proof-thumb")[0].click(); find("link").find((n) => n.textContent === "run").click();')
 
-        self.assertEqual(got, [{"path": "/tmp/run/login.mp4", "kind": "video"}] * 2)
+        self.assertEqual([{k: o[k] for k in ("path", "kind")} for o in got], [{"path": "/tmp/run/login.mp4", "kind": "video"}] * 2)
 
     def test_a_link_that_is_not_media_and_a_proof_without_media_show_no_thumbnail(self):
         proofs = [{"verdict": "PASS", "text": "e2e [log](/tmp/run/e2e.log)"}, {"verdict": "PASS", "text": "unit tests"}]
