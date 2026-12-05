@@ -110,7 +110,8 @@ def _open(argv, wiring):
     if opts["open"] in (viewers.BROWSER, viewers.BOTH):  # only the browser needs a link
         # Each link opens the page once: the browser gets its own, so the printed one is still unspent
         url = _launch_link(wiring, root)
-        print(f"  → {_launch_link(wiring, root)}")
+        printed = _launch_link(wiring, root)
+        print(f"  → {printed}")
     try:
         wiring.agent_choice(root)
     except NotFound as e:  # the review opens all the same: reading and commenting need no coding agent
