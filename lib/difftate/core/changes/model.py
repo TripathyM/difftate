@@ -216,3 +216,11 @@ def same_code(a: str, b: str) -> bool:
     def lines(s: str) -> list:
         return [line.rstrip("\r") for line in s.rstrip("\r\n").split("\n")]
     return lines(a) == lines(b)
+
+
+class ChangesSince(NamedTuple):
+    """What changed from a commit to the checked-out HEAD: <files>, the files
+    `git diff --name-only <commit>..HEAD` names, and <commits>, how many
+    commits HEAD is ahead of it."""
+    files: Tuple[str, ...]
+    commits: int

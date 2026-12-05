@@ -12,6 +12,7 @@ from typing import Any, Dict, Optional
 from ....core.changes.model import Changeset
 from ....core.review.model import (AUTHOR_OF, MODES, NOTE_KINDS, Anchor, Comment, DoneMark, DoneStatus, ListedThread,
                                    ModeStatus)
+from ....core.review.claims import Claim, Claims
 from ....core.review.feedback import Feedback
 from ....core.review.review_path import ReviewPath, Stop
 
@@ -207,6 +208,26 @@ def feedback_json(feedback: Feedback, about: Dict[str, Any]) -> Dict[str, Any]:
             "files": [{"file": f.file, "minutes": f.minutes, "stop": f.stop, "sideFileOf": f.side_file_of,
                        "depth": f.depth, "estimate": f.estimate, "key": f.key, "stopMinutes": f.stop_minutes,
                        "mark": f.mark} for f in feedback.files]}
+
+
+def _claim_json(claim: Claim) -> Dict[str, Any]:
+    return {"number": claim.number, "title": claim.title, "source": claim.source, "result": claim.result,
+            "stale": claim.stale, "proofs": [{"verdict": p.verdict, "text": p.text} for p in claim.proofs],
+            "code": [{"file": c.file, "ranges": [list(r) for r in c.ranges]} for c in claim.code],
+            "thumbnail": claim.thumbnail}
+
+
+def claims_json(claims: Optional[Claims], problem: Optional[str] = None) -> Dict[str, Any]:
+    """{"claims": null, "problem": null} with no claims.md; {"claims": null,
+    "problem": why} when it can't be read as claims; else the claims, as
+    docs/viewer-guide.md (3.10 Claims) shows them."""
+    if claims is None:
+        return {"claims": None, "problem": problem}
+    return {"problem": None, "claims": {
+        "branch": claims.branch, "commit": claims.commit, "report": claims.report,
+        "commitsBehind": claims.commits_behind, "checkedOut": claims.checked_out,
+        "anotherBranch": claims.another_branch, "trackedByGit": claims.tracked,
+        "items": [_claim_json(c) for c in claims.claims]}}
 
 
 def done_mark_json(mark: Optional[DoneMark]) -> Optional[Dict[str, Any]]:

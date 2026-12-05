@@ -1,0 +1,198 @@
+"""Seam: the core use case "read the claims" (GLOSSARY.md, Claim), with a
+fake code reader.
+
+A verifier writes claims.md in the checked-out folder, in the shape
+docs/claims-format.md states. The code reader hands the core its text (or
+none), whether git tracks it, and what changed since a commit; the core reads
+the claims out of the text and says which are Stale.
+"""
+import os
+import sys
+import textwrap
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "lib"))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from core_fakes import FakeCode  # noqa: E402
+from difftate.core.changes.model import ChangesSince  # noqa: E402
+from difftate.core.review.claims import BadClaims, Claim, CodeRef, Proof  # noqa: E402
+from difftate.core.review.use_cases.read_claims import read_claims  # noqa: E402
+
+# The example of docs/claims-format.md
+CLAIMS = textwrap.dedent("""\
+    # Claims
+
+    Branch: feature/magic-link
+    Commit: 3f2a9c1
+    Report: /tmp/verify-runs/42/report.html
+
+    ## Magic link logs the user in
+    Source: "A user can log in with a link sent by email" (ticket, acceptance 1)
+    Result: VERIFIED
+    Code: `src/auth/magic_link.py:10-48,90`, `src/auth/routes.py`
+    Thumbnail: /tmp/verify-runs/42/login.png
+
+    - PASS: `tests/test_magic_link.py`, 4 tests
+    - PASS: the e2e login flow, [video](/tmp/verify-runs/42/login.webm)
+    - MODEL-OK: the expiry check reads right
+
+    ## An expired link shows an error
+    Source: "An expired link says so" (ticket, acceptance 2)
+    Result: OPEN
+
+    - NOT RUN: the e2e expiry case, as the e2e setup can't move the clock
+    - QUESTION: should an expired link send a new one?
+
+    ## Each link works once
+    Source: "A link can't be used twice" (ticket, acceptance 3)
+    Result: FAILED
+    Code: `src/auth/magic_link.py:50-60`
+
+    - FAIL: the second use logs in again
+    - MODEL-DOUBT: the token is never marked used
+    """)
+
+
+def code_with(claims, since=None, **kwargs):
+    """A code reader on the branch feature/magic-link with <claims> as claims.md, and <since>
+    ({commit: ChangesSince}) what changed since a commit; by default nothing since 3f2a9c1."""
+    code = FakeCode({"app.py": "x = 1\n"}, claims=claims,
+                    since={"3f2a9c1": ChangesSince((), 0)} if since is None else since, **kwargs)
+    code.checked_out_as = "feature/magic-link"
+    return code
+
+
+class ReadingTheClaims(unittest.TestCase):
+    def test_the_example_is_the_one_docs_claims_format_md_shows(self):
+        with open(os.path.join(ROOT, "docs", "claims-format.md"), encoding="utf-8") as f:
+            doc = f.read()
+
+        self.assertEqual(doc.split("```markdown\n", 1)[1].split("```\n", 1)[0], CLAIMS)
+
+    def test_with_no_claims_md_there_are_no_claims(self):
+        self.assertIsNone(read_claims(code_with(None)))
+
+    def test_it_reads_the_branch_commit_report_and_each_claim_with_its_source_result_code_and_proofs(self):
+        claims = read_claims(code_with(CLAIMS))
+
+        self.assertEqual((claims.branch, claims.commit, claims.report),
+                         ("feature/magic-link", "3f2a9c1", "/tmp/verify-runs/42/report.html"))
+        self.assertEqual(claims.claims[0], Claim(
+            1, "Magic link logs the user in", '"A user can log in with a link sent by email" (ticket, acceptance 1)',
+            "VERIFIED",
+            (Proof("PASS", "`tests/test_magic_link.py`, 4 tests"),
+             Proof("PASS", "the e2e login flow, [video](/tmp/verify-runs/42/login.webm)"),
+             Proof("MODEL-OK", "the expiry check reads right")),
+            code=(CodeRef("src/auth/magic_link.py", ((10, 48), (90, 90))), CodeRef("src/auth/routes.py", ())),
+            thumbnail="/tmp/verify-runs/42/login.png"))
+        self.assertEqual([(c.number, c.result, [p.verdict for p in c.proofs]) for c in claims.claims[1:]],
+                         [(2, "OPEN", ["NOT RUN", "QUESTION"]), (3, "FAILED", ["FAIL", "MODEL-DOUBT"])])
+        self.assertEqual(claims.claims[1].proofs[0].text, "the e2e expiry case, as the e2e setup can't move the clock")
+
+
+def stale(claims):
+    return [c.number for c in claims.claims if c.stale]
+
+
+class Stale(unittest.TestCase):
+    """A claim is Stale when its code changed after the verified commit:
+    `git diff --name-only <verified>..HEAD`."""
+
+    def test_with_nothing_changed_since_the_verified_commit_no_claim_is_stale(self):
+        claims = read_claims(code_with(CLAIMS))
+
+        self.assertEqual((stale(claims), claims.commits_behind), ([], 0))
+
+    def test_a_claim_is_stale_when_a_file_its_code_line_names_changed(self):
+        claims = read_claims(code_with(CLAIMS, since={"3f2a9c1": ChangesSince(("src/auth/routes.py",), 2)}))
+
+        # 1 names routes.py; 2 names no code and a file that is no test changed; 3 names only magic_link.py
+        self.assertEqual((stale(claims), claims.commits_behind), ([1, 2], 2))
+
+    def test_a_claim_with_no_code_line_is_not_stale_when_only_tests_changed(self):
+        tests = ("tests/test_magic_link.py", "src/auth/routes.test.ts", "pkg/auth_test.go", "spec/login_spec.rb")
+
+        claims = read_claims(code_with(CLAIMS, since={"3f2a9c1": ChangesSince(tests, 1)}))
+
+        self.assertEqual(stale(claims), [])
+
+    def test_when_git_does_not_know_the_verified_commit_every_claim_is_stale(self):
+        claims = read_claims(code_with(CLAIMS, since={}))
+
+        self.assertEqual((stale(claims), claims.commits_behind), ([1, 2, 3], None))
+
+
+class WhereTheClaimsAre(unittest.TestCase):
+    def test_claims_for_the_branch_checked_out_are_not_for_another_branch(self):
+        claims = read_claims(code_with(CLAIMS))
+
+        self.assertEqual((claims.checked_out, claims.another_branch), ("feature/magic-link", False))
+
+    def test_claims_for_another_branch_than_the_one_checked_out_say_so(self):
+        code = code_with(CLAIMS)
+        code.checked_out_as = "feature/other"
+
+        claims = read_claims(code)
+
+        self.assertEqual((claims.checked_out, claims.another_branch), ("feature/other", True))
+
+    def test_they_say_whether_git_tracks_claims_md(self):
+        self.assertFalse(read_claims(code_with(CLAIMS)).tracked)
+        self.assertTrue(read_claims(code_with(CLAIMS, claims_tracked=True)).tracked)
+
+    def test_a_rewritten_file_shows_on_the_next_read(self):
+        code = code_with(CLAIMS)
+        read_claims(code)
+
+        code.claims = CLAIMS.replace("Result: OPEN", "Result: VERIFIED")
+
+        self.assertEqual(read_claims(code).claims[1].result, "VERIFIED")
+
+
+class OutOfShape(unittest.TestCase):
+    """A file that can't be read as claims raises BadClaims, naming the problem and its line."""
+
+    def problem(self, text):
+        with self.assertRaises(BadClaims) as raised:
+            read_claims(code_with(text))
+        return str(raised.exception)
+
+    def test_with_no_branch_or_no_commit(self):
+        self.assertIn("Branch:", self.problem(CLAIMS.replace("Branch: feature/magic-link\n", "")))
+        self.assertIn("Commit:", self.problem(CLAIMS.replace("Commit: 3f2a9c1\n", "")))
+
+    def test_a_claim_with_no_result_or_a_result_it_does_not_know(self):
+        self.assertIn('line 7: "Magic link logs the user in" has no Result:',
+                      self.problem(CLAIMS.replace("Result: VERIFIED\n", "")))
+        self.assertIn('line 9: "Result: DONE" is not one of VERIFIED, FAILED, OPEN',
+                      self.problem(CLAIMS.replace("Result: VERIFIED", "Result: DONE")))
+
+    def test_a_proof_with_a_verdict_it_does_not_know(self):
+        self.assertIn('line 15: "- OK: the expiry check reads right" has no verdict of PASS, FAIL',
+                      self.problem(CLAIMS.replace("- MODEL-OK:", "- OK:")))
+
+    def test_a_proof_not_run_with_no_reason(self):
+        self.assertIn('line 21: NOT RUN needs a reason',
+                      self.problem(CLAIMS.replace("- NOT RUN: the e2e expiry case, as the e2e setup can't move the clock",
+                                                  "- NOT RUN:")))
+
+    def test_a_commit_that_is_no_sha(self):
+        self.assertIn('line 4: "Commit: HEAD" is not a commit\'s sha',
+                      self.problem(CLAIMS.replace("Commit: 3f2a9c1", "Commit: HEAD")))
+
+    def test_a_code_line_that_names_no_file_in_backticks(self):
+        self.assertIn('line 10: "Code: src/auth/routes.py" names no file in backticks',
+                      self.problem(CLAIMS.replace("Code: `src/auth/magic_link.py:10-48,90`, `src/auth/routes.py`",
+                                                  "Code: src/auth/routes.py")))
+
+    def test_a_heading_in_a_code_block_and_text_between_proofs_are_text(self):
+        text = CLAIMS.replace("- MODEL-DOUBT: the token is never marked used\n",
+                              "- MODEL-DOUBT: the token is never marked used\n\nA note.\n\n```\n## not a claim\n```\n")
+
+        self.assertEqual(len(read_claims(code_with(text)).claims), 3)
+
+
+if __name__ == "__main__":
+    unittest.main()

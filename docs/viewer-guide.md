@@ -221,6 +221,36 @@ A thread, as every call returns it:
 - The time on a file runs from its focus to the next one. A stretch longer than 20 minutes is left out as unknown (a viewer that closed without sending none), so send none when the reviewer leaves.
 - 400 for a file that isn't in the changeset; 409 for a file while another branch is checked out (`{"file": null}` is still kept).
 
+### 3.10 Claims
+
+**What it is.** A **claim** is one behaviour the change should have, with its **source** (the ticket line it comes from), its **proofs** and its **result**: `VERIFIED`, `FAILED` or `OPEN`. A separate verifier writes the claims in `claims.md` at the folder's top, never committed, naming the branch and commit it verified. Each proof has a **verdict**: `PASS`, `FAIL`, `QUESTION`, `NOT RUN` (its text says why), `MODEL-OK` or `MODEL-DOUBT` (a model read the code; no check ran). A claim is **Stale** when its code changed after the verified commit: its result may no longer hold. The format is in `docs/claims-format.md`, in the folder `difftate` runs from.
+
+**Calls.**
+
+- `GET /api/claims` sends nothing. Returns `{"claims": null, "problem": null}` when there is no `claims.md`, and `{"claims": null, "problem": "<why, with its line>"}` when it is out of shape. A `claims.md` the watcher can't open gets 502 with the reason. Else:
+
+```json
+{"problem": null, "claims": {
+  "branch": "feature/magic-link", "commit": "3f2a9c1", "report": "/tmp/verify-runs/42/report.html",
+  "commitsBehind": 2, "checkedOut": "feature/magic-link", "anotherBranch": false, "trackedByGit": false,
+  "items": [{"number": 1, "title": "Magic link logs the user in", "source": "\"A user can log in …\" (ticket, acceptance 1)",
+             "result": "VERIFIED", "stale": true,
+             "proofs": [{"verdict": "PASS", "text": "`tests/test_magic_link.py`, 4 tests"}],
+             "code": [{"file": "src/auth/magic_link.py", "ranges": [[10, 48], [90, 90]]}],
+             "thumbnail": "/tmp/verify-runs/42/login.png"}]}}
+```
+
+**Rules.**
+
+- Read it again when you poll: the verifier may rewrite it at any time.
+- Show problems first: `FAILED`, `OPEN` and Stale claims, then each `VERIFIED` claim folded to one line. Show a Stale claim's result crossed out.
+- Show `"verified at <commit>, <commitsBehind> commits behind"` above the claims. `commitsBehind` is `null` when git doesn't know the commit: then every claim is Stale; say the commit is unknown.
+- With `anotherBranch` true, say "these claims are for another branch (<branch>)" and hide the results: `checkedOut` is the branch checked out now.
+- With `trackedByGit` true, warn that `claims.md` is committed or added to git: it should never be.
+- `source`, `report` and `thumbnail` may be `""` or `null`: show nothing for them. A proof's `text` is markdown.
+- `code` names the files a claim is about, with new-file `ranges` as in the review path (`[]`: the whole file); a claim row can open that code. `[]` for none.
+- The viewer reads `claims.md` through this call only, and never writes it.
+
 ### Calls that are not a capability
 
 - `POST /api/launch` sends `{}`. Returns `{"url"}`: a link that opens the browser viewer on the folder's review, with a single-use code. Your viewer can offer "open in the browser" with it.
