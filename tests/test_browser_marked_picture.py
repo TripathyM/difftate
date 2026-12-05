@@ -42,7 +42,7 @@ class MarkedPicture(unittest.TestCase):
         got = self.page("[claim(1).thumbnail.ask.key === claim(1).ask.key, claim(1).proofs[0].parts.filter((p) => p.media).map((p) => p.ask?.key === claim(1).proofs[0].ask.key)]",
                         given=given)
 
-        self.assertEqual(got, [True, [True, False]], "a video is not marked here")
+        self.assertEqual(got, [True, [True, True]], "a video takes a question on its frames (#359)")
 
     def test_ask_with_a_box_sends_the_media_the_box_and_the_marked_picture(self):
         calls = self.page("calls", f'''

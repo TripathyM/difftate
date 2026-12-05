@@ -176,7 +176,7 @@ button.tree-row[aria-current] { background: var(--control-transparent-bgColor-se
 .sort .modes button { flex: 1; }
 .sort .modes button:disabled { opacity: .6; cursor: default; }
 .overview { margin: 0 0 var(--space-sm); padding: var(--space-sm); border: 1px solid var(--borderColor-default); border-radius: var(--borderRadius-medium); font-size: 12px; max-height: 30vh; overflow: auto; }
-.overview h4 { margin: 0 0 var(--space-xs, 4px); }
+.overview h4 { margin: 0 0 var(--space-xs); }
 .outdated { margin: 0 0 var(--space-sm); padding: var(--space-sm); border: 1px solid var(--borderColor-attention-emphasis); border-radius: var(--borderRadius-medium); background: var(--bgColor-attention-muted); font-size: 12px; }
 .tree-heading { margin-top: var(--space-sm); padding: var(--space-xs) var(--space-sm); border-top: 1px solid var(--borderColor-muted); color: var(--fgColor-muted); font-size: 12px; font-weight: 600; }
 .stop-number { min-width: 16px; color: var(--fgColor-muted); font: 600 12px var(--fontStack-monospace); text-align: center; }
@@ -412,8 +412,16 @@ kbd { min-width: 24px; padding: 0 4px; border: 1px solid var(--borderColor-defau
 .boxed { position: relative; display: block; }
 .media-boxes { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .media-boxes rect { fill: none; stroke: #e5534b; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.media-boxes text { fill: #e5534b; font: 600 24px monospace; paint-order: stroke; stroke: #000; stroke-width: 3px; }
 .markable { position: relative; width: fit-content; margin: 0 auto; cursor: crosshair; touch-action: none; user-select: none; }
 .markable img { max-width: 100%; }
+.markable.video { cursor: auto; }
+.markable.video video { display: block; max-width: 100%; }
+.markable.video.drawing { cursor: crosshair; }
+/* While a box is drawn, the video's own controls take no clicks */
+.markable.video.drawing video { pointer-events: none; }
+.mark-tools { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+.thread-frame { margin: 0 0 var(--space-xs); }
 .drawn-box { position: absolute; border: 2px solid #e5534b; pointer-events: none; }
 .mark-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); margin-top: var(--space-sm); }
 .box-mark { margin: 0 0 var(--space-xs); font-size: 12px; }

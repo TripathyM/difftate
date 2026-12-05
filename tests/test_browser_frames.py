@@ -1,10 +1,20 @@
 """A question on a claim's video (#359, spec #355): the frame or the range of frames the reviewer
 picked, as the page shows it, and the PNG of a paused frame with the reviewer's box drawn on it (the
 model of web/frames.js). Node runs them; the video and canvas are fakes of the browser's."""
+import json
 import shutil
 import unittest
 
 from browser import run_js
+from test_browser_claim_threads import CLAIMS, PAGE, claim_thread, poll
+
+VIDEO = "/tmp/runs/1/e2e.webm"
+BOX = {"x": 4, "y": 8, "w": 30, "h": 20}
+# Claim 2 with a proof that links a video
+ON_VIDEO = poll(claims={"problem": None, "claims": dict(CLAIMS["claims"], items=[
+    dict(CLAIMS["claims"]["items"][1], proofs=[{"verdict": "PASS", "text": f"the e2e [video]({VIDEO})"}])])})
+# A fake picture maker: the frame the page would draw on a canvas, said in words
+MAKER = 'use.picture = async (a, at) => `png of ${a.media.path} at ${at}`;'
 
 
 def frames(show, steps=""):
@@ -42,8 +52,70 @@ class FrameText(unittest.TestCase):
         self.assertEqual(frames('m.frameText({start: 1, end: 64.5})'), "Frames 0:01.00–1:04.50")
 
 
-# A playing 1280×720 video at 0:02.00 and a canvas that keeps what is drawn on it; its toBlob gives
-# {type, size: [w, h], drawn}. picture(seconds, box) is framePicture's Blob, then the video's state
+@unittest.skipUnless(shutil.which("node"), "needs node")
+class AskingOnAVideo(unittest.TestCase):
+    def page(self, show, steps="", given=ON_VIDEO):
+        setup = PAGE.replace("POLL", json.dumps(given))
+        return run_js("page", f"{setup}\n{MAKER}\n{steps}\nconsole.log(JSON.stringify({show}));")
+
+    def ask(self, mark, show="calls[0][2]", sent=True):
+        return self.page(show, f'''
+const proof = claim(2).proofs[0];
+s = drafts.openAsk(s, proof.ask, {json.dumps(mark)});
+s = drafts.typeIn(s, proof.ask.key, "What moves?");
+{"await send(use, proof.ask.key);" if sent else ""}''')
+
+    def test_a_proofs_video_takes_a_question_on_its_frames_for_that_proof(self):
+        got = self.page("claim(2).proofs[0].parts.filter((p) => p.media).map((p) => p.ask?.key === claim(2).proofs[0].ask.key)")
+
+        self.assertEqual(got, [True])
+
+    def test_a_box_on_a_paused_frame_sends_the_frame_the_box_and_that_frame_as_the_picture(self):
+        sent = self.ask({"path": VIDEO, "box": BOX, "frame": {"start": 3.25, "end": 3.25}, "at": 3.25})
+
+        self.assertEqual({k: sent["claimAnchor"][k] for k in ("media", "box", "frame")},
+                         {"media": {"path": VIDEO}, "box": BOX, "frame": {"start": 3.25, "end": 3.25}})
+        self.assertEqual(sent["picture"], f"png of {VIDEO} at 3.25")
+
+    def test_a_range_with_a_box_sends_the_frame_the_box_was_drawn_on(self):
+        sent = self.ask({"path": VIDEO, "box": BOX, "frame": {"start": 1, "end": 4.5}, "at": 2})
+
+        self.assertEqual(sent["picture"], f"png of {VIDEO} at 2")
+
+    def test_a_range_with_no_box_sends_its_first_frame(self):
+        sent = self.ask({"path": VIDEO, "frame": {"start": 1, "end": 4.5}})
+
+        self.assertEqual((sent["claimAnchor"]["box"], sent["claimAnchor"]["frame"], sent["picture"]),
+                         (None, {"start": 1, "end": 4.5}, f"png of {VIDEO} at 1"))
+
+    def test_its_ask_box_says_the_frames_and_the_box(self):
+        got = [self.ask(mark, "claim(2).proofs[0].box.mark", sent=False) for mark in (
+            {"path": VIDEO, "box": BOX, "frame": {"start": 3.25, "end": 3.25}, "at": 3.25},
+            {"path": VIDEO, "frame": {"start": 1, "end": 4.5}})]
+
+        self.assertEqual(got, [f"With a box on {VIDEO}, Frame 0:03.25: 30×20 at 4, 8", f"On {VIDEO}, Frames 0:01.00–0:04.50"])
+
+    def test_a_thread_on_a_video_shows_its_frame_time_or_range(self):
+        threads = [claim_thread(id, "Long numbers") for id in ("one", "range", "plain")]
+        threads[0]["claimAnchor"].update(media={"path": VIDEO}, box=BOX, picture="ab" * 32, frame={"start": 3.25, "end": 3.25})
+        threads[1]["claimAnchor"].update(media={"path": VIDEO}, box=None, picture="ab" * 32, frame={"start": 1, "end": 4.5})
+
+        got = self.page("claim(2).threads.map((t) => t.frame)", given=dict(ON_VIDEO, threads=threads))
+
+        self.assertEqual(got, ["Frame 0:03.25", "Frames 0:01.00–0:04.50", ""])
+
+    def test_a_box_on_a_video_thumbnail_says_its_frame_time(self):
+        items = [dict(CLAIMS["claims"]["items"][1], thumbnail=VIDEO, proofs=[])]
+        threads = [claim_thread("boxed", "Long numbers")]
+        threads[0]["claimAnchor"].update(media={"path": VIDEO}, box=BOX, picture="ab" * 32, frame={"start": 1, "end": 4.5})
+
+        got = self.page("claim(2).thumbnail.boxes", given=poll(threads, claims={"problem": None, "claims": dict(CLAIMS["claims"], items=items)}))
+
+        self.assertEqual(got, [dict(BOX, frame="Frames 0:01.00–0:04.50")])
+
+
+# A playing 1280×720 video at 0:02.00, and a document whose canvas keeps what is drawn on it: its
+# PNG is that, as JSON. picture(seconds, box) is framePicture's PNG, read back, then the video's state
 FAKES = """
 const drawn = [];
 const video = {
@@ -55,14 +127,16 @@ const video = {
 };
 const canvas = {
   width: 0, height: 0,
-  getContext: () => new Proxy({}, { get: (_, k) => (k in ctx ? ctx[k] : (...a) => drawn.push([k, ...a.map((x) => (x === video ? "video" : x))])), set: (_, k, v) => { ctx[k] = v; return true; } }),
-  toBlob(f, type) { setTimeout(() => f({ type, size: [this.width, this.height], drawn })); },
+  getContext: () => new Proxy({}, { get: (_, k) => (...a) => drawn.push([k, ...a.map((x) => (x === video ? "video" : x))]), set: () => true }),
+  toBlob(f, type) {
+    const png = new TextEncoder().encode(JSON.stringify({ type, size: [this.width, this.height], drawn }));
+    setTimeout(() => f({ arrayBuffer: async () => png.buffer }));
+  },
 };
-const ctx = {};
-const doc = { createElement: (tag) => (tag === "canvas" ? canvas : null) };
+globalThis.document = { createElement: (tag) => (tag === "canvas" ? canvas : null) };
 const picture = async (seconds, box) => {
-  const blob = await m.framePicture(video, seconds, box, doc);
-  return { blob, time: video.currentTime, paused: video.paused };
+  const png = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(await m.framePicture(video, seconds, box)), (c) => c.charCodeAt(0))));
+  return { png, time: video.currentTime, paused: video.paused };
 };
 """
 
@@ -72,16 +146,17 @@ class FramePicture(unittest.TestCase):
     def picture(self, call):
         return run_js("frames", f"{FAKES}\nconsole.log(JSON.stringify(await {call}));")
 
-    def test_the_frame_at_a_time_is_a_png_of_the_video_at_its_own_size(self):
+    def test_the_frame_at_a_time_is_a_png_of_the_video_at_its_own_size_with_no_box_for_none(self):
         shot = self.picture("picture(3.25, null)")
 
-        self.assertEqual(shot["blob"], {"type": "image/png", "size": [1280, 720], "drawn": [["drawImage", "video", 0, 0]]})
+        self.assertEqual(shot["png"], {"type": "image/png", "size": [1280, 720], "drawn": [["drawImage", "video", 0, 0, 1280, 720]]})
         self.assertEqual((shot["time"], shot["paused"]), (3.25, True))
 
-    def test_the_box_is_drawn_on_the_frame_in_the_videos_pixels(self):
+    def test_the_box_is_drawn_on_the_frame_the_video_is_paused_on_in_its_pixels(self):
         shot = self.picture("picture(2, {x: 100, y: 50, w: 300, h: 200})")
 
-        self.assertEqual(shot["blob"]["drawn"], [["drawImage", "video", 0, 0], ["strokeRect", 100, 50, 300, 200]])
+        self.assertEqual(shot["png"]["drawn"][1], ["strokeRect", 102, 52, 296, 196], "inside the box, 4 pixels wide")
+        self.assertEqual((shot["time"], shot["paused"]), (2, True))
 
 
 if __name__ == "__main__":
