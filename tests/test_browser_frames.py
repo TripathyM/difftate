@@ -5,7 +5,7 @@ import json
 import shutil
 import unittest
 
-from browser import run_js
+from browser import DOCUMENT, run_js
 from test_browser_claim_threads import CLAIMS, PAGE, claim_thread, poll
 
 VIDEO = "/tmp/runs/1/e2e.webm"
@@ -116,6 +116,50 @@ s = drafts.typeIn(s, proof.ask.key, "What moves?");
         got = self.page("claim(2).thumbnail.boxes", given=poll(threads, claims={"problem": None, "claims": dict(CLAIMS["claims"], items=items)}))
 
         self.assertEqual(got, [dict(BOX, frame="Frames 0:01.00–0:04.50")])
+
+    def test_a_box_on_a_proofs_video_shows_on_its_thumbnail_with_its_frame_time(self):
+        threads = [claim_thread(id, "Long numbers") for id in ("range", "other")]
+        threads[0]["claimAnchor"].update(media={"path": VIDEO}, box=BOX, picture="ab" * 32, frame={"start": 1, "end": 4.5})
+        threads[1]["claimAnchor"].update(media={"path": "/tmp/runs/1/other.webm"}, box=BOX, picture="ab" * 32, frame={"start": 2, "end": 2})
+
+        got = self.page("claim(2).proofs[0].parts.filter((p) => p.media).map((p) => p.boxes)", given=dict(ON_VIDEO, threads=threads))
+
+        self.assertEqual(got, [[dict(BOX, frame="Frames 0:01.00–0:04.50")]], "only the boxes drawn on this video")
+
+
+# The video dialog (draw_claims.js's openMedia) of a claim's video, in browser.py's DOCUMENT: press(text)
+# presses its button; controls() is whether its video shows its controls
+DIALOG = """
+DOCUMENT
+globalThis.IntersectionObserver = class { observe() {} unobserve() {} };
+const dialog = document.getElementById("media-view");
+dialog.showModal = () => { dialog.open = true; };
+const on = { media: () => new Promise(() => {}), mark() {} };
+const inDialog = () => all(document.getElementById("media-view-body"));
+const video = () => inDialog().find((n) => n.tag === "video");
+const open = () => { m.openMedia({ path: "VIDEO", kind: "video", ask: { key: "k" } }, on); video().pause = () => {}; };
+const press = (text) => inDialog().find((n) => n.tag === "button" && n.textContent === text).click();
+const controls = () => video().controls;
+open();
+"""
+
+
+@unittest.skipUnless(shutil.which("node"), "needs node")
+class DrawingABox(unittest.TestCase):
+    def dialog(self, steps):
+        script = DIALOG.replace("DOCUMENT", DOCUMENT).replace("VIDEO", VIDEO)
+        return run_js("draw_claims", f"{script}\nconst seen = [];\n{steps}\nconsole.log(JSON.stringify(seen));")
+
+    def test_the_video_has_no_controls_while_drawing_and_gets_them_back_after_clear(self):
+        got = self.dialog('seen.push(controls()); press("Draw a box"); seen.push(controls()); press("Clear"); seen.push(controls());')
+
+        self.assertEqual(got, [True, False, True])
+
+    def test_the_controls_come_back_after_ask_and_when_the_dialog_opens_again(self):
+        got = self.dialog('press("Draw a box"); press("Ask about these frames"); seen.push(controls()); '
+                          'press("Draw a box"); open(); seen.push(controls());')
+
+        self.assertEqual(got, [True, True])
 
 
 # A playing 1280×720 video at 0:02.00, and a document whose canvas keeps what is drawn on it: its
