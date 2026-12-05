@@ -7,10 +7,12 @@ core is asked. Who may do what is the core's to say.
 """
 from __future__ import annotations
 
+import base64
+import binascii
 from typing import Any, Dict, Optional
 
 from ....core.changes.model import Changeset
-from ....core.review.model import (AUTHOR_OF, MODES, NOTE_KINDS, Anchor, ClaimAnchor, Comment, DoneMark, DoneStatus, ListedThread,
+from ....core.review.model import (AUTHOR_OF, MODES, NOTE_KINDS, Anchor, Box, ClaimAnchor, Comment, DoneMark, DoneStatus, ListedThread,
                                    ModeStatus)
 from ....core.review.claims import Claim, Claims, Proof
 from ....core.review.feedback import Feedback
@@ -20,8 +22,9 @@ KINDS = tuple(AUTHOR_OF)  # comment, reply, queued, progress
 THREAD_STATUSES = ("open", "resolved", "dismissed")
 SIDES = ("old", "new")
 ANCHOR_NEEDS = "anchor needs file, side (old|new), startLine and endLine (1 ≤ start ≤ end)"
-CLAIM_ANCHOR_NEEDS = ("claimAnchor needs title and result, commit and source as text, and proof null or "
-                      "{verdict, text}")
+CLAIM_ANCHOR_NEEDS = ("claimAnchor needs title and result, commit and source as text, proof null or "
+                      "{verdict, text}, media null or {path}, and box null or {x, y, w, h} as whole numbers")
+PICTURE_NEEDS = "picture needs a PNG in base64"
 NAME_MAX = 100  # characters in a reviewer name or an agent name
 
 
@@ -130,12 +133,33 @@ def claim_anchor_from_json(anchor: Any) -> Optional[ClaimAnchor]:
                                                for k in ("commit", "title", "source", "result")) \
             or "title" not in anchor or "result" not in anchor:
         raise BadRequest(CLAIM_ANCHOR_NEEDS)
-    proof = anchor.get("proof")
+    proof, media, box = anchor.get("proof"), anchor.get("media"), anchor.get("box")
     if proof is not None and (not isinstance(proof, dict) or not isinstance(proof.get("verdict"), str)
                               or not isinstance(proof.get("text"), str)):
         raise BadRequest(CLAIM_ANCHOR_NEEDS)
+    if media is not None and (not isinstance(media, dict) or not isinstance(media.get("path"), str)):
+        raise BadRequest(CLAIM_ANCHOR_NEEDS)
+    if box is not None and (not isinstance(box, dict) or not all(
+            isinstance(box.get(k), int) and not isinstance(box.get(k), bool) for k in ("x", "y", "w", "h"))):
+        raise BadRequest(CLAIM_ANCHOR_NEEDS)
+    # The picture's hash is never read from a viewer: difftate gives it (open_thread)
     return ClaimAnchor(anchor.get("commit", ""), anchor["title"], anchor.get("source", ""), anchor["result"],
-                       None if proof is None else Proof(proof["verdict"], proof["text"]))
+                       None if proof is None else Proof(proof["verdict"], proof["text"]),
+                       None if media is None else media["path"],
+                       None if box is None else Box(box["x"], box["y"], box["w"], box["h"]))
+
+
+def picture_from_json(picture: Any) -> Optional[bytes]:
+    """The marked picture a viewer sent, in base64: its bytes, None for none.
+    Whether they are a PNG of the right size is the core's to say."""
+    if picture is None:
+        return None
+    if not isinstance(picture, str):
+        raise BadRequest(PICTURE_NEEDS)
+    try:
+        return base64.b64decode(picture, validate=True)
+    except (binascii.Error, ValueError) as e:
+        raise BadRequest(PICTURE_NEEDS) from e
 
 
 def _line_number(value: Any) -> int:
@@ -152,9 +176,14 @@ def anchor_json(anchor: Anchor) -> Dict[str, Any]:
 
 
 def claim_anchor_json(anchor: ClaimAnchor) -> Dict[str, Any]:
-    proof = anchor.proof
+    """The claim anchor; with a marked picture, its "media", "box" and "picture"
+    (its sha256: GET /api/threads/<id>/picture serves it), else null."""
+    proof, box = anchor.proof, anchor.box
     return {"commit": anchor.commit, "title": anchor.title, "source": anchor.source, "result": anchor.result,
-            "proof": None if proof is None else {"verdict": proof.verdict, "text": proof.text}}
+            "proof": None if proof is None else {"verdict": proof.verdict, "text": proof.text},
+            "media": None if anchor.media is None else {"path": anchor.media},
+            "box": None if box is None else {"x": box.x, "y": box.y, "w": box.w, "h": box.h},
+            "picture": anchor.picture}
 
 
 def comment_json(comment: Comment) -> Dict[str, Any]:

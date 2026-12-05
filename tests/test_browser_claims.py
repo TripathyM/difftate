@@ -143,7 +143,8 @@ class AClaim(Pages):
     def test_it_shows_its_source_and_its_one_thumbnail_a_picture_or_a_video(self):
         video = with_claims(claim(1, "OPEN", thumbnail="/tmp/runs/login.webm", source="ticket line 3"))
 
-        got = [self.page(f"[{ONE}.source, {ONE}.thumbnail]", page_with(one)) for one in (CLAIMS, video)]
+        got = [self.page(f"[{ONE}.source, (({{ path, kind }}) => ({{ path, kind }}))({ONE}.thumbnail)]", page_with(one))
+               for one in (CLAIMS, video)]
 
         self.assertEqual(got, [["ticket line 1", {"path": "/tmp/runs/greet.png", "kind": "image"}],
                                ["ticket line 3", {"path": "/tmp/runs/login.webm", "kind": "video"}]])

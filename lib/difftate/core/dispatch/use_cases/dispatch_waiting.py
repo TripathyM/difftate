@@ -76,7 +76,7 @@ def start_run(dispatch: Dispatch, agent: ForAskingTheCodingAgent, report: ForRep
 
     threads = [t.thread for t in listed]
     text = prompt.build(threads, [t.id for t in sent], list(recorded.sent), agent.reply_command,
-                        commit_messages(dispatch), claims_now(dispatch, threads))
+                        commit_messages(dispatch), claims_now(dispatch, threads), review.picture_at)
     reply_to = frozenset(t.id for t in threads if t.status == "open")
     run = dispatch.run = RunInProgress(handle=NotStarted(), reply_to=reply_to, started=dispatch.clock(), agent=name)
     # A thread that ends in its queued note gets that note back as its progress note

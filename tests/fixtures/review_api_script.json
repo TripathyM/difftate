@@ -6537,7 +6537,7 @@
    null
   ],
   "status": 200,
-  "answer": "# Review export\n\nA copy of a code review as it stands now: its commit messages, then every thread in full. The reviewer tells you what to do with it.\n\nLines starting 'reviewer' are reviewers' comments, with the reviewer's name when it has one ('reviewer security-bot:'). Lines starting 'coding agent:' are replies, and lines starting 'agent' are replies with the agent's name ('agent opus:'). A thread's heading names its thread status (open, resolved or dismissed) and, for an open one, its thread state in parentheses: held, waiting, queued, working, replied or failed. A thread marked 'outdated' was written on code that changed since: its code block is the code then, not the file now. A thread on a 'Claim' is about a claim of claims.md, the verifier's checklist: its lines say the claim, its code and the proof the reviewer asks about; one marked 'outdated' shows what the reviewer saw then.\n\n## The decisions behind the code: the review's commit messages (1), oldest first\n\nEach commit from the base to the branch. Read them to know why the code is as it is.\n\n### Commit 1\nsecond\n\n## Threads that need an answer (10)\n\n### Thread <id-1:8> — app.py:2 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: Why an f-string?\nreviewer Test: And the name?\ncoding agent: It reads better.\nreviewer Test: A follow-up, held too\n\n### Thread <id-5:8> — long.py:20 — open (waiting)\nCode:\n```\nline_18 = 180\n```\nreviewer Test: Why 180?\n\n### Thread <id-7:8> — app.py:1 — open (waiting) — outdated: its code changed after the thread was written\nCode when the thread was written:\n```\ndef greet(nam):\n```\nreviewer Test: Typo?\n\n### Thread <id-9:8> — app.py:2 (old side, before the change) — open (waiting)\nCode:\n```\n    return 'hi ' + name\n```\nreviewer Test: Why was this concatenated?\nagent security-pass: It was dead code.\n\n### Thread <id-11:8> — long.py:7-8 — open (waiting) — outdated: its code changed after the thread was written\nCode when the thread was written:\n```\nline_5 = 5\nline_6 = 6\n```\nreviewer Test: Why 5 and 6?\n\n### Thread <id-13:8> — app.py:2 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: No code sent\n\n### Thread <id-20:8> — general thread (not tied to a line) — open (waiting)\nreviewer Test: Opened during a run\n\n### Thread <id-23:8> — app.py:4 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: Shown before the import\n\n### Thread <id-25:8> — general thread (not tied to a line) — open (waiting)\nreviewer Test: Held until I submit\n\n### Thread <id-28:8> — general thread (not tied to a line) — open (held)\nreviewer Test: Held, then live\n\n## Other threads (1)\n\n### Thread <id-3:8> — general thread (not tied to a line) — resolved\nreviewer Test: Is this ready?\nreviewer Test: Still?\n\n## How to reply\n\nReply to a thread with: <dt-reply> <thread> \"<answer>\"\n<thread> is the 8 characters after 'Thread'. Write only the answer: difftate posts it as a reply. A reply changes no thread status.\nFor an answer with quotes or several lines, pass it on stdin: <dt-reply> <thread> <<'EOF' … EOF\n"
+  "answer": "# Review export\n\nA copy of a code review as it stands now: its commit messages, then every thread in full. The reviewer tells you what to do with it.\n\nLines starting 'reviewer' are reviewers' comments, with the reviewer's name when it has one ('reviewer security-bot:'). Lines starting 'coding agent:' are replies, and lines starting 'agent' are replies with the agent's name ('agent opus:'). A thread's heading names its thread status (open, resolved or dismissed) and, for an open one, its thread state in parentheses: held, waiting, queued, working, replied or failed. A thread marked 'outdated' was written on code that changed since: its code block is the code then, not the file now. A thread on a 'Claim' is about a claim of claims.md, the verifier's checklist: its lines say the claim, its code and the proof the reviewer asks about; one marked 'outdated' shows what the reviewer saw then. A 'Picture:' line names a PNG of the claim's media with the reviewer's box drawn on it: open it to see the spot they ask about.\n\n## The decisions behind the code: the review's commit messages (1), oldest first\n\nEach commit from the base to the branch. Read them to know why the code is as it is.\n\n### Commit 1\nsecond\n\n## Threads that need an answer (10)\n\n### Thread <id-1:8> — app.py:2 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: Why an f-string?\nreviewer Test: And the name?\ncoding agent: It reads better.\nreviewer Test: A follow-up, held too\n\n### Thread <id-5:8> — long.py:20 — open (waiting)\nCode:\n```\nline_18 = 180\n```\nreviewer Test: Why 180?\n\n### Thread <id-7:8> — app.py:1 — open (waiting) — outdated: its code changed after the thread was written\nCode when the thread was written:\n```\ndef greet(nam):\n```\nreviewer Test: Typo?\n\n### Thread <id-9:8> — app.py:2 (old side, before the change) — open (waiting)\nCode:\n```\n    return 'hi ' + name\n```\nreviewer Test: Why was this concatenated?\nagent security-pass: It was dead code.\n\n### Thread <id-11:8> — long.py:7-8 — open (waiting) — outdated: its code changed after the thread was written\nCode when the thread was written:\n```\nline_5 = 5\nline_6 = 6\n```\nreviewer Test: Why 5 and 6?\n\n### Thread <id-13:8> — app.py:2 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: No code sent\n\n### Thread <id-20:8> — general thread (not tied to a line) — open (waiting)\nreviewer Test: Opened during a run\n\n### Thread <id-23:8> — app.py:4 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: Shown before the import\n\n### Thread <id-25:8> — general thread (not tied to a line) — open (waiting)\nreviewer Test: Held until I submit\n\n### Thread <id-28:8> — general thread (not tied to a line) — open (held)\nreviewer Test: Held, then live\n\n## Other threads (1)\n\n### Thread <id-3:8> — general thread (not tied to a line) — resolved\nreviewer Test: Is this ready?\nreviewer Test: Still?\n\n## How to reply\n\nReply to a thread with: <dt-reply> <thread> \"<answer>\"\n<thread> is the 8 characters after 'Thread'. Write only the answer: difftate posts it as a reply. A reply changes no thread status.\nFor an answer with quotes or several lines, pass it on stdin: <dt-reply> <thread> <<'EOF' … EOF\n"
  },
  {
   "request": [
@@ -6546,7 +6546,7 @@
    null
   ],
   "status": 200,
-  "answer": "# Review export\n\nA copy of a code review as it stands now: its commit messages, then every thread in full. The reviewer tells you what to do with it.\n\nLines starting 'reviewer' are reviewers' comments, with the reviewer's name when it has one ('reviewer security-bot:'). Lines starting 'coding agent:' are replies, and lines starting 'agent' are replies with the agent's name ('agent opus:'). A thread's heading names its thread status (open, resolved or dismissed) and, for an open one, its thread state in parentheses: held, waiting, queued, working, replied or failed. A thread marked 'outdated' was written on code that changed since: its code block is the code then, not the file now. A thread on a 'Claim' is about a claim of claims.md, the verifier's checklist: its lines say the claim, its code and the proof the reviewer asks about; one marked 'outdated' shows what the reviewer saw then.\n\n## The decisions behind the code: the review's commit messages (1), oldest first\n\nEach commit from the base to the branch. Read them to know why the code is as it is.\n\n### Commit 1\nsecond\n\n## Threads that need an answer (10)\n\n### Thread <id-1:8> — app.py:2 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: Why an f-string?\nreviewer Test: And the name?\ncoding agent: It reads better.\nreviewer Test: A follow-up, held too\n\n### Thread <id-5:8> — long.py:20 — open (waiting)\nCode:\n```\nline_18 = 180\n```\nreviewer Test: Why 180?\n\n### Thread <id-7:8> — app.py:1 — open (waiting) — outdated: its code changed after the thread was written\nCode when the thread was written:\n```\ndef greet(nam):\n```\nreviewer Test: Typo?\n\n### Thread <id-9:8> — app.py:2 (old side, before the change) — open (waiting)\nCode:\n```\n    return 'hi ' + name\n```\nreviewer Test: Why was this concatenated?\nagent security-pass: It was dead code.\n\n### Thread <id-11:8> — long.py:7-8 — open (waiting) — outdated: its code changed after the thread was written\nCode when the thread was written:\n```\nline_5 = 5\nline_6 = 6\n```\nreviewer Test: Why 5 and 6?\n\n### Thread <id-13:8> — app.py:2 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: No code sent\n\n### Thread <id-20:8> — general thread (not tied to a line) — open (waiting)\nreviewer Test: Opened during a run\n\n### Thread <id-23:8> — app.py:4 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: Shown before the import\n\n### Thread <id-25:8> — general thread (not tied to a line) — open (waiting)\nreviewer Test: Held until I submit\n\n### Thread <id-28:8> — general thread (not tied to a line) — open (held)\nreviewer Test: Held, then live\n\n## Other threads (1)\n\n### Thread <id-3:8> — general thread (not tied to a line) — resolved\nreviewer Test: Is this ready?\nreviewer Test: Still?\n\n## How to reply\n\nReply to a thread with: <dt-reply> --folder <repo> <thread> \"<answer>\"\n<thread> is the 8 characters after 'Thread'. Write only the answer: difftate posts it as a reply. A reply changes no thread status.\nFor an answer with quotes or several lines, pass it on stdin: <dt-reply> --folder <repo> <thread> <<'EOF' … EOF\n"
+  "answer": "# Review export\n\nA copy of a code review as it stands now: its commit messages, then every thread in full. The reviewer tells you what to do with it.\n\nLines starting 'reviewer' are reviewers' comments, with the reviewer's name when it has one ('reviewer security-bot:'). Lines starting 'coding agent:' are replies, and lines starting 'agent' are replies with the agent's name ('agent opus:'). A thread's heading names its thread status (open, resolved or dismissed) and, for an open one, its thread state in parentheses: held, waiting, queued, working, replied or failed. A thread marked 'outdated' was written on code that changed since: its code block is the code then, not the file now. A thread on a 'Claim' is about a claim of claims.md, the verifier's checklist: its lines say the claim, its code and the proof the reviewer asks about; one marked 'outdated' shows what the reviewer saw then. A 'Picture:' line names a PNG of the claim's media with the reviewer's box drawn on it: open it to see the spot they ask about.\n\n## The decisions behind the code: the review's commit messages (1), oldest first\n\nEach commit from the base to the branch. Read them to know why the code is as it is.\n\n### Commit 1\nsecond\n\n## Threads that need an answer (10)\n\n### Thread <id-1:8> — app.py:2 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: Why an f-string?\nreviewer Test: And the name?\ncoding agent: It reads better.\nreviewer Test: A follow-up, held too\n\n### Thread <id-5:8> — long.py:20 — open (waiting)\nCode:\n```\nline_18 = 180\n```\nreviewer Test: Why 180?\n\n### Thread <id-7:8> — app.py:1 — open (waiting) — outdated: its code changed after the thread was written\nCode when the thread was written:\n```\ndef greet(nam):\n```\nreviewer Test: Typo?\n\n### Thread <id-9:8> — app.py:2 (old side, before the change) — open (waiting)\nCode:\n```\n    return 'hi ' + name\n```\nreviewer Test: Why was this concatenated?\nagent security-pass: It was dead code.\n\n### Thread <id-11:8> — long.py:7-8 — open (waiting) — outdated: its code changed after the thread was written\nCode when the thread was written:\n```\nline_5 = 5\nline_6 = 6\n```\nreviewer Test: Why 5 and 6?\n\n### Thread <id-13:8> — app.py:2 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: No code sent\n\n### Thread <id-20:8> — general thread (not tied to a line) — open (waiting)\nreviewer Test: Opened during a run\n\n### Thread <id-23:8> — app.py:4 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: Shown before the import\n\n### Thread <id-25:8> — general thread (not tied to a line) — open (waiting)\nreviewer Test: Held until I submit\n\n### Thread <id-28:8> — general thread (not tied to a line) — open (held)\nreviewer Test: Held, then live\n\n## Other threads (1)\n\n### Thread <id-3:8> — general thread (not tied to a line) — resolved\nreviewer Test: Is this ready?\nreviewer Test: Still?\n\n## How to reply\n\nReply to a thread with: <dt-reply> --folder <repo> <thread> \"<answer>\"\n<thread> is the 8 characters after 'Thread'. Write only the answer: difftate posts it as a reply. A reply changes no thread status.\nFor an answer with quotes or several lines, pass it on stdin: <dt-reply> --folder <repo> <thread> <<'EOF' … EOF\n"
  },
  {
   "request": [
@@ -6555,7 +6555,7 @@
    null
   ],
   "status": 200,
-  "answer": "# Review export\n\nA copy of a code review as it stands now: its commit messages, then every thread in full. The reviewer tells you what to do with it.\n\nLines starting 'reviewer' are reviewers' comments, with the reviewer's name when it has one ('reviewer security-bot:'). Lines starting 'coding agent:' are replies, and lines starting 'agent' are replies with the agent's name ('agent opus:'). A thread's heading names its thread status (open, resolved or dismissed) and, for an open one, its thread state in parentheses: held, waiting, queued, working, replied or failed. A thread marked 'outdated' was written on code that changed since: its code block is the code then, not the file now. A thread on a 'Claim' is about a claim of claims.md, the verifier's checklist: its lines say the claim, its code and the proof the reviewer asks about; one marked 'outdated' shows what the reviewer saw then.\n\n## The decisions behind the code: the review's commit messages (1), oldest first\n\nEach commit from the base to the branch. Read them to know why the code is as it is.\n\n### Commit 1\nsecond\n\n## Threads that need an answer (10)\n\n### Thread <id-1:8> — app.py:2 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: Why an f-string?\nreviewer Test: And the name?\ncoding agent: It reads better.\nreviewer Test: A follow-up, held too\n\n### Thread <id-5:8> — long.py:20 — open (waiting)\nCode:\n```\nline_18 = 180\n```\nreviewer Test: Why 180?\n\n### Thread <id-7:8> — app.py:1 — open (waiting) — outdated: its code changed after the thread was written\nCode when the thread was written:\n```\ndef greet(nam):\n```\nreviewer Test: Typo?\n\n### Thread <id-9:8> — app.py:2 (old side, before the change) — open (waiting)\nCode:\n```\n    return 'hi ' + name\n```\nreviewer Test: Why was this concatenated?\nagent security-pass: It was dead code.\n\n### Thread <id-11:8> — long.py:7-8 — open (waiting) — outdated: its code changed after the thread was written\nCode when the thread was written:\n```\nline_5 = 5\nline_6 = 6\n```\nreviewer Test: Why 5 and 6?\n\n### Thread <id-13:8> — app.py:2 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: No code sent\n\n### Thread <id-20:8> — general thread (not tied to a line) — open (waiting)\nreviewer Test: Opened during a run\n\n### Thread <id-23:8> — app.py:4 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: Shown before the import\n\n### Thread <id-25:8> — general thread (not tied to a line) — open (waiting)\nreviewer Test: Held until I submit\n\n### Thread <id-28:8> — general thread (not tied to a line) — open (held)\nreviewer Test: Held, then live\n\n## Other threads (1)\n\n### Thread <id-3:8> — general thread (not tied to a line) — resolved\nreviewer Test: Is this ready?\nreviewer Test: Still?\n\n## How to reply\n\nReply to a thread with: <dt-reply> --by security-pass <thread> \"<answer>\"\n<thread> is the 8 characters after 'Thread'. Write only the answer: difftate posts it as a reply. A reply changes no thread status.\nFor an answer with quotes or several lines, pass it on stdin: <dt-reply> --by security-pass <thread> <<'EOF' … EOF\n"
+  "answer": "# Review export\n\nA copy of a code review as it stands now: its commit messages, then every thread in full. The reviewer tells you what to do with it.\n\nLines starting 'reviewer' are reviewers' comments, with the reviewer's name when it has one ('reviewer security-bot:'). Lines starting 'coding agent:' are replies, and lines starting 'agent' are replies with the agent's name ('agent opus:'). A thread's heading names its thread status (open, resolved or dismissed) and, for an open one, its thread state in parentheses: held, waiting, queued, working, replied or failed. A thread marked 'outdated' was written on code that changed since: its code block is the code then, not the file now. A thread on a 'Claim' is about a claim of claims.md, the verifier's checklist: its lines say the claim, its code and the proof the reviewer asks about; one marked 'outdated' shows what the reviewer saw then. A 'Picture:' line names a PNG of the claim's media with the reviewer's box drawn on it: open it to see the spot they ask about.\n\n## The decisions behind the code: the review's commit messages (1), oldest first\n\nEach commit from the base to the branch. Read them to know why the code is as it is.\n\n### Commit 1\nsecond\n\n## Threads that need an answer (10)\n\n### Thread <id-1:8> — app.py:2 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: Why an f-string?\nreviewer Test: And the name?\ncoding agent: It reads better.\nreviewer Test: A follow-up, held too\n\n### Thread <id-5:8> — long.py:20 — open (waiting)\nCode:\n```\nline_18 = 180\n```\nreviewer Test: Why 180?\n\n### Thread <id-7:8> — app.py:1 — open (waiting) — outdated: its code changed after the thread was written\nCode when the thread was written:\n```\ndef greet(nam):\n```\nreviewer Test: Typo?\n\n### Thread <id-9:8> — app.py:2 (old side, before the change) — open (waiting)\nCode:\n```\n    return 'hi ' + name\n```\nreviewer Test: Why was this concatenated?\nagent security-pass: It was dead code.\n\n### Thread <id-11:8> — long.py:7-8 — open (waiting) — outdated: its code changed after the thread was written\nCode when the thread was written:\n```\nline_5 = 5\nline_6 = 6\n```\nreviewer Test: Why 5 and 6?\n\n### Thread <id-13:8> — app.py:2 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: No code sent\n\n### Thread <id-20:8> — general thread (not tied to a line) — open (waiting)\nreviewer Test: Opened during a run\n\n### Thread <id-23:8> — app.py:4 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: Shown before the import\n\n### Thread <id-25:8> — general thread (not tied to a line) — open (waiting)\nreviewer Test: Held until I submit\n\n### Thread <id-28:8> — general thread (not tied to a line) — open (held)\nreviewer Test: Held, then live\n\n## Other threads (1)\n\n### Thread <id-3:8> — general thread (not tied to a line) — resolved\nreviewer Test: Is this ready?\nreviewer Test: Still?\n\n## How to reply\n\nReply to a thread with: <dt-reply> --by security-pass <thread> \"<answer>\"\n<thread> is the 8 characters after 'Thread'. Write only the answer: difftate posts it as a reply. A reply changes no thread status.\nFor an answer with quotes or several lines, pass it on stdin: <dt-reply> --by security-pass <thread> <<'EOF' … EOF\n"
  },
  {
   "request": [
@@ -6605,7 +6605,7 @@
    null
   ],
   "status": 200,
-  "answer": "# Review export\n\nA copy of a code review as it stands now: its commit messages, then every thread in full. The reviewer tells you what to do with it.\n\nLines starting 'reviewer' are reviewers' comments, with the reviewer's name when it has one ('reviewer security-bot:'). Lines starting 'coding agent:' are replies, and lines starting 'agent' are replies with the agent's name ('agent opus:'). A thread's heading names its thread status (open, resolved or dismissed) and, for an open one, its thread state in parentheses: held, waiting, queued, working, replied or failed. A thread marked 'outdated' was written on code that changed since: its code block is the code then, not the file now. A thread on a 'Claim' is about a claim of claims.md, the verifier's checklist: its lines say the claim, its code and the proof the reviewer asks about; one marked 'outdated' shows what the reviewer saw then.\n\n## The decisions behind the code: the review's commit messages (1), oldest first\n\nEach commit from the base to the branch. Read them to know why the code is as it is.\n\n### Commit 1\nsecond\n\n## Threads that need an answer (10)\n\n### Thread <id-1:8> — app.py:2 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: Why an f-string?\nreviewer Test: And the name?\ncoding agent: It reads better.\nreviewer Test: A follow-up, held too\n\n### Thread <id-5:8> — long.py:20 — open (waiting)\nCode:\n```\nline_18 = 180\n```\nreviewer Test: Why 180?\n\n### Thread <id-7:8> — app.py:1 — open (waiting) — outdated: its code changed after the thread was written\nCode when the thread was written:\n```\ndef greet(nam):\n```\nreviewer Test: Typo?\n\n### Thread <id-9:8> — app.py:2 (old side, before the change) — open (waiting)\nCode:\n```\n    return 'hi ' + name\n```\nreviewer Test: Why was this concatenated?\nagent security-pass: It was dead code.\n\n### Thread <id-11:8> — long.py:7-8 — open (waiting) — outdated: its code changed after the thread was written\nCode when the thread was written:\n```\nline_5 = 5\nline_6 = 6\n```\nreviewer Test: Why 5 and 6?\n\n### Thread <id-13:8> — app.py:2 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: No code sent\n\n### Thread <id-20:8> — general thread (not tied to a line) — open (waiting)\nreviewer Test: Opened during a run\n\n### Thread <id-23:8> — app.py:4 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: Shown before the import\n\n### Thread <id-25:8> — general thread (not tied to a line) — open (waiting)\nreviewer Test: Held until I submit\n\n### Thread <id-28:8> — general thread (not tied to a line) — open (waiting)\nreviewer Test: Held, then live\n\n## Other threads (1)\n\n### Thread <id-3:8> — general thread (not tied to a line) — resolved\nreviewer Test: Is this ready?\nreviewer Test: Still?\n\n## How to reply\n\nReply to a thread with: <dt-reply> <thread> \"<answer>\"\n<thread> is the 8 characters after 'Thread'. Write only the answer: difftate posts it as a reply. A reply changes no thread status.\nFor an answer with quotes or several lines, pass it on stdin: <dt-reply> <thread> <<'EOF' … EOF\n"
+  "answer": "# Review export\n\nA copy of a code review as it stands now: its commit messages, then every thread in full. The reviewer tells you what to do with it.\n\nLines starting 'reviewer' are reviewers' comments, with the reviewer's name when it has one ('reviewer security-bot:'). Lines starting 'coding agent:' are replies, and lines starting 'agent' are replies with the agent's name ('agent opus:'). A thread's heading names its thread status (open, resolved or dismissed) and, for an open one, its thread state in parentheses: held, waiting, queued, working, replied or failed. A thread marked 'outdated' was written on code that changed since: its code block is the code then, not the file now. A thread on a 'Claim' is about a claim of claims.md, the verifier's checklist: its lines say the claim, its code and the proof the reviewer asks about; one marked 'outdated' shows what the reviewer saw then. A 'Picture:' line names a PNG of the claim's media with the reviewer's box drawn on it: open it to see the spot they ask about.\n\n## The decisions behind the code: the review's commit messages (1), oldest first\n\nEach commit from the base to the branch. Read them to know why the code is as it is.\n\n### Commit 1\nsecond\n\n## Threads that need an answer (10)\n\n### Thread <id-1:8> — app.py:2 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: Why an f-string?\nreviewer Test: And the name?\ncoding agent: It reads better.\nreviewer Test: A follow-up, held too\n\n### Thread <id-5:8> — long.py:20 — open (waiting)\nCode:\n```\nline_18 = 180\n```\nreviewer Test: Why 180?\n\n### Thread <id-7:8> — app.py:1 — open (waiting) — outdated: its code changed after the thread was written\nCode when the thread was written:\n```\ndef greet(nam):\n```\nreviewer Test: Typo?\n\n### Thread <id-9:8> — app.py:2 (old side, before the change) — open (waiting)\nCode:\n```\n    return 'hi ' + name\n```\nreviewer Test: Why was this concatenated?\nagent security-pass: It was dead code.\n\n### Thread <id-11:8> — long.py:7-8 — open (waiting) — outdated: its code changed after the thread was written\nCode when the thread was written:\n```\nline_5 = 5\nline_6 = 6\n```\nreviewer Test: Why 5 and 6?\n\n### Thread <id-13:8> — app.py:2 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: No code sent\n\n### Thread <id-20:8> — general thread (not tied to a line) — open (waiting)\nreviewer Test: Opened during a run\n\n### Thread <id-23:8> — app.py:4 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: Shown before the import\n\n### Thread <id-25:8> — general thread (not tied to a line) — open (waiting)\nreviewer Test: Held until I submit\n\n### Thread <id-28:8> — general thread (not tied to a line) — open (waiting)\nreviewer Test: Held, then live\n\n## Other threads (1)\n\n### Thread <id-3:8> — general thread (not tied to a line) — resolved\nreviewer Test: Is this ready?\nreviewer Test: Still?\n\n## How to reply\n\nReply to a thread with: <dt-reply> <thread> \"<answer>\"\n<thread> is the 8 characters after 'Thread'. Write only the answer: difftate posts it as a reply. A reply changes no thread status.\nFor an answer with quotes or several lines, pass it on stdin: <dt-reply> <thread> <<'EOF' … EOF\n"
  },
  {
   "request": [
@@ -7234,7 +7234,10 @@
     "title": "Greets in an f-string",
     "source": "ticket line 1",
     "result": "VERIFIED",
-    "proof": null
+    "proof": null,
+    "media": null,
+    "box": null,
+    "picture": null
    },
    "outdated": false,
    "status": "open",
@@ -7284,7 +7287,10 @@
     "proof": {
      "verdict": "PASS",
      "text": "the page [shot](/tmp/runs/1/greet.png)"
-    }
+    },
+    "media": null,
+    "box": null,
+    "picture": null
    },
    "outdated": false,
    "status": "open",
@@ -7359,7 +7365,7 @@
   ],
   "status": 400,
   "answer": {
-   "error": "claimAnchor needs title and result, commit and source as text, and proof null or {verdict, text}"
+   "error": "claimAnchor needs title and result, commit and source as text, proof null or {verdict, text}, media null or {path}, and box null or {x, y, w, h} as whole numbers"
   }
  },
  {
@@ -7382,7 +7388,7 @@
   ],
   "status": 400,
   "answer": {
-   "error": "claimAnchor needs title and result, commit and source as text, and proof null or {verdict, text}"
+   "error": "claimAnchor needs title and result, commit and source as text, proof null or {verdict, text}, media null or {path}, and box null or {x, y, w, h} as whole numbers"
   }
  },
  {
@@ -7403,7 +7409,7 @@
   ],
   "status": 400,
   "answer": {
-   "error": "claimAnchor needs title and result, commit and source as text, and proof null or {verdict, text}"
+   "error": "claimAnchor needs title and result, commit and source as text, proof null or {verdict, text}, media null or {path}, and box null or {x, y, w, h} as whole numbers"
   }
  },
  {
@@ -7435,6 +7441,339 @@
  },
  {
   "request": [
+   "POST",
+   "/api/threads",
+   {
+    "anchor": null,
+    "claimAnchor": {
+     "commit": "<hash-8>",
+     "title": "Greets in an f-string",
+     "source": "ticket line 1",
+     "result": "VERIFIED",
+     "proof": null,
+     "media": {
+      "path": "/tmp/runs/greet.png"
+     },
+     "box": {
+      "x": 4,
+      "y": 8,
+      "w": 30,
+      "h": 20
+     }
+    },
+    "picture": "iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAIAAAAt/+nTbWFya2Vk",
+    "body": "Why this word?"
+   }
+  ],
+  "status": 200,
+  "answer": {
+   "id": "<id-34>",
+   "anchor": null,
+   "claimAnchor": {
+    "commit": "<hash-8>",
+    "title": "Greets in an f-string",
+    "source": "ticket line 1",
+    "result": "VERIFIED",
+    "proof": null,
+    "media": {
+     "path": "/tmp/runs/greet.png"
+    },
+    "box": {
+     "x": 4,
+     "y": 8,
+     "w": 30,
+     "h": 20
+    },
+    "picture": "907cd110c1c7d33ff3b5b2ca8b7fb4be5eb83404ce307f3233d93a0c8fc85776"
+   },
+   "outdated": false,
+   "status": "open",
+   "statusBy": null,
+   "comments": [
+    {
+     "id": "<id-35>",
+     "author": "reviewer",
+     "by": "Test",
+     "via": null,
+     "kind": "comment",
+     "body": "Why this word?",
+     "time": "<time>"
+    }
+   ],
+   "state": "waiting"
+  }
+ },
+ {
+  "request": [
+   "POST",
+   "/api/threads",
+   {
+    "anchor": null,
+    "claimAnchor": {
+     "commit": "<hash-8>",
+     "title": "Greets in an f-string",
+     "source": "ticket line 1",
+     "result": "VERIFIED",
+     "proof": null,
+     "media": {
+      "path": "/tmp/runs/other.png"
+     },
+     "box": {
+      "x": 4,
+      "y": 8,
+      "w": 30,
+      "h": 20
+     }
+    },
+    "picture": "iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAIAAAAt/+nTbWFya2Vk",
+    "body": "Hi"
+   }
+  ],
+  "status": 403,
+  "answer": {
+   "error": "a marked picture is of a picture claims.md names now"
+  }
+ },
+ {
+  "request": [
+   "POST",
+   "/api/threads",
+   {
+    "anchor": null,
+    "claimAnchor": {
+     "commit": "<hash-8>",
+     "title": "Greets in an f-string",
+     "source": "ticket line 1",
+     "result": "VERIFIED",
+     "proof": null,
+     "media": {
+      "path": "/tmp/runs/greet.png"
+     },
+     "box": {
+      "x": 4,
+      "y": 8,
+      "w": 30,
+      "h": 20
+     }
+    },
+    "picture": "R0lGODlhIGdpZg==",
+    "body": "Hi"
+   }
+  ],
+  "status": 403,
+  "answer": {
+   "error": "a marked picture is a PNG"
+  }
+ },
+ {
+  "request": [
+   "POST",
+   "/api/threads",
+   {
+    "anchor": null,
+    "claimAnchor": {
+     "commit": "<hash-8>",
+     "title": "Greets in an f-string",
+     "source": "ticket line 1",
+     "result": "VERIFIED",
+     "proof": null,
+     "media": {
+      "path": "/tmp/runs/greet.png"
+     },
+     "box": null
+    },
+    "picture": "iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAIAAAAt/+nTbWFya2Vk",
+    "body": "Hi"
+   }
+  ],
+  "status": 403,
+  "answer": {
+   "error": "a marked picture needs the media path, the box and the picture"
+  }
+ },
+ {
+  "request": [
+   "POST",
+   "/api/threads",
+   {
+    "anchor": null,
+    "claimAnchor": {
+     "commit": "<hash-8>",
+     "title": "Greets in an f-string",
+     "source": "ticket line 1",
+     "result": "VERIFIED",
+     "proof": null,
+     "media": {
+      "path": "/tmp/runs/greet.png"
+     },
+     "box": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 5
+     }
+    },
+    "picture": "iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAIAAAAt/+nTbWFya2Vk",
+    "body": "Hi"
+   }
+  ],
+  "status": 403,
+  "answer": {
+   "error": "a box needs x and y of 0 or more, and w and h of 1 or more"
+  }
+ },
+ {
+  "request": [
+   "POST",
+   "/api/threads",
+   {
+    "anchor": null,
+    "claimAnchor": {
+     "commit": "<hash-8>",
+     "title": "Greets in an f-string",
+     "source": "ticket line 1",
+     "result": "VERIFIED",
+     "proof": null,
+     "media": {
+      "path": "/tmp/runs/greet.png"
+     },
+     "box": {
+      "x": 40,
+      "y": 8,
+      "w": 30,
+      "h": 20
+     }
+    },
+    "picture": "iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAIAAAAt/+nTbWFya2Vk",
+    "body": "Hi"
+   }
+  ],
+  "status": 403,
+  "answer": {
+   "error": "a box is inside the picture"
+  }
+ },
+ {
+  "request": [
+   "POST",
+   "/api/threads",
+   {
+    "anchor": null,
+    "claimAnchor": {
+     "commit": "<hash-8>",
+     "title": "Greets in an f-string",
+     "source": "ticket line 1",
+     "result": "VERIFIED",
+     "proof": null,
+     "media": {
+      "path": "/tmp/runs/greet.png"
+     },
+     "box": {
+      "x": "4"
+     }
+    },
+    "picture": "iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAIAAAAt/+nTbWFya2Vk",
+    "body": "Hi"
+   }
+  ],
+  "status": 400,
+  "answer": {
+   "error": "claimAnchor needs title and result, commit and source as text, proof null or {verdict, text}, media null or {path}, and box null or {x, y, w, h} as whole numbers"
+  }
+ },
+ {
+  "request": [
+   "POST",
+   "/api/threads",
+   {
+    "anchor": null,
+    "claimAnchor": {
+     "commit": "<hash-8>",
+     "title": "Greets in an f-string",
+     "source": "ticket line 1",
+     "result": "VERIFIED",
+     "proof": null,
+     "media": "/tmp/runs/greet.png",
+     "box": {
+      "x": 4,
+      "y": 8,
+      "w": 30,
+      "h": 20
+     }
+    },
+    "picture": "iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAIAAAAt/+nTbWFya2Vk",
+    "body": "Hi"
+   }
+  ],
+  "status": 400,
+  "answer": {
+   "error": "claimAnchor needs title and result, commit and source as text, proof null or {verdict, text}, media null or {path}, and box null or {x, y, w, h} as whole numbers"
+  }
+ },
+ {
+  "request": [
+   "POST",
+   "/api/threads",
+   {
+    "anchor": null,
+    "claimAnchor": {
+     "commit": "<hash-8>",
+     "title": "Greets in an f-string",
+     "source": "ticket line 1",
+     "result": "VERIFIED",
+     "proof": null,
+     "media": {
+      "path": "/tmp/runs/greet.png"
+     },
+     "box": {
+      "x": 4,
+      "y": 8,
+      "w": 30,
+      "h": 20
+     }
+    },
+    "picture": "not base64!",
+    "body": "Hi"
+   }
+  ],
+  "status": 400,
+  "answer": {
+   "error": "picture needs a PNG in base64"
+  }
+ },
+ {
+  "request": [
+   "GET",
+   "/api/threads/<id-34>/picture",
+   null
+  ],
+  "status": 200,
+  "answer": "<image/png, 39 bytes>"
+ },
+ {
+  "request": [
+   "GET",
+   "/api/threads/<id-34>/picture",
+   null
+  ],
+  "status": 401,
+  "answer": {
+   "error": "missing or wrong token"
+  }
+ },
+ {
+  "request": [
+   "GET",
+   "/api/threads/nope/picture",
+   null
+  ],
+  "status": 404,
+  "answer": {
+   "error": "no thread nope"
+  }
+ },
+ {
+  "request": [
    "GET",
    "/api/threads?status=open",
    null
@@ -7766,7 +8105,10 @@
      "title": "Greets in an f-string",
      "source": "ticket line 1",
      "result": "VERIFIED",
-     "proof": null
+     "proof": null,
+     "media": null,
+     "box": null,
+     "picture": null
     },
     "outdated": false,
     "status": "open",
@@ -7795,7 +8137,10 @@
      "proof": {
       "verdict": "PASS",
       "text": "the page [shot](/tmp/runs/1/greet.png)"
-     }
+     },
+     "media": null,
+     "box": null,
+     "picture": null
     },
     "outdated": false,
     "status": "open",
@@ -7808,6 +8153,42 @@
       "via": null,
       "kind": "comment",
       "body": "Which page?",
+      "time": "<time>"
+     }
+    ],
+    "state": "waiting"
+   },
+   {
+    "id": "<id-34>",
+    "anchor": null,
+    "claimAnchor": {
+     "commit": "<hash-8>",
+     "title": "Greets in an f-string",
+     "source": "ticket line 1",
+     "result": "VERIFIED",
+     "proof": null,
+     "media": {
+      "path": "/tmp/runs/greet.png"
+     },
+     "box": {
+      "x": 4,
+      "y": 8,
+      "w": 30,
+      "h": 20
+     },
+     "picture": "907cd110c1c7d33ff3b5b2ca8b7fb4be5eb83404ce307f3233d93a0c8fc85776"
+    },
+    "outdated": false,
+    "status": "open",
+    "statusBy": null,
+    "comments": [
+     {
+      "id": "<id-35>",
+      "author": "reviewer",
+      "by": "Test",
+      "via": null,
+      "kind": "comment",
+      "body": "Why this word?",
       "time": "<time>"
      }
     ],
@@ -8148,7 +8529,10 @@
      "title": "Greets in an f-string",
      "source": "ticket line 1",
      "result": "VERIFIED",
-     "proof": null
+     "proof": null,
+     "media": null,
+     "box": null,
+     "picture": null
     },
     "outdated": true,
     "status": "open",
@@ -8177,7 +8561,10 @@
      "proof": {
       "verdict": "PASS",
       "text": "the page [shot](/tmp/runs/1/greet.png)"
-     }
+     },
+     "media": null,
+     "box": null,
+     "picture": null
     },
     "outdated": true,
     "status": "open",
@@ -8190,6 +8577,42 @@
       "via": null,
       "kind": "comment",
       "body": "Which page?",
+      "time": "<time>"
+     }
+    ],
+    "state": "waiting"
+   },
+   {
+    "id": "<id-34>",
+    "anchor": null,
+    "claimAnchor": {
+     "commit": "<hash-8>",
+     "title": "Greets in an f-string",
+     "source": "ticket line 1",
+     "result": "VERIFIED",
+     "proof": null,
+     "media": {
+      "path": "/tmp/runs/greet.png"
+     },
+     "box": {
+      "x": 4,
+      "y": 8,
+      "w": 30,
+      "h": 20
+     },
+     "picture": "907cd110c1c7d33ff3b5b2ca8b7fb4be5eb83404ce307f3233d93a0c8fc85776"
+    },
+    "outdated": true,
+    "status": "open",
+    "statusBy": null,
+    "comments": [
+     {
+      "id": "<id-35>",
+      "author": "reviewer",
+      "by": "Test",
+      "via": null,
+      "kind": "comment",
+      "body": "Why this word?",
       "time": "<time>"
      }
     ],
@@ -8530,7 +8953,10 @@
      "title": "Greets in an f-string",
      "source": "ticket line 1",
      "result": "VERIFIED",
-     "proof": null
+     "proof": null,
+     "media": null,
+     "box": null,
+     "picture": null
     },
     "outdated": true,
     "status": "open",
@@ -8559,7 +8985,10 @@
      "proof": {
       "verdict": "PASS",
       "text": "the page [shot](/tmp/runs/1/greet.png)"
-     }
+     },
+     "media": null,
+     "box": null,
+     "picture": null
     },
     "outdated": true,
     "status": "open",
@@ -8576,8 +9005,53 @@
      }
     ],
     "state": "waiting"
+   },
+   {
+    "id": "<id-34>",
+    "anchor": null,
+    "claimAnchor": {
+     "commit": "<hash-8>",
+     "title": "Greets in an f-string",
+     "source": "ticket line 1",
+     "result": "VERIFIED",
+     "proof": null,
+     "media": {
+      "path": "/tmp/runs/greet.png"
+     },
+     "box": {
+      "x": 4,
+      "y": 8,
+      "w": 30,
+      "h": 20
+     },
+     "picture": "907cd110c1c7d33ff3b5b2ca8b7fb4be5eb83404ce307f3233d93a0c8fc85776"
+    },
+    "outdated": true,
+    "status": "open",
+    "statusBy": null,
+    "comments": [
+     {
+      "id": "<id-35>",
+      "author": "reviewer",
+      "by": "Test",
+      "via": null,
+      "kind": "comment",
+      "body": "Why this word?",
+      "time": "<time>"
+     }
+    ],
+    "state": "waiting"
    }
   ]
+ },
+ {
+  "request": [
+   "GET",
+   "/api/threads/<id-34>/picture",
+   null
+  ],
+  "status": 200,
+  "answer": "<image/png, 39 bytes>"
  },
  {
   "request": [
@@ -8592,7 +9066,7 @@
    "commit": null,
    "lastMark": null,
    "head": "<hash-8>",
-   "openThreads": 12,
+   "openThreads": 13,
    "runsInFlight": 0
   }
  },
@@ -8615,7 +9089,7 @@
     "commit": "<hash-8>"
    },
    "head": "<hash-8>",
-   "openThreads": 12,
+   "openThreads": 13,
    "runsInFlight": 0
   }
  },
@@ -8636,7 +9110,7 @@
     "commit": "<hash-8>"
    },
    "head": "<hash-8>",
-   "openThreads": 12,
+   "openThreads": 13,
    "runsInFlight": 0
   }
  },
@@ -8660,7 +9134,7 @@
     "commit": "<hash-8>"
    },
    "head": "<hash-8>",
-   "openThreads": 12,
+   "openThreads": 13,
    "runsInFlight": 0
   }
  },

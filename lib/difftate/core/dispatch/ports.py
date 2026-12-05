@@ -5,7 +5,7 @@ adapters in difftate/adapters/outbound/coding_agents/ and terminal/ do.
 """
 from __future__ import annotations
 
-from typing import List, Optional, Protocol, Sequence
+from typing import Callable, List, Optional, Protocol, Sequence
 
 from ..review.claims import Claims
 from ..review.model import Comment, ListedThread, Run, Thread
@@ -96,6 +96,8 @@ class ReviewForDispatch(Protocol):
     def commit_messages(self) -> List[str]: ...
 
     def read_claims(self) -> Optional[Claims]: ...
+
+    picture_at: Optional[Callable[[str], str]]  # where the coding agent opens a marked picture; None: nowhere
 
     def start_run(self, threads: Sequence[Thread]) -> Run: ...
 

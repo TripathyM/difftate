@@ -10,6 +10,7 @@ difftate owns this format and how claims are shown. The verification tools make 
 - Media (screenshots, videos) and the full report stay outside the repository, named by path.
 - difftate reads the file again at each request: rewrite it at any time.
 - The maker of `claims.md` vouches that the media it names hold no private data. difftate serves only the files `claims.md` names (`GET /api/claims/media`): a `Thumbnail:` or a markdown link in a proof, exactly as written, absolute or from the folder's top. It serves only png, jpg, gif, webm and mp4 files, known by the end of their name and by their first bytes, that are regular files and no symlink, on a path with no `..`.
+- A reviewer may draw a box on a picture `claims.md` names (a `Thumbnail:` or a proof's image link) and ask about it: the browser sends a PNG of the picture with the box drawn on it, a **marked picture** (GLOSSARY.md). difftate takes one only with a claim anchor whose media path the current `claims.md` names, only as a PNG (by its first bytes) of at most 5 MB, and keeps it at `~/.difftate/pictures/<sha256>.png`, never in a repository, for good, like the review history. The thread keeps the hash only, with the media path and the box. The coding agent's run and `dt-export` name the file for the agent to open (a run may read that folder and nothing else of `~/.difftate`); `GET /api/threads/<id>/picture` serves it, behind the token.
 
 ## Example
 
