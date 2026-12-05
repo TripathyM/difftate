@@ -102,18 +102,18 @@ class ForReadingTheCode(Protocol):
 
     # ── The claims ───────────────────────────────────────────────────────────
     def claims_text(self) -> Optional[str]:
-        """The text of claims.md at the top of the checked-out folder, as it is
+        """The text of desk-check.md at the top of the checked-out folder, as it is
         now (a verifier writes it there, never committed); None when there is
         no such file. Read each time it is asked. Raises the core's
         CouldNotRead when it is there but can't be read."""
         ...
 
     def claims_tracked(self) -> bool:
-        """Whether git tracks claims.md: it was committed or added by mistake."""
+        """Whether git tracks desk-check.md: it was committed or added by mistake."""
         ...
 
     def open_media(self, path: str) -> Optional[BinaryIO]:
-        """The file at <path>, one that claims.md names (absolute, or from the
+        """The file at <path>, one that desk-check.md names (absolute, or from the
         top of the checked-out folder), open for reading; None when it is no
         regular file there."""
         ...

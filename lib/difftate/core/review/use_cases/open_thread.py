@@ -32,11 +32,11 @@ def open_thread(store: ForKeepingTheReview, notes: NotesInProgress, code: ForRea
 
     <picture> is a marked picture (GLOSSARY.md), the bytes a viewer sent: a
     PNG of at most PICTURE_MAX bytes, of a claim anchor with the path of a
-    picture that claims.md names now and a box inside the PNG (it is the
+    picture that desk-check.md names now and a box inside the PNG (it is the
     picture with the box drawn on it, at the picture's size). It is kept in <pictures> by its
     sha256, which the claim anchor keeps; NotAllowed otherwise."""
     if picture is not None and claim_anchor is None:
-        raise NotAllowed("a marked picture needs a claim anchor")
+        raise NotAllowed("a marked picture needs an AC anchor")
     if claim_anchor is not None:  # the picture's hash is difftate's to give, never a viewer's
         claim_anchor = replace(claim_anchor, picture=_checked(code, claim_anchor, picture))
     review = Review.from_events(store.load() + notes.events())  # notes too: a comment's seq comes after them
@@ -82,7 +82,7 @@ def _since_shown(code: ForReadingTheCode, anchor: Anchor,
 
 def _checked(code: ForReadingTheCode, claim_anchor: ClaimAnchor, picture: Optional[bytes]) -> Optional[str]:
     """The sha256 of <picture>, once it is a PNG of at most PICTURE_MAX bytes
-    for media claims.md names now; None for no picture."""
+    for media desk-check.md names now; None for no picture."""
     if picture is None:
         return None
     if len(picture) > PICTURE_MAX:
@@ -93,7 +93,7 @@ def _checked(code: ForReadingTheCode, claim_anchor: ClaimAnchor, picture: Option
     media = claim_anchor.media
     kinds = PICTURES if claim_anchor.frame is None else VIDEOS
     if media is None or posixpath.splitext(media)[1][1:].lower() not in kinds or media not in named_media(code):
-        raise NotAllowed("a marked picture is of a picture claims.md names now, or with a frame time of a video")
+        raise NotAllowed("a marked picture is of a picture desk-check.md names now, or with a frame time of a video")
     box = claim_anchor.box
     if box is not None and (box.x + box.w > size[0] or box.y + box.h > size[1]):
         raise NotAllowed("a box is inside the picture")

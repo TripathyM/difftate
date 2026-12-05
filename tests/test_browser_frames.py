@@ -11,8 +11,8 @@ from test_browser_claim_threads import CLAIMS, PAGE, claim_thread, poll
 VIDEO = "/tmp/runs/1/e2e.webm"
 BOX = {"x": 4, "y": 8, "w": 30, "h": 20}
 # Claim 2 with a proof that links a video
-ON_VIDEO = poll(claims={"problem": None, "claims": dict(CLAIMS["claims"], items=[
-    dict(CLAIMS["claims"]["items"][1], proofs=[{"verdict": "PASS", "text": f"the e2e [video]({VIDEO})"}])])})
+ON_VIDEO = poll(claims={"problem": None, "deskCheck": dict(CLAIMS["deskCheck"], items=[
+    dict(CLAIMS["deskCheck"]["items"][1], proofs=[{"verdict": "PASS", "text": f"the e2e [video]({VIDEO})"}])])})
 # A fake picture maker: the frame the page would draw on a canvas, said in words
 MAKER = 'use.picture = async (a, at) => `png of ${a.media.path} at ${at}`;'
 
@@ -77,7 +77,7 @@ s = drafts.typeIn(s, proof.ask.key, "What moves?");
     def test_a_box_on_a_paused_frame_sends_the_frame_the_box_and_that_frame_as_the_picture(self):
         sent = self.ask({"path": VIDEO, "box": BOX, "frame": {"start": 3.25, "end": 3.25}, "at": 3.25})
 
-        self.assertEqual({k: sent["claimAnchor"][k] for k in ("media", "box", "frame")},
+        self.assertEqual({k: sent["acAnchor"][k] for k in ("media", "box", "frame")},
                          {"media": {"path": VIDEO}, "box": BOX, "frame": {"start": 3.25, "end": 3.25}})
         self.assertEqual(sent["picture"], f"png of {VIDEO} at 3.25")
 
@@ -89,7 +89,7 @@ s = drafts.typeIn(s, proof.ask.key, "What moves?");
     def test_a_range_with_no_box_sends_its_first_frame(self):
         sent = self.ask({"path": VIDEO, "frame": {"start": 1, "end": 4.5}})
 
-        self.assertEqual((sent["claimAnchor"]["box"], sent["claimAnchor"]["frame"], sent["picture"]),
+        self.assertEqual((sent["acAnchor"]["box"], sent["acAnchor"]["frame"], sent["picture"]),
                          (None, {"start": 1, "end": 4.5}, f"png of {VIDEO} at 1"))
 
     def test_its_ask_box_says_the_frames_and_the_box(self):
@@ -101,26 +101,26 @@ s = drafts.typeIn(s, proof.ask.key, "What moves?");
 
     def test_a_thread_on_a_video_shows_its_frame_time_or_range(self):
         threads = [claim_thread(id, "Long numbers") for id in ("one", "range", "plain")]
-        threads[0]["claimAnchor"].update(media={"path": VIDEO}, box=BOX, picture="ab" * 32, frame={"start": 3.25, "end": 3.25})
-        threads[1]["claimAnchor"].update(media={"path": VIDEO}, box=None, picture="ab" * 32, frame={"start": 1, "end": 4.5})
+        threads[0]["acAnchor"].update(media={"path": VIDEO}, box=BOX, picture="ab" * 32, frame={"start": 3.25, "end": 3.25})
+        threads[1]["acAnchor"].update(media={"path": VIDEO}, box=None, picture="ab" * 32, frame={"start": 1, "end": 4.5})
 
         got = self.page("claim(2).threads.map((t) => t.frame)", given=dict(ON_VIDEO, threads=threads))
 
         self.assertEqual(got, ["Frame 0:03.25", "Frames 0:01.00–0:04.50", ""])
 
     def test_a_box_on_a_video_thumbnail_says_its_frame_time(self):
-        items = [dict(CLAIMS["claims"]["items"][1], thumbnail=VIDEO, proofs=[])]
+        items = [dict(CLAIMS["deskCheck"]["items"][1], thumbnail=VIDEO, proofs=[])]
         threads = [claim_thread("boxed", "Long numbers")]
-        threads[0]["claimAnchor"].update(media={"path": VIDEO}, box=BOX, picture="ab" * 32, frame={"start": 1, "end": 4.5})
+        threads[0]["acAnchor"].update(media={"path": VIDEO}, box=BOX, picture="ab" * 32, frame={"start": 1, "end": 4.5})
 
-        got = self.page("claim(2).thumbnail.boxes", given=poll(threads, claims={"problem": None, "claims": dict(CLAIMS["claims"], items=items)}))
+        got = self.page("claim(2).thumbnail.boxes", given=poll(threads, claims={"problem": None, "deskCheck": dict(CLAIMS["deskCheck"], items=items)}))
 
         self.assertEqual(got, [dict(BOX, frame="Frames 0:01.00–0:04.50")])
 
     def test_a_box_on_a_proof_s_video_shows_on_its_thumbnail_with_its_frame_time(self):
         threads = [claim_thread(id, "Long numbers") for id in ("range", "other")]
-        threads[0]["claimAnchor"].update(media={"path": VIDEO}, box=BOX, picture="ab" * 32, frame={"start": 1, "end": 4.5})
-        threads[1]["claimAnchor"].update(media={"path": "/tmp/runs/1/other.webm"}, box=BOX, picture="ab" * 32, frame={"start": 2, "end": 2})
+        threads[0]["acAnchor"].update(media={"path": VIDEO}, box=BOX, picture="ab" * 32, frame={"start": 1, "end": 4.5})
+        threads[1]["acAnchor"].update(media={"path": "/tmp/runs/1/other.webm"}, box=BOX, picture="ab" * 32, frame={"start": 2, "end": 2})
 
         got = self.page("claim(2).proofs[0].parts.filter((p) => p.media).map((p) => p.boxes)", given=dict(ON_VIDEO, threads=threads))
 

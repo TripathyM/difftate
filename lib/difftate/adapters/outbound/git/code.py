@@ -43,7 +43,7 @@ from .diff_hashes import blob_ids, diff_hashes, paths
 BLOB_ID = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")  # a full object id (SHA-1 or SHA-256)
 HUNK = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@", re.M)
 REVIEW_PATH = "review-path.md"  # the review path, at the top of the checked-out folder
-CLAIMS = "claims.md"  # the claims, at the top of the checked-out folder
+CLAIMS = "desk-check.md"  # the desk check, at the top of the checked-out folder
 SNAPSHOT_REFS = "refs/difftate/"  # + a review's id: the ref that keeps its snapshots
 # How long the diff of all changes read for a changeset serves its diff hashes
 # too: a viewer's poll asks for both within it (the Neovim viewer's poll, lua/difftate/init.lua)

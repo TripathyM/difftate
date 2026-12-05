@@ -2,6 +2,8 @@
 status: accepted
 ---
 
+> Amended by #375 on the claims pilot branch: `claims.md` is now `desk-check.md`, a claim an AC entry, and the API names were renamed in place (`claimAnchor` is `acAnchor`, `GET /api/claims` is `GET /api/desk-check`), a break of ADR 0010 the reviewer chose while nothing outside the branch reads them. The review history keeps the `claimAnchor` key.
+
 # A thread may anchor on a claim
 
 Spec: #355. The reviewer reads the verifier's claims in the Claims tab and has questions about a claim, one of its proofs, or a spot in a screenshot. Until now a thread could point only at code, so the question lost what it was about. A **Thread** now has one of two anchors: a **code anchor** (a file, a side, a line range, as before) or a **claim anchor** (a claim, and optionally one of its proofs). Everything else about a thread is unchanged: its status and state, runs, batched mode, the export and agent names (ADR 0011). The coding agent answers a claim thread in the normal loop, with the claim's context in its prompt.

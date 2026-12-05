@@ -1,5 +1,5 @@
 """Reading the claims: the verifier's checklist for the change, from the text
-of claims.md as it is now, each claim marked Stale when its code changed
+of desk-check.md as it is now, each claim marked Stale when its code changed
 after the verified commit."""
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from ..claims import Claims, parse
 
 
 def read_claims(code: ForReadingTheCode) -> Optional[Claims]:
-    """The claims of the folder's claims.md; None when there is none. The
+    """The claims of the folder's desk-check.md; None when there is none. The
     text is read each time, so a rewrite shows on the next call. Raises
     CouldNotRead when the file can't be read, and BadClaims when it can't be
     read as claims."""

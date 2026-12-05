@@ -68,7 +68,7 @@ REVIEW_PATH = ("Mostly new behaviour in `app.py`; `lib.py` moved.\n\n## 1 `app.p
                "## Section: Greeting\nIt is an f-string.\n\n## Skipped\n- `long.py` — numbers only\n")
 
 CLAIMS = ("Branch: feature\nCommit: <commit>\nReport: /tmp/runs/report.html\n\n"
-          "## Greets in an f-string\nSource: ticket line 1\nResult: VERIFIED\nCode: `app.py:1-2`\n"
+          "## Greets in an f-string\nAC: 1 (S1, S2)\nSource: ticket line 1\nResult: VERIFIED\nCode: `app.py:1-2`\n"
           "Thumbnail: /tmp/runs/greet.png\n\n- PASS: the unit tests\n- MODEL-OK: reads right\n\n"
           "## Long numbers\nSource: ticket line 2\nResult: OPEN\n\n- NOT RUN: e2e, no browser\n")
 
@@ -528,47 +528,47 @@ class TheReviewApi(unittest.TestCase):
         os.remove(os.path.join(self.repo, "review-path.md"))
 
         # The claims: none, verified at the branch's commit, at a commit git doesn't know, and out of shape
-        call("GET", "/api/claims")
+        call("GET", "/api/desk-check")
         head = subprocess.run(["git", "-C", self.repo, "rev-parse", "HEAD"], check=True, capture_output=True,
                               text=True).stdout.strip()
-        self.write("claims.md", CLAIMS.replace("<commit>", head))
-        call("GET", "/api/claims")
-        self.write("claims.md", CLAIMS.replace("<commit>", "0000000"))  # a commit git doesn't know: all Stale
-        call("GET", "/api/claims")
-        self.write("claims.md", "## No branch\n")
-        call("GET", "/api/claims")
+        self.write("desk-check.md", CLAIMS.replace("<commit>", head))
+        call("GET", "/api/desk-check")
+        self.write("desk-check.md", CLAIMS.replace("<commit>", "0000000"))  # a commit git doesn't know: all Stale
+        call("GET", "/api/desk-check")
+        self.write("desk-check.md", "## No branch\n")
+        call("GET", "/api/desk-check")
 
-        # A claim's media: one claims.md names, one it doesn't, and one of a type that is never served
-        self.write("claims.md", CLAIMS.replace("<commit>", head) + "- PASS: [shot](greet.png), [log](run.log)\n")
+        # A claim's media: one desk-check.md names, one it doesn't, and one of a type that is never served
+        self.write("desk-check.md", CLAIMS.replace("<commit>", head) + "- PASS: [shot](greet.png), [log](run.log)\n")
         with open(os.path.join(self.repo, "greet.png"), "wb") as f:
             f.write(b"\x89PNG\r\n\x1a\n" + b"picture")
         self.write("run.log", "a log\n")
         for path in ("greet.png", "other.png", "run.log"):
-            call("GET", "/api/claims/media?path=" + path)
-        for name in ("claims.md", "greet.png", "run.log"):
+            call("GET", "/api/desk-check/media?path=" + path)
+        for name in ("desk-check.md", "greet.png", "run.log"):
             os.remove(os.path.join(self.repo, name))
 
-        # Threads on a claim and on a proof: listed with claimAnchor and anchor null, still placed when a
+        # Threads on a claim and on a proof: listed with acAnchor and anchor null, still placed when a
         # rerun only writes its media to new paths, Outdated when the proof's text or the claim's title changes
         rerun = CLAIMS.replace("<commit>", head) + ("- PASS: the page [shot](/tmp/runs/<run>/greet.png)\n"
                                                     "- PASS: the e2e [video](/tmp/runs/<run>/e2e.webm)\n")
-        self.write("claims.md", rerun.replace("<run>", "1"))
+        self.write("desk-check.md", rerun.replace("<run>", "1"))
         greets = {"commit": head, "title": "Greets in an f-string", "source": "ticket line 1", "result": "VERIFIED",
                   "proof": None}
         shot = {"commit": head, "title": "Long numbers", "source": "ticket line 2", "result": "OPEN",
                 "proof": {"verdict": "PASS", "text": "the page [shot](/tmp/runs/1/greet.png)"}}
-        call("POST", "/api/threads", {"anchor": None, "claimAnchor": greets, "body": "Is a greeting enough?"})
-        call("POST", "/api/threads", {"anchor": None, "claimAnchor": shot, "body": "Which page?"})
+        call("POST", "/api/threads", {"anchor": None, "acAnchor": greets, "body": "Is a greeting enough?"})
+        call("POST", "/api/threads", {"anchor": None, "acAnchor": shot, "body": "Which page?"})
         for refused in (dict(greets, title=" "), dict(greets, result=""), {"title": "Greets in an f-string"},
                         dict(greets, proof={"verdict": "PASS"}), dict(greets, title=5)):
-            call("POST", "/api/threads", {"anchor": None, "claimAnchor": refused, "body": "Hi"})
-        call("POST", "/api/threads", {"anchor": self.anchor("app.py", 2), "claimAnchor": greets, "body": "Both?"})
+            call("POST", "/api/threads", {"anchor": None, "acAnchor": refused, "body": "Hi"})
+        call("POST", "/api/threads", {"anchor": self.anchor("app.py", 2), "acAnchor": greets, "body": "Both?"})
         # A box on a screenshot: the thread keeps the media, the box and the marked picture's hash; the picture
-        # is served behind the token. Refused: media claims.md doesn't name, no PNG, no box, a box out of shape,
+        # is served behind the token. Refused: media desk-check.md doesn't name, no PNG, no box, a box out of shape,
         # a picture that isn't base64
         marked = dict(greets, media={"path": "/tmp/runs/greet.png"}, box={"x": 4, "y": 8, "w": 30, "h": 20})
         picture = base64.b64encode(png(64, 32)).decode()
-        boxed = call("POST", "/api/threads", {"anchor": None, "claimAnchor": marked, "picture": picture,
+        boxed = call("POST", "/api/threads", {"anchor": None, "acAnchor": marked, "picture": picture,
                                               "body": "Why this word?"})
         for refused, sent in ((dict(marked, media={"path": "/tmp/runs/other.png"}), picture),
                               (marked, base64.b64encode(b"GIF89a gif").decode()), (dict(marked, box=None), picture),
@@ -576,7 +576,7 @@ class TheReviewApi(unittest.TestCase):
                               (dict(marked, box={"x": 40, "y": 8, "w": 30, "h": 20}), picture),
                               (dict(marked, box={"x": "4"}), picture), (dict(marked, media="/tmp/runs/greet.png"), picture),
                               (marked, "not base64!")):
-            call("POST", "/api/threads", {"anchor": None, "claimAnchor": refused, "picture": sent, "body": "Hi"})
+            call("POST", "/api/threads", {"anchor": None, "acAnchor": refused, "picture": sent, "body": "Hi"})
         # A box on a paused video frame, and a range of frames with no box (#359): the thread keeps the frame
         # time; the picture is one frame. Refused: a frame on a picture, a video with no frame, a range that
         # ends before it starts, a frame out of shape
@@ -584,22 +584,22 @@ class TheReviewApi(unittest.TestCase):
                         proof={"verdict": "PASS", "text": "the e2e [video](/tmp/runs/1/e2e.webm)"},
                         media={"path": "/tmp/runs/1/e2e.webm"}, box={"x": 4, "y": 8, "w": 30, "h": 20},
                         frame={"start": 3.25, "end": 3.25})
-        call("POST", "/api/threads", {"anchor": None, "claimAnchor": on_video, "picture": picture, "body": "What is this?"})
-        call("POST", "/api/threads", {"anchor": None, "claimAnchor": dict(on_video, box=None, frame={"start": 1, "end": 4.5}),
+        call("POST", "/api/threads", {"anchor": None, "acAnchor": on_video, "picture": picture, "body": "What is this?"})
+        call("POST", "/api/threads", {"anchor": None, "acAnchor": dict(on_video, box=None, frame={"start": 1, "end": 4.5}),
                                       "picture": picture, "body": "Why does it jump?"})
         for refused in (dict(marked, frame={"start": 1, "end": 1}), dict(on_video, frame=None),
                         dict(on_video, frame={"start": 4.5, "end": 1}), dict(on_video, frame={"start": "1"})):
-            call("POST", "/api/threads", {"anchor": None, "claimAnchor": refused, "picture": picture, "body": "Hi"})
+            call("POST", "/api/threads", {"anchor": None, "acAnchor": refused, "picture": picture, "body": "Hi"})
         call("GET", f"/api/threads/{boxed['id']}/picture")
         call("GET", f"/api/threads/{boxed['id']}/picture", token=False)
         call("GET", "/api/threads/nope/picture")
-        self.write("claims.md", rerun.replace("<run>", "2"))
+        self.write("desk-check.md", rerun.replace("<run>", "2"))
         call("GET", "/api/threads?status=open")
-        self.write("claims.md", rerun.replace("<run>", "2").replace("the page", "the home page")
+        self.write("desk-check.md", rerun.replace("<run>", "2").replace("the page", "the home page")
                    .replace("## Greets in", "## Greets with"))
         call("GET", "/api/threads?status=open")
-        os.remove(os.path.join(self.repo, "claims.md"))
-        call("GET", "/api/threads?status=open")  # claims.md gone: every claim thread Outdated
+        os.remove(os.path.join(self.repo, "desk-check.md"))
+        call("GET", "/api/threads?status=open")  # desk-check.md gone: every claim thread Outdated
         call("GET", f"/api/threads/{boxed['id']}/picture")  # the picture stays with an Outdated thread
 
         # Done
@@ -1264,38 +1264,39 @@ class TheReviewPathRoute(ServedOnFakes, unittest.TestCase):
 
 
 class TheClaimsRoute(ServedOnFakes, unittest.TestCase):
-    """GET /api/claims: the claims a verifier wrote in the folder (claims.md,
-    docs/claims-format.md), read each time a viewer asks."""
+    """GET /api/desk-check: the claims a verifier wrote in the folder (desk-check.md,
+    docs/desk-check-format.md), read each time a viewer asks."""
 
     CLAIMS = ("Branch: feature\nCommit: c0ffee1\nReport: /tmp/runs/report.html\n\n"
-              "## Login works\nSource: ticket line 1\nResult: VERIFIED\nCode: `app.py:1-2`\nThumbnail: /tmp/runs/a.png\n\n"
+              "## Login works\nAC: 4 (S1, S3)\nSource: ticket line 1\nResult: VERIFIED\nCode: `app.py:1-2`\nThumbnail: /tmp/runs/a.png\n\n"
               "- PASS: the unit tests\n\n"
               "## Logout works\nSource: ticket line 2\nResult: OPEN\n\n- NOT RUN: e2e, no browser\n")
 
     def test_with_no_claims_the_claims_are_null(self):
         self.serve()
 
-        self.assertEqual(self.ask("GET", "/api/claims"), (200, {"claims": None, "problem": None}))
+        self.assertEqual(self.ask("GET", "/api/desk-check"), (200, {"deskCheck": None, "problem": None}))
 
     def test_it_answers_each_claim_with_its_proofs_code_and_stale_and_where_they_were_verified(self):
         self.serve(code=FakeCode({"app.py": "x = 1\n"}, claims=self.CLAIMS,
                                  since={"c0ffee1": ChangesSince(("lib.py",), 3)}))
 
-        self.assertEqual(self.ask("GET", "/api/claims"), (200, {"problem": None, "claims": {
+        self.assertEqual(self.ask("GET", "/api/desk-check"), (200, {"problem": None, "deskCheck": {
             "branch": "feature", "commit": "c0ffee1", "report": "/tmp/runs/report.html", "commitsBehind": 3,
             "checkedOut": "feature", "anotherBranch": False, "trackedByGit": False,
             "items": [
                 {"number": 1, "title": "Login works", "source": "ticket line 1", "result": "VERIFIED", "stale": False,
                  "proofs": [{"verdict": "PASS", "text": "the unit tests"}],
-                 "code": [{"file": "app.py", "ranges": [[1, 2]]}], "thumbnail": "/tmp/runs/a.png"},
+                 "code": [{"file": "app.py", "ranges": [[1, 2]]}], "thumbnail": "/tmp/runs/a.png",
+                 "ac": {"number": 4, "scenarios": ["S1", "S3"]}},
                 {"number": 2, "title": "Logout works", "source": "ticket line 2", "result": "OPEN", "stale": True,
-                 "proofs": [{"verdict": "NOT RUN", "text": "e2e, no browser"}], "code": [], "thumbnail": None}]}}))
+                 "proofs": [{"verdict": "NOT RUN", "text": "e2e, no browser"}], "code": [], "thumbnail": None, "ac": None}]}}))
 
     def test_claims_for_another_branch_tracked_by_git_with_a_commit_git_does_not_know(self):
         code = FakeCode({"app.py": "x = 1\n"}, claims=self.CLAIMS, claims_tracked=True, on_branch=False)
         self.serve(code=code)
 
-        claims = self.ask("GET", "/api/claims")[1]["claims"]
+        claims = self.ask("GET", "/api/desk-check")[1]["deskCheck"]
 
         self.assertEqual({k: claims[k] for k in ("commitsBehind", "checkedOut", "anotherBranch", "trackedByGit")},
                          {"commitsBehind": None, "checkedOut": "other", "anotherBranch": True, "trackedByGit": True})
@@ -1305,25 +1306,25 @@ class TheClaimsRoute(ServedOnFakes, unittest.TestCase):
         code = FakeCode({"app.py": "x = 1\n"}, claims="## Login works\n")
         self.serve(code=code)
 
-        self.assertEqual(self.ask("GET", "/api/claims"),
-                         (200, {"claims": None, "problem": "claims.md can't be read: no Branch: line before the first claim"}))
+        self.assertEqual(self.ask("GET", "/api/desk-check"),
+                         (200, {"deskCheck": None, "problem": "desk-check.md can't be read: no Branch: line before the first AC"}))
 
         code.claims = self.CLAIMS
 
-        self.assertEqual(len(self.ask("GET", "/api/claims")[1]["claims"]["items"]), 2)
+        self.assertEqual(len(self.ask("GET", "/api/desk-check")[1]["deskCheck"]["items"]), 2)
 
     def test_it_needs_the_token(self):
         self.serve()
 
-        self.assertEqual(self.ask("GET", "/api/claims", token=False), (401, {"error": "missing or wrong token"}))
+        self.assertEqual(self.ask("GET", "/api/desk-check", token=False), (401, {"error": "missing or wrong token"}))
 
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"picture"
 
 
 def ask_media(api, path, token=True):
-    """GET /api/claims/media?path=<path> about the folder the API serves: (status, Content-Type, the bytes)."""
-    url = with_folder("/api/claims/media?path=" + urllib.parse.quote(path, safe=""), api.test_folder)
+    """GET /api/desk-check/media?path=<path> about the folder the API serves: (status, Content-Type, the bytes)."""
+    url = with_folder("/api/desk-check/media?path=" + urllib.parse.quote(path, safe=""), api.test_folder)
     headers = {"Authorization": f"Bearer {api.token}"} if token else {}
     req = urllib.request.Request(api.address().url + url, headers=headers)
     try:
@@ -1335,8 +1336,8 @@ def ask_media(api, path, token=True):
 
 
 class TheClaimsMediaRoute(ServedOnFakes, unittest.TestCase):
-    """GET /api/claims/media: a picture or video the folder's claims.md names,
-    and nothing else (docs/claims-format.md). Everything refused is 404."""
+    """GET /api/desk-check/media: a picture or video the folder's desk-check.md names,
+    and nothing else (docs/desk-check-format.md). Everything refused is 404."""
 
     CLAIMS = ("Branch: feature\nCommit: c0ffee1\n\n"
               "## Login works\nResult: VERIFIED\nThumbnail: /runs/login.png\n\n"
@@ -1360,7 +1361,7 @@ class TheClaimsMediaRoute(ServedOnFakes, unittest.TestCase):
         self.assertEqual(self.media("/runs/login.webm"), (200, "video/webm", webm))
 
     def test_a_path_that_only_resembles_a_named_one_is_not_found(self):
-        # Each is a real file: only the name claims.md writes is served
+        # Each is a real file: only the name desk-check.md writes is served
         tricks = ("/runs/../runs/login.png", "/runs/./login.png", "/runs//login.png", "runs/login.png",
                   "/runs/login.png/", " /runs/login.png", "/runs/login.png ", "/RUNS/login.png", "/runs/login.PNG",
                   "/runs/login.png%00", "/runs/login", "/runs/other.png", "", "/etc/passwd")
@@ -1423,7 +1424,7 @@ class TheClaimsMediaRoute(ServedOnFakes, unittest.TestCase):
 
     def test_media_is_never_cached_sniffed_or_run(self):
         self.serve_media({"/runs/login.png": PNG})
-        url = with_folder("/api/claims/media?path=/runs/login.png", self.api.test_folder)
+        url = with_folder("/api/desk-check/media?path=/runs/login.png", self.api.test_folder)
         req = urllib.request.Request(self.api.address().url + url, headers={"Authorization": f"Bearer {self.api.token}"})
 
         with urllib.request.urlopen(req, timeout=10) as r:
@@ -1758,7 +1759,7 @@ class TheMarkedPictureRoute(ServedOnFakes, unittest.TestCase):
 
     def setUp(self):
         self.serve(code=FakeCode({"app.py": "x = 1\n"}, claims=self.CLAIMS), pictures=FakePictures())
-        self.thread = self.ask("POST", "/api/threads", {"anchor": None, "claimAnchor": self.MARKED, "body": "Here?",
+        self.thread = self.ask("POST", "/api/threads", {"anchor": None, "acAnchor": self.MARKED, "body": "Here?",
                                                         "picture": base64.b64encode(MARKED_PNG).decode()})[1]
 
     def picture(self, thread_id, token=True):
@@ -1789,7 +1790,7 @@ class TheMarkedPictureRoute(ServedOnFakes, unittest.TestCase):
     def test_a_picture_over_5_mb_is_refused(self):
         big = base64.b64encode(MARKED_PNG + b"x" * (5 * 1024 * 1024)).decode()
 
-        status, answer = self.ask("POST", "/api/threads", {"anchor": None, "claimAnchor": self.MARKED, "body": "Big",
+        status, answer = self.ask("POST", "/api/threads", {"anchor": None, "acAnchor": self.MARKED, "body": "Big",
                                                             "picture": big})
 
         self.assertEqual((status, answer), (403, {"error": "a marked picture is at most 5 MB"}))

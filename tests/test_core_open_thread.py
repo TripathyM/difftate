@@ -312,7 +312,7 @@ class OpeningAThreadOnAVideoFrame(unittest.TestCase):
                    (replace(ON_THE_VIDEO, media="/tmp/run/1.png"), PNG),  # a frame on a picture
                    (ON_THE_VIDEO, None), (replace(ON_THE_VIDEO, media=None, box=None), PNG),
                    (replace(ON_THE_VIDEO, frame=Frame(4.5, 1.0)), PNG), (replace(ON_THE_VIDEO, frame=Frame(-1.0, 2.0)), PNG),
-                   (replace(ON_THE_VIDEO, media="/tmp/run/other.webm"), PNG),  # a video claims.md doesn't name
+                   (replace(ON_THE_VIDEO, media="/tmp/run/other.webm"), PNG),  # a video desk-check.md doesn't name
                    (replace(ON_THE_VIDEO, frame=Frame(0.0, float("inf"))), PNG), (replace(ON_THE_VIDEO, frame=Frame(1e308, 1e308)), PNG),
                    (replace(ON_THE_VIDEO, frame=Frame(float("nan"), 1.0)), PNG)]
         for claim_anchor, picture in refused:

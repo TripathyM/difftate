@@ -4,7 +4,7 @@ code (ForReadingTheCode, ADR 0003).
 A code reader hands the core plain data about the review's code: snapshots,
 the files now, the hunks between two of them, the code on some lines, the
 checked-out branch, the changeset and its diff hashes, and the media files a
-claims.md names. It decides nothing, but that the git adapter opens no
+desk-check.md names. It decides nothing, but that the git adapter opens no
 symlink and nothing but a regular file as media (its own tests below).
 The git adapter (in a temporary repository) and the fake code reader (tests)
 run the same suite, on the review of the branch "feature" against "main".
@@ -58,15 +58,15 @@ class CodeReaderContract:
         raise NotImplementedError
 
     def write_claims(self, text):
-        """Write claims.md in the checked-out folder, as a verifier does."""
+        """Write desk-check.md in the checked-out folder, as a verifier does."""
         raise NotImplementedError
 
     def write_media(self, name, data):
-        """Write a picture <name> outside the repository, as a verifier does: the path claims.md names it by."""
+        """Write a picture <name> outside the repository, as a verifier does: the path desk-check.md names it by."""
         raise NotImplementedError
 
     def track_claims(self):
-        """Add claims.md to git, by mistake."""
+        """Add desk-check.md to git, by mistake."""
         raise NotImplementedError
 
     def collect_garbage(self):
@@ -374,10 +374,10 @@ class InAGitRepository:
         self.write("review-path.md", text)
 
     def write_claims(self, text):
-        self.write("claims.md", text)
+        self.write("desk-check.md", text)
 
     def track_claims(self):
-        self.git("add", "claims.md")
+        self.git("add", "desk-check.md")
 
     def write_media(self, name, data):
         runs = os.path.join(os.path.dirname(self.repo), "runs")
@@ -461,7 +461,7 @@ class TheGitAdapter(InAGitRepository, CodeReaderContract, unittest.TestCase):
 
     def test_the_claims_are_read_at_the_top_of_the_checked_out_folder(self):
         os.makedirs(os.path.join(self.repo, "sub"))
-        self.write("sub/claims.md", "Branch: sub\n")
+        self.write("sub/desk-check.md", "Branch: sub\n")
         self.write_claims("Branch: top\n")
 
         code = GitCodeReader(os.path.join(self.repo, "sub"), "main", "feature", REVIEW)
