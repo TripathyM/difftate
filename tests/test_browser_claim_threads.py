@@ -187,6 +187,24 @@ class InConversation(ClaimThreads):
                                ["proof", "Claim 1 · Greets in an f-string · PASS", {"claim": 1}],
                                ["gone", "Gone claim · Old title", None]])
 
+    def test_another_branch_s_claims_give_no_link_their_tab_shows_no_threads(self):
+        other = dict(CLAIMS, claims=dict(CLAIMS["claims"], branch="old", checkedOut="feature", anotherBranch=True))
+
+        got = self.page("tab().threads.map((t) => t.where)", "s = st.showTab(s, 'conversation');",
+                        given=poll([claim_thread("whole", "Greets in an f-string")], claims=other))
+
+        self.assertEqual(got, [{"text": "Claim 1 · Greets in an f-string", "target": None}])
+
+    def test_a_box_written_in_stays_after_a_rerun_writes_the_proof_s_media_to_a_new_path(self):
+        rerun = {"verdict": "PASS", "text": "the page [shot](/tmp/runs/2/greet.png)"}
+        before = with_items(dict(CLAIMS["claims"]["items"][1], proofs=[{"verdict": "PASS", "text": "the page [shot](/tmp/runs/1/greet.png)"}]))
+        after = with_items(dict(CLAIMS["claims"]["items"][1], proofs=[rerun]))
+
+        got = self.page("claim(2).proofs[0].box.text", f'ask(claim(2).proofs[0].ask, "Half"); s = st.polled(s, {json.dumps(poll(claims=after))});',
+                        given=poll(claims=before))
+
+        self.assertEqual(got, "Half")
+
     def test_its_link_shows_the_claims_tab_with_the_claim_and_a_resolved_thread_open(self):
         threads = [claim_thread("done", "Greets in an f-string", PROOF, status="resolved")]
 
