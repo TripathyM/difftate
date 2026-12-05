@@ -3,7 +3,9 @@ code (ForReadingTheCode, ADR 0003).
 
 A code reader hands the core plain data about the review's code: snapshots,
 the files now, the hunks between two of them, the code on some lines, the
-checked-out branch, the changeset and its diff hashes. It decides nothing.
+checked-out branch, the changeset and its diff hashes, and the media files a
+claims.md names. It decides nothing, but that the git adapter opens no
+symlink and nothing but a regular file as media (its own tests below).
 The git adapter (in a temporary repository) and the fake code reader (tests)
 run the same suite, on the review of the branch "feature" against "main".
 """
@@ -427,6 +429,9 @@ class TheGitAdapter(InAGitRepository, CodeReaderContract, unittest.TestCase):
 
         with self.code.open_media("shots/login.png") as f:
             self.assertEqual(f.read(), b"\x89PNG in the folder")
+
+    def test_media_at_a_path_no_file_can_have_is_none(self):
+        self.assertIsNone(self.code.open_media("/runs/login\x00.png"))
 
     def test_media_that_is_a_symlink_is_none(self):
         # login.png -> the user's key: the link's name is a picture's, the file is not

@@ -206,6 +206,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from ....core.review.claims import BadClaims
 from ....core.review.review_path import BadReviewPath
+from ....core.review.use_cases.read_claims_media import ClaimMedia
 from ....core.review.model import AUTHOR_OF, CODING_AGENT, DIFFTATE, REVIEWER, SESSION, Conflict, CouldNotRead, NotAllowed, NotFound
 from .json_format import (NOTE_KINDS, BadRequest, agent_json, anchor_from_json, changeset_json, comment_json, done_json,
                           fields, mode_json, need, need_agent, need_bool, need_kind, need_mode, need_status, need_text,
@@ -254,8 +255,8 @@ class PlainText(str):
     """An answer that is text, not JSON (the export)."""
 
 
-class Media(namedtuple("Media", "content_type file")):
-    """An answer that is a claim's media: its Content-Type and the open file."""
+# A claim's media, by its kind (core/review/use_cases/read_claims_media.py)
+MEDIA_TYPES = {"png": "image/png", "jpg": "image/jpeg", "gif": "image/gif", "webm": "video/webm", "mp4": "video/mp4"}
 
 
 def token_file(folder):
@@ -513,7 +514,7 @@ def _handler(folders, token, login, default_reviewer, page_url, on_stop):
             return claims_json(None, f"claims.md can't be read: {e}")
 
     def get_claims_media(s, q, p):
-        return Media(*s.review.read_claims_media((q.get("path") or [""])[0]))
+        return s.review.read_claims_media((q.get("path") or [""])[0])
 
     def switch_view(s, q, p):
         return s.shown.switch(a_view(s, fields(p).get("view", "")))
@@ -682,7 +683,7 @@ def _handler(folders, token, login, default_reviewer, page_url, on_stop):
                 size = f.seek(0, os.SEEK_END)
                 f.seek(0)
                 self.send_response(200)
-                for name, value in (("Content-Type", media.content_type), ("Content-Length", str(size)),
+                for name, value in (("Content-Type", MEDIA_TYPES[media.kind]), ("Content-Length", str(size)),
                                     *MEDIA_HEADERS.items()):
                     self.send_header(name, value)
                 self.end_headers()
@@ -761,7 +762,7 @@ def _handler(folders, token, login, default_reviewer, page_url, on_stop):
             except tuple(STATUS_OF) as e:
                 status = next(STATUS_OF[kind] for kind in type(e).__mro__ if kind in STATUS_OF)
                 return self._send(status, {"error": str(e)})
-            if isinstance(result, Media):
+            if isinstance(result, ClaimMedia):
                 return self._send_media(result)
             if isinstance(result, PlainText):
                 return self._send_bytes(200, "text/plain; charset=utf-8", result.encode())

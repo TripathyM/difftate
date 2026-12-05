@@ -283,7 +283,7 @@ class GitCodeReader:
         # the folders on the way may be (/tmp is one on macOS). O_NONBLOCK: a named pipe doesn't hang.
         try:
             fd = os.open(os.path.join(self.top, path), os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
-        except OSError:
+        except (OSError, ValueError):  # ValueError: a NUL in the path
             return None
         if not stat.S_ISREG(os.fstat(fd).st_mode):
             os.close(fd)
