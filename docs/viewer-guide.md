@@ -197,11 +197,12 @@ A thread, as every call returns it:
 
 ### 3.8 Export
 
-**What it is.** An **export** is a copy of the review for an agent session that the reviewer starts: its commit messages, every thread in full with its thread status and thread state, which threads need an answer, and how to reply. It says nothing about what to do, and exporting changes no thread.
+**What it is.** An **export** is a copy of the review for an agent session that the reviewer starts: how the desk check stands, its commit messages, every thread in full with its thread status and thread state, which threads need an answer, and how to reply. It says nothing about what to do, and exporting changes no thread.
 
 **Calls.**
 
 - `GET /api/export` sends nothing; optional `&reply_folder=<folder>`, `&reply_name=<name>` and `&thread=<id>`. Returns the export as text (`text/plain`). With `reply_folder` (use `folder` from `GET /api/review`), the reply command in it names that folder. With `reply_name` (an agent name, checked like a reviewer name), the reply command signs each reply with it (`dt-reply --by`). With `thread` (a thread's `id` or its first 8 characters), the export holds that thread alone, with the same intro, commit messages and reply lines: 404 for a thread the review does not have, 400 for a blank one. A viewer can offer it on each thread (**Copy for agent**).
+- A whole-review export with a `desk-check.md` (3.9) has a `## Desk check` part after the intro and before the commit messages: `desk-check.md, verified at abc1234, 2 commits behind: 3 VERIFIED · 1 FAILED · 1 OPEN · 1 Stale` (the counts of `summary`). Out of shape, it reads `desk-check.md can't be read: <why, with its line>`; for another branch, `desk-check.md is for another branch (<branch>): no counts`. With no `desk-check.md`, and in a one-thread export, there is no such part.
 
 **Rules.**
 

@@ -539,6 +539,10 @@ class TheReviewApi(unittest.TestCase):
         self.write("desk-check.md", "Branch: feature\nCommit: 0000000\n\n## Login\nResult: VERIFIED\n\n"
                                     "## Lockout\nResult: FAILED\n\n## Reset\nResult: OPEN\n")
         call("GET", "/api/desk-check")
+        self.write("desk-check.md", SUMMED.replace("<branch>", "feature").replace("<commit>", main))
+        call("GET", "/api/export")  # the export's Desk check part (#376, AC 6)
+        self.write("desk-check.md", SUMMED.replace("<branch>", "feature").replace("Commit: <commit>\n", ""))
+        call("GET", "/api/export")  # out of shape: it says why (AC 7)
         self.write("desk-check.md", SUMMED.replace("<branch>", "other/branch").replace("<commit>", main))
         call("GET", "/api/desk-check")
 
@@ -1053,6 +1057,22 @@ class TheExportRoute(ServedOnFakes, unittest.TestCase):
         self.assertIn(f"### Thread {tid[:8]} — general thread (not tied to a line) — open (held)\nreviewer: Why x?",
                       text)
         self.assertRegex(text, r'Reply to a thread with: \S*dt-reply <thread> "<answer>"')
+
+    def test_holds_the_desk_check_summary_after_the_intro_and_none_in_a_one_thread_export(self):
+        six = ("Branch: feature\nCommit: abc1234\n\n"
+               + "".join(f"## Holds {n}\nAC: {n}\nResult: VERIFIED\nCode: `app.py`\n\n" for n in (1, 2, 3))
+               + "## Logs in\nAC: 4\nResult: VERIFIED\nCode: `src/login.py`\n\n"
+               + "## Locks out\nAC: 5\nResult: FAILED\nCode: `app.py`\n\n## Resets\nAC: 6\nResult: OPEN\nCode: `app.py`\n")
+        self.serve(code=FakeCode({"app.py": "x = 1\n"}, messages=["Start with x"], claims=six,
+                                 since={"abc1234": ChangesSince(("src/login.py",), 2)}))
+        tid = self.a_thread()
+
+        whole = self.ask("GET", "/api/export")[1]
+        one = self.ask("GET", f"/api/export?thread={tid}")[1]
+
+        self.assertIn("\n\n## Desk check\n\ndesk-check.md, verified at abc1234, 2 commits behind: "
+                      "3 VERIFIED · 1 FAILED · 1 OPEN · 1 Stale\n\n## The decisions behind the code", whole)
+        self.assertNotIn("\n## Desk check\n", one)
 
     def test_names_the_folder_in_the_reply_command_when_one_is_given(self):
         self.serve()

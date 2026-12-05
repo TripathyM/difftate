@@ -45,6 +45,28 @@ def commits_part(messages: Sequence[str]) -> str:
     return "\n".join(out) + "\n"
 
 
+def commits_behind(claims: Claims) -> str:
+    """How far HEAD is past the commit the desk check was verified at: "2 commits behind"."""
+    if claims.commits_behind is None:
+        return "git doesn't know that commit"
+    return f"{claims.commits_behind} commit{'' if claims.commits_behind == 1 else 's'} behind"
+
+
+def desk_check_part(claims: Optional[Claims], problem: Optional[str]) -> str:
+    """How the desk check stands, under its heading: the file, the verified
+    commit, how far behind, and the summary; or why there are no counts.
+    "" with no desk-check.md."""
+    if problem:
+        said = f"desk-check.md can't be read: {problem}"
+    elif claims is None:
+        return ""
+    elif claims.summary is None:
+        said = f"desk-check.md is for another branch ({claims.branch}): no counts"
+    else:
+        said = f"desk-check.md, verified at {claims.commit}, {commits_behind(claims)}: {claims.summary}"
+    return f"## Desk check\n\n{said}"
+
+
 def location(t: Thread, claims: Optional[Claims] = None) -> str:
     if t.claim_anchor is not None:
         found = _found(t, claims)
@@ -95,8 +117,7 @@ def claim_lines(a: ClaimAnchor, claims: Optional[Claims], found: Optional[Tuple[
                  f"Source: {a.source}", f"Result: {a.result}"]
         return lines + ([f"Proof: {a.proof.verdict}: {a.proof.text}"] if a.proof else [])
     claim, place = found
-    behind = ("git doesn't know that commit" if claims.commits_behind is None
-              else f"{claims.commits_behind} commit{'' if claims.commits_behind == 1 else 's'} behind")
+    behind = commits_behind(claims)
     stale = "Stale: its code changed since" if claim.stale else "not Stale"
     lines = [f"Title: {claim.title}", f"Source: {claim.source}",
              f"Result: {claim.result}; verified at {claims.commit}, {behind}; {stale}"]

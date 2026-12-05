@@ -114,6 +114,8 @@ The viewer also says how many commits HEAD is past the checked commit, and when 
 
 Above the entries, the viewer shows one line with how many entries are VERIFIED, FAILED, OPEN and Stale, each counted once: `3 VERIFIED · 1 FAILED · 1 OPEN · 1 Stale`. VERIFIED counts the entries that hold (VERIFIED and not Stale), Stale the VERIFIED entries that are Stale; FAILED and OPEN count by result, Stale or not. Counts of 0 are shown. difftate makes the counts, not the `Desk check:` line before the first entry, which it ignores. There is no summary when there is no `desk-check.md`, when it can't be read, or when it is for another branch.
 
+A whole-review export (`dt-export`, `GET /api/export`) holds the same line in a `## Desk check` part, with the file and the verified commit: `desk-check.md, verified at abc1234, 2 commits behind: 3 VERIFIED · 1 FAILED · 1 OPEN · 1 Stale`. When there are no counts it says why: the file can't be read (and the problem), or it is for another branch.
+
 ## Not in the ACs
 
 At the end of the Desk check tab, the viewer lists each file Files changed shows (the changeset in the view shown) that no entry names in a `Code:` line, under "Not in the ACs"; each opens the file in Files changed. Nothing is listed when every changed file is named, when there is no `desk-check.md` or it can't be read, or when it is for another branch.

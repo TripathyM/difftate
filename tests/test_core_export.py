@@ -289,6 +289,67 @@ class OneThread(ExportTest):
             self.export(thread="")
 
 
+# The six-AC file of spec #376: AC 1-3 VERIFIED, AC 4 VERIFIED on src/login.py (changed since), AC 5 FAILED, AC 6 OPEN
+SIX_ACS = ("Branch: <branch>\nCommit: abc1234\n\n"
+           + "".join(f"## Holds {n}\nAC: {n}\nResult: VERIFIED\nCode: `src/other.py`\n\n" for n in (1, 2, 3))
+           + "## Logs in\nAC: 4\nResult: VERIFIED\nCode: `src/login.py`\n\n"
+           + "## Locks out\nAC: 5\nResult: FAILED\nCode: `src/other.py`\n\n"
+           + "## Resets\nAC: 6\nResult: OPEN\nCode: `src/other.py`\n")
+
+
+class TheDeskCheckPart(ExportTest):
+    """A whole-review export says how the desk check stands, after the intro and before the commit messages (#376)."""
+
+    def with_desk_check(self, text, branch="feature"):
+        self.code.claims = text.replace("<branch>", branch)
+        self.code.since = {"abc1234": ChangesSince(("src/login.py",), 2)}
+
+    def test_names_the_file_the_verified_commit_how_far_behind_and_the_four_counts(self):
+        self.with_desk_check(SIX_ACS)
+
+        text = self.export()
+
+        self.assertIn("\n\n## Desk check\n\ndesk-check.md, verified at abc1234, 2 commits behind: "
+                      "3 VERIFIED · 1 FAILED · 1 OPEN · 1 Stale\n\n## The decisions behind the code", text)
+        self.assertLess(text.index("# Review export"), text.index("## Desk check"))
+
+    def test_the_intro_says_what_the_part_is(self):
+        self.with_desk_check(SIX_ACS)
+
+        intro = self.export().split("\n## ", 1)[0]
+
+        self.assertIn("'## Desk check'", intro)
+
+    def test_with_no_desk_check_file_there_is_no_part(self):
+        self.code.claims = None
+
+        text = self.export()
+
+        self.assertNotIn("Desk check", text.split("\n## ", 1)[1])
+
+    def test_a_file_out_of_shape_says_it_can_t_be_read_and_why(self):
+        self.with_desk_check(SIX_ACS.replace("Commit: abc1234\n", ""))
+
+        self.assertIn("## Desk check\n\ndesk-check.md can't be read: no Commit: line before the first AC\n\n",
+                      self.export())
+
+    def test_another_branch_s_desk_check_says_so_with_no_counts(self):
+        self.with_desk_check(SIX_ACS, branch="other/branch")
+
+        self.assertIn("## Desk check\n\ndesk-check.md is for another branch (other/branch): no counts\n\n",
+                      self.export())
+
+    def test_a_one_thread_export_has_no_part(self):
+        self.with_desk_check(SIX_ACS)
+        tid = open_thread(self.store, self.notes, self.code, self.history, "reviewer", "Why does it lock out?",
+                          claim_anchor=ClaimAnchor("abc1234", "Locks out", "", "FAILED")).thread.id
+
+        text = self.export(thread=tid[:8])
+
+        self.assertIn("AC 5 · Locks out", text)
+        self.assertNotIn("\n## Desk check\n", text)
+
+
 class AClaimThread(ExportTest):
     def test_alone_has_its_claim_its_code_lines_and_its_proof_under_its_heading(self):
         self.code.claims = ("Branch: feature\nCommit: 9c41e07\n\n## Greets\nAC: 3 (S2)\nSource: ticket line 1\nResult: VERIFIED\n"
