@@ -67,11 +67,11 @@ class ViewerGuideTest(unittest.TestCase):
         sections = [h for h in headings if re.match(r"\d\. ", h)]
         self.assertEqual(sections, ["1. What a viewer is", "2. Finding the watcher", "3. Capabilities",
                                     "4. Start here", "5. Checking your viewer", "6. Working examples"])
-        capabilities = [h for h in headings if re.match(r"3\.\d ", h)]
+        capabilities = [h for h in headings if re.match(r"3\.\d+ ", h)]
         self.assertEqual([h.split(" ", 1)[1] for h in capabilities],
                          ["Threads", "Review path", "Views", "Viewed files", "Review mode: live, batched, submit",
-                          "Done", "The coding agent that replies", "Export", "Time per file"])
-        for capability, text in zip(capabilities, re.split(r"^### 3\.\d .*$", guide, flags=re.MULTILINE)[1:]):
+                          "Done", "The coding agent that replies", "Export", "Time per file", "Claims"])
+        for capability, text in zip(capabilities, re.split(r"^### 3\.\d+ .*$", guide, flags=re.MULTILINE)[1:]):
             for part in ("**What it is.**", "**Calls.**", "**Rules.**"):
                 self.assertIn(part, text, capability)
         self.assertIn("Threads, review mode with submit, and the review path make a useful first viewer.", guide)

@@ -6886,6 +6886,162 @@
  {
   "request": [
    "GET",
+   "/api/claims",
+   null
+  ],
+  "status": 200,
+  "answer": {
+   "claims": null,
+   "problem": null
+  }
+ },
+ {
+  "request": [
+   "GET",
+   "/api/claims",
+   null
+  ],
+  "status": 200,
+  "answer": {
+   "problem": null,
+   "claims": {
+    "branch": "feature",
+    "commit": "<hash-8>",
+    "report": "/tmp/runs/report.html",
+    "commitsBehind": 0,
+    "checkedOut": "feature",
+    "anotherBranch": false,
+    "trackedByGit": false,
+    "items": [
+     {
+      "number": 1,
+      "title": "Greets in an f-string",
+      "source": "ticket line 1",
+      "result": "VERIFIED",
+      "stale": false,
+      "proofs": [
+       {
+        "verdict": "PASS",
+        "text": "the unit tests"
+       },
+       {
+        "verdict": "MODEL-OK",
+        "text": "reads right"
+       }
+      ],
+      "code": [
+       {
+        "file": "app.py",
+        "ranges": [
+         [
+          1,
+          2
+         ]
+        ]
+       }
+      ],
+      "thumbnail": "/tmp/runs/greet.png"
+     },
+     {
+      "number": 2,
+      "title": "Long numbers",
+      "source": "ticket line 2",
+      "result": "OPEN",
+      "stale": false,
+      "proofs": [
+       {
+        "verdict": "NOT RUN",
+        "text": "e2e, no browser"
+       }
+      ],
+      "code": [],
+      "thumbnail": null
+     }
+    ]
+   }
+  }
+ },
+ {
+  "request": [
+   "GET",
+   "/api/claims",
+   null
+  ],
+  "status": 200,
+  "answer": {
+   "problem": null,
+   "claims": {
+    "branch": "feature",
+    "commit": "0000000",
+    "report": "/tmp/runs/report.html",
+    "commitsBehind": null,
+    "checkedOut": "feature",
+    "anotherBranch": false,
+    "trackedByGit": false,
+    "items": [
+     {
+      "number": 1,
+      "title": "Greets in an f-string",
+      "source": "ticket line 1",
+      "result": "VERIFIED",
+      "stale": true,
+      "proofs": [
+       {
+        "verdict": "PASS",
+        "text": "the unit tests"
+       },
+       {
+        "verdict": "MODEL-OK",
+        "text": "reads right"
+       }
+      ],
+      "code": [
+       {
+        "file": "app.py",
+        "ranges": [
+         [
+          1,
+          2
+         ]
+        ]
+       }
+      ],
+      "thumbnail": "/tmp/runs/greet.png"
+     },
+     {
+      "number": 2,
+      "title": "Long numbers",
+      "source": "ticket line 2",
+      "result": "OPEN",
+      "stale": true,
+      "proofs": [
+       {
+        "verdict": "NOT RUN",
+        "text": "e2e, no browser"
+       }
+      ],
+      "code": [],
+      "thumbnail": null
+     }
+    ]
+   }
+  }
+ },
+ {
+  "request": [
+   "GET",
+   "/api/claims",
+   null
+  ],
+  "status": 200,
+  "answer": {
+   "claims": null,
+   "problem": "claims.md can't be read: no Branch: line before the first claim"
+  }
+ },
+ {
+  "request": [
+   "GET",
    "/api/done",
    null
   ],

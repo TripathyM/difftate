@@ -34,13 +34,21 @@ class FakeCode:
     review's branch is checked out ("other" is, when it isn't). <messages>
     are the review's commit messages, oldest first. <review_path> is the text
     of review-path.md in the checked-out folder (None: there is none); a test
-    sets it again to rewrite the file.
+    sets it again to rewrite the file. <claims> is the text of claims.md the
+    same way, <claims_tracked> whether git tracks it, and <since> what changed
+    since a commit ({commit: ChangesSince}; a commit not in it is unknown).
+    <checked_out_as> is the name of the branch checked out while the review's
+    branch is.
     """
 
     def __init__(self, files, commit="commit-1", diff_hashes=None, on_branch=True, base=None, views=None,
-                 messages=None, review_path=None):
+                 messages=None, review_path=None, claims=None, claims_tracked=False, since=None):
         self.files = files
         self.review_path = review_path
+        self.claims = claims
+        self.tracked = claims_tracked
+        self.since = dict(since or {})
+        self.checked_out_as = "feature"
         self.messages = list(messages or [])
         self.base = files if base is None else base
         self.views = views or {}
@@ -101,7 +109,7 @@ class FakeCode:
         return self.checked_out
 
     def checked_out_branch(self):
-        return "feature" if self.checked_out else "other"
+        return self.checked_out_as if self.checked_out else "other"
 
     def head_commit(self):
         return self.commit
@@ -111,6 +119,15 @@ class FakeCode:
 
     def review_path_text(self):
         return self.review_path
+
+    def claims_text(self):
+        return self.claims
+
+    def claims_tracked(self):
+        return self.tracked
+
+    def changes_since(self, commit):
+        return self.since.get(commit)
 
     def changeset(self, view):
         if view not in ("", "staged", "unstaged", "HEAD", self.commit):
