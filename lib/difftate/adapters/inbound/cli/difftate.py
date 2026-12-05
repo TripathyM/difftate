@@ -108,17 +108,24 @@ def _open(argv, wiring):
           f"in {root}, showing {View((shown or {}).get('view') or '').name}")
     url = ""
     if opts["open"] in (viewers.BROWSER, viewers.BOTH):  # only the browser needs a link
-        status, launch = ask(wiring, "POST", with_folder("/api/launch", root))
-        if status != 200:
-            raise Exit(1, f"Error: {said(launch, status)}")
-        url = launch["url"]
-        print(f"  → {url}")
+        # Each link opens the page once: the browser gets its own, so the printed one is still unspent
+        url = _launch_link(wiring, root)
+        printed = _launch_link(wiring, root)
+        print(f"  → {printed}")
     try:
         wiring.agent_choice(root)
     except NotFound as e:  # the review opens all the same: reading and commenting need no coding agent
         print(e)
     viewers.open_review(wiring.viewers, opts["open"], url, root)
     return 0
+
+
+def _launch_link(wiring, root):
+    """A link to the browser page on <root>'s review, with a new single-use launch code."""
+    status, launch = ask(wiring, "POST", with_folder("/api/launch", root))
+    if status != 200:
+        raise Exit(1, f"Error: {said(launch, status)}")
+    return launch["url"]
 
 
 def _log(wiring):
