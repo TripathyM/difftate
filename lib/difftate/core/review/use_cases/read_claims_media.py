@@ -34,7 +34,7 @@ def read_claims_media(code: ForReadingTheCode, path: str) -> ClaimMedia:
     first bytes), with no ".." in it. Raises NotFound otherwise, the same for
     each: the answer doesn't tell what is on the disk."""
     kind = posixpath.splitext(path)[1][1:].lower()
-    if kind not in SIGNATURES or ".." in path.split("/") or path not in _named(code):
+    if kind not in SIGNATURES or ".." in path.split("/") or path not in named_media(code):
         raise NotFound("not found")
     file = code.open_media(path)
     if file is None:
@@ -51,7 +51,7 @@ def read_claims_media(code: ForReadingTheCode, path: str) -> ClaimMedia:
     return ClaimMedia(kind, file)
 
 
-def _named(code: ForReadingTheCode) -> Set[str]:
+def named_media(code: ForReadingTheCode) -> Set[str]:
     """The media claims.md names now; none without one, or with one out of shape."""
     text = code.claims_text()
     if text is None:

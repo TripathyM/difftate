@@ -24,7 +24,7 @@ from difftate.adapters.outbound.local_store import LocalStore  # noqa: E402
 from difftate.adapters.outbound.local_store.lines import read_events  # noqa: E402
 from difftate.adapters.inbound.review_api.json_format import thread_json  # noqa: E402
 from difftate.core.review.model import (  # noqa: E402
-    Anchor, ClaimAnchor, Comment, CommentAdded, CouldNotRead, DoneCleared, DoneMarked, DoneUndone, ListedThread,
+    Anchor, Box, ClaimAnchor, Comment, CommentAdded, CouldNotRead, DoneCleared, DoneMarked, DoneUndone, ListedThread,
     NotesInProgress, Review, ThreadOpened,
 )
 from difftate.core.review.claims import Proof  # noqa: E402
@@ -111,6 +111,18 @@ class TheLocalStore(unittest.TestCase):
             "proof": {"verdict": "PASS", "text": "the unit tests"}}})
         self.assertIsNone(lines[1]["claimAnchor"]["proof"])
         self.assertEqual(LocalStore(store.folder).load(), opened)
+
+    def test_a_marked_picture_keeps_its_media_box_and_hash_in_the_opened_line_and_loads_back(self):
+        marked = ClaimAnchor("abc1234", "Greets", "", "OPEN", media="/tmp/run/greet.png", box=Box(1, 2, 3, 4),
+                             picture="ab" * 32)
+        store = self.open_store()
+
+        store.append([ThreadOpened("t1", None, TIME, marked)])
+
+        [line] = [json.loads(line) for line in read(self.events_file(store)).splitlines()]
+        self.assertEqual({k: line["claimAnchor"][k] for k in ("media", "box", "picture")},
+                         {"media": "/tmp/run/greet.png", "box": {"x": 1, "y": 2, "w": 3, "h": 4}, "picture": "ab" * 32})
+        self.assertEqual(LocalStore(store.folder).load(), [ThreadOpened("t1", None, TIME, marked)])
 
     def test_the_done_marks_are_lines_of_their_own_and_load_back_as_they_were(self):
         marks = [DoneMarked("a" * 40, TIME), DoneUndone("a" * 40, TIME), DoneCleared("b" * 40, TIME)]

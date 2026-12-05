@@ -8,7 +8,7 @@ Spec: #355. The reviewer reads the verifier's claims in the Claims tab and has q
 
 A claim anchor keeps a copy of what the reviewer saw: the verified commit, the claim's title, source and result, and the proof's verdict and text. A claim thread finds its claim again by the claim's title in the current `claims.md`, then its proof by the proof's text with each markdown link's target removed (`[video](path)` compares as `[video]`), because each verifier run writes its media to new paths. A claim thread is **Outdated** when that title or proof text is no longer in `claims.md`, or `claims.md` is gone. A Stale claim doesn't make its threads Outdated. Outdated is worked out from the current `claims.md` each time threads are listed. It is not an event, because `claims.md` is read at each request.
 
-The name for the reviewer's marked picture (a box on a screenshot or a video frame) is not chosen here; it is chosen with that later slice.
+The name for the reviewer's marked picture (a box on a screenshot or a video frame) is not chosen here; it is chosen with that later slice: **Marked picture** (GLOSSARY.md, #358).
 
 ## Considered options
 

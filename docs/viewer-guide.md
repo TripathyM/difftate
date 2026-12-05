@@ -230,8 +230,11 @@ A thread, as every call returns it:
 
 ```json
 "claimAnchor": {"commit": "3f2a9c1", "title": "Magic link logs the user in", "source": "\"A user can log in …\" (ticket, acceptance 1)",
-                "result": "VERIFIED", "proof": {"verdict": "PASS", "text": "`tests/test_magic_link.py`, 4 tests"}}
+                "result": "VERIFIED", "proof": {"verdict": "PASS", "text": "`tests/test_magic_link.py`, 4 tests"},
+                "media": null, "box": null, "picture": null}
 ```
+- A **marked picture** is a claim's picture with a box the reviewer drew on it, sent with the question so the coding agent sees the spot. Draw the box on the picture (a `thumbnail`, or an image a proof's `text` links to), make a PNG of the picture with the box drawn on it, and send it in base64 as `picture`, with the claim anchor's `media` (`{"path"}`, the path exactly as `claims.md` writes it) and `box` (`{"x", "y", "w", "h"}`, whole numbers in pixels of the media; `w` and `h` at least 1): `{"anchor": null, "claimAnchor": {…, "media": {"path": "/tmp/verify-runs/42/login.png"}, "box": {"x": 120, "y": 40, "w": 200, "h": 60}}, "picture": "iVBORw0KGgo…", "body"}`. The three go together. difftate keeps the picture by its sha256, which the listing gives as `picture`. Refused with 403: media `claims.md` doesn't name now, a picture that isn't a PNG or is over 5 MB, `media` or `box` without the others, a box past the picture's edges or with `w` or `h` below 1, media that is a video; 400: a `picture` that isn't base64, a `media` or `box` that isn't that shape; 413: a request over 8 MB.
+- `GET /api/threads/<id>/picture` sends nothing. Returns the thread's marked picture (`image/png`), after `claims.md` or its media are gone too, and when the thread is outdated. 404 for a thread with none.
 - `GET /api/claims/media` with `?path=<path>` sends nothing. Returns the picture or video at `<path>` (`image/png`, `image/jpeg`, `image/gif`, `video/webm` or `video/mp4`), when the `claims.md` there now names it: a `thumbnail`, or a link in a proof's `text`. Send the path exactly as `claims.md` writes it, URL-encoded. Anything else gets 404: a path it doesn't name, another type, a file whose first bytes are not its type, a symlink, or a path with `..`.
 
 **Rules.**
@@ -244,6 +247,7 @@ A thread, as every call returns it:
 - `source`, `report` and `thumbnail` may be `""` or `null`: show nothing for them. A proof's `text` is markdown.
 - `code` names the files a claim is about, with new-file `ranges` as in the review path (`[]`: the whole file); a claim row can open that code. `[]` for none.
 - Find a claim thread's claim by its `title`, and its proof by its `text` with each markdown link's target removed (`[video](a.webm)` compares as `[video]`): a verifier rerun writes its media to new paths. A claim thread is `outdated` when `claims.md` no longer has that claim or proof, or is gone; difftate works it out at each listing. Show an outdated one with its `claimAnchor`, the copy of what the reviewer saw. A Stale claim doesn't make its threads outdated.
+- Draw a claim thread's `box` on its media where the media is shown (a box on the thumbnail), and show its marked picture with the thread's comments.
 - The viewer reads `claims.md` and its media through these calls only, and never writes them. Media need the token like every call: a browser page fetches them and shows what it got.
 
 ### Calls that are not a capability
