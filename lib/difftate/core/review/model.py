@@ -6,7 +6,8 @@ rules and returns events: facts in the past tense. apply() is the only place
 the Review's state changes, so a Review rebuilt from its events is the same
 Review. There is one event type for each line type the local store keeps
 ("opened", "comment", "note", "status", "moved", "outdated", "run",
-"run-ended", "viewed", "done", "undone", "done-cleared", "mode", "agent", "submitted").
+"run-ended", "viewed", "done", "undone", "done-cleared", "mode", "agent", "submitted",
+"focus").
 
 The rules:
   1. Only a reviewer opens a thread or changes its thread status, and only
@@ -24,7 +25,8 @@ The rules:
 A thread moves with its code, or is outdated, only as difftate finds it
 (move_with_code). A file stays viewed until its diff in the changeset
 changes. While another branch is checked out, nothing that reads the code
-changes the review.
+changes the review. The reviewer's focus is a fact kept for the feedback: the
+Review keeps no current file.
 """
 from __future__ import annotations
 
@@ -34,6 +36,7 @@ from dataclasses import dataclass, replace
 from typing import Collection, Dict, List, NamedTuple, Optional, Set, Tuple, Union
 
 from ..changes.model import Moved, Outdated, Snapshot, same_code
+from .claims import Proof
 
 REVIEWER = "reviewer"
 CODING_AGENT = "agent"
@@ -129,16 +132,65 @@ class Anchor:
 
 
 @dataclass(frozen=True)
+class Box:
+    """A box the reviewer drew on a claim's media: its top left corner (<x>,
+    <y>) and its width and height, in pixels of the media."""
+    x: int
+    y: int
+    w: int
+    h: int
+
+
+FRAME_MAX = 24 * 60 * 60  # seconds: the latest frame time a video question may name
+
+
+@dataclass(frozen=True)
+class Frame:
+    """The time of the video frame a reviewer asks about, in seconds from the
+    video's start: one paused frame (<start> == <end>), or a range of them."""
+    start: float
+    end: float
+
+
+@dataclass(frozen=True)
+class ClaimAnchor:
+    """A claim anchor (GLOSSARY.md, Anchor): a thread on a claim of desk-check.md,
+    or on one <proof> of it (None: the whole claim). It keeps a copy of what
+    the reviewer saw: the verified <commit>, the claim's <title>, <source> and
+    <result>, and the proof's verdict and text. The thread finds its claim
+    again by title, and its proof by text (claims.Claims.find).
+
+    With a marked picture (GLOSSARY.md), <media> is the path of the picture
+    the reviewer drew on, as desk-check.md names it, <box> the box they drew, and
+    <picture> the sha256 of the marked picture: the three go together. On a
+    video, <frame> is the time of the frame or the range of frames asked
+    about; the picture is one frame of it, and the box may be left out."""
+    commit: str
+    title: str
+    source: str
+    result: str
+    proof: Optional[Proof] = None
+    media: Optional[str] = None
+    box: Optional[Box] = None
+    picture: Optional[str] = None
+    frame: Optional[Frame] = None
+
+
+@dataclass(frozen=True)
 class Thread:
     """A conversation about one anchor, or about the changeset as a whole (a
-    general thread: no anchor). <status_by> is the reviewer name of the last
-    thread status change (None for none, or one with no name)."""
+    general thread: no anchor). <anchor> is a code anchor, <claim_anchor> a
+    claim anchor: a thread has one or the other, or neither. <status_by> is
+    the reviewer name of the last thread status change (None for none, or one
+    with no name). A claim thread's <outdated> is worked out from desk-check.md as
+    it is now when threads are listed (list_threads), never kept."""
     id: str
     anchor: Optional[Anchor]
     status: str = "open"
     outdated: bool = False
     comments: Tuple[Comment, ...] = ()
     status_by: Optional[str] = None
+    claim_anchor: Optional[ClaimAnchor] = None
 
 
 class ListedThread(NamedTuple):
@@ -220,6 +272,7 @@ class ThreadOpened:
     thread_id: str
     anchor: Optional[Anchor]
     time: str
+    claim_anchor: Optional[ClaimAnchor] = None
 
 
 @dataclass(frozen=True)
@@ -296,6 +349,16 @@ class FileViewed:
 
 
 @dataclass(frozen=True)
+class FocusChanged:
+    """The reviewer has <file> open in a viewer from <time>, or none (None:
+    idle, away from the viewer, or reading threads), as <by> (a reviewer name,
+    or None) (the "focus" line). Only a reviewer reports it."""
+    file: Optional[str]
+    time: str
+    by: Optional[str] = None
+
+
+@dataclass(frozen=True)
 class DoneMarked:
     """A reviewer marked the review Done at <commit> (the "done" line).
     <review_path> is the text of review-path.md as it was then, or None when
@@ -353,7 +416,7 @@ def submitted(events: List[Event]) -> Tuple[str, ...]:
 
 Event = Union[ThreadOpened, CommentAdded, NoteWritten, ThreadStatusChanged, ThreadMoved, ThreadOutdated,
               RunStarted, RunEnded, FileViewed, DoneMarked, DoneUndone, DoneCleared, ModeChanged,
-              AgentOverridden, ReviewSubmitted]
+              AgentOverridden, ReviewSubmitted, FocusChanged]
 
 
 def lasting(events: List[Event]) -> List[Event]:
@@ -499,9 +562,10 @@ class Review:
     def open_thread(self, author: str, body: str, anchor: Optional[Anchor] = None,
                     snapshot: Optional[Snapshot] = None, on_branch: bool = True,
                     shown: Optional[Snapshot] = None, since: Union[None, Moved, Outdated] = None,
-                    by: Optional[str] = None) -> List[Event]:
-        """A thread on <anchor>, or a general thread (no anchor), with <author>'s
-        first comment, written by the reviewer named <by>. <snapshot> is the
+                    by: Optional[str] = None, claim_anchor: Optional[ClaimAnchor] = None) -> List[Event]:
+        """A thread on <anchor>, on <claim_anchor>, or a general thread (no
+        anchor), with <author>'s first comment, written by the reviewer named
+        <by>. A claim anchor needs the claim's title and result. <snapshot> is the
         anchor's file now, from the code reader: needed with an anchor.
         <on_branch>: whether the review's branch is checked out (see
         _need_branch).
@@ -512,6 +576,22 @@ class Review:
         moved_or_outdated)."""
         if author != REVIEWER:
             raise NotAllowed("only a reviewer opens a thread")
+        if claim_anchor is not None:
+            if anchor is not None:
+                raise NotAllowed("a thread has a code anchor or an AC anchor, not both")
+            if not claim_anchor.title.strip() or not claim_anchor.result.strip():
+                raise NotAllowed("an AC anchor needs the entry's title and result")
+            # A marked picture is the media, the picture, and a box or (on a video) a frame time: a range
+            # may have no box (things move). Any one of them needs the rest
+            a = claim_anchor
+            whole = a.media is not None and a.picture is not None and (a.box is not None or a.frame is not None)
+            if any(part is not None for part in (a.media, a.picture, a.box, a.frame)) and not whole:
+                raise NotAllowed("a marked picture needs the media path, the box (or on a video the frame time) and the picture")
+            if a.frame is not None and not 0 <= a.frame.start <= a.frame.end <= FRAME_MAX:
+                raise NotAllowed(f"a frame time needs a start of 0 or more, and an end at or after it, at most {FRAME_MAX} seconds")
+            box = claim_anchor.box
+            if box is not None and (box.x < 0 or box.y < 0 or box.w < 1 or box.h < 1):
+                raise NotAllowed("a box needs x and y of 0 or more, and w and h of 1 or more")
         _need_branch(on_branch)
         thread_id, time = _new_id(), _now()
         outdated, moved_since = False, None
@@ -532,7 +612,7 @@ class Review:
                 # longer has that code there, it changed since: outdated at once
                 outdated = snapshot.code is None or not same_code(anchor.code, snapshot.code)
         events: List[Event] = [
-            ThreadOpened(thread_id, anchor, time),
+            ThreadOpened(thread_id, anchor, time, claim_anchor),
             CommentAdded(thread_id, Comment(_new_id(), author, "comment", body, time, self._seq + 1, by)),
         ]
         if outdated:
@@ -641,6 +721,18 @@ class Review:
         for event in events:
             self.apply(event)
         return events
+
+    # ── The reviewer's focus ─────────────────────────────────────────────────
+    def report_focus(self, file: Optional[str], changed: Collection[str], on_branch: bool = True,
+                     by: Optional[str] = None) -> List[Event]:
+        """The reviewer has <file> open now, or none (None). <changed>: the
+        files of the changeset now, from the code reader. None needs no code:
+        it is kept while another branch is checked out too."""
+        if file is not None:
+            _need_branch(on_branch)
+            if file not in changed:
+                raise NotFound(f"{file} is not in the changeset")
+        return [FocusChanged(file, _now(), by)]
 
     # ── Done ─────────────────────────────────────────────────────────────────
     def done(self) -> Optional[DoneMark]:
@@ -805,7 +897,7 @@ class Review:
     def apply(self, event: Event) -> None:
         """The one place the Review's state changes."""
         if isinstance(event, ThreadOpened):
-            self._threads[event.thread_id] = Thread(event.thread_id, event.anchor)
+            self._threads[event.thread_id] = Thread(event.thread_id, event.anchor, claim_anchor=event.claim_anchor)
             if event.anchor is not None and event.anchor.snapshot_id:
                 self._snapshots.add(event.anchor.snapshot_id)
         elif isinstance(event, (CommentAdded, NoteWritten)):
@@ -846,6 +938,8 @@ class Review:
             self._done = self._last_mark if kind == "done" else None
         elif isinstance(event, AgentOverridden):
             self._agent = event.agent
+        elif isinstance(event, FocusChanged):
+            pass  # a fact for the time per file: the Review keeps no current file
         elif isinstance(event, ReviewSubmitted):
             self._submitted_at = self._seq
         elif isinstance(event, ModeChanged):

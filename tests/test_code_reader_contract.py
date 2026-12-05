@@ -3,7 +3,9 @@ code (ForReadingTheCode, ADR 0003).
 
 A code reader hands the core plain data about the review's code: snapshots,
 the files now, the hunks between two of them, the code on some lines, the
-checked-out branch, the changeset and its diff hashes. It decides nothing.
+checked-out branch, the changeset and its diff hashes, and the media files a
+desk-check.md names. It decides nothing, but that the git adapter opens no
+symlink and nothing but a regular file as media (its own tests below).
 The git adapter (in a temporary repository) and the fake code reader (tests)
 run the same suite, on the review of the branch "feature" against "main".
 """
@@ -53,6 +55,18 @@ class CodeReaderContract:
 
     def write_review_path(self, text):
         """Write review-path.md in the checked-out folder, as the coding agent does."""
+        raise NotImplementedError
+
+    def write_claims(self, text):
+        """Write desk-check.md in the checked-out folder, as a verifier does."""
+        raise NotImplementedError
+
+    def write_media(self, name, data):
+        """Write a picture <name> outside the repository, as a verifier does: the path desk-check.md names it by."""
+        raise NotImplementedError
+
+    def track_claims(self):
+        """Add desk-check.md to git, by mistake."""
         raise NotImplementedError
 
     def collect_garbage(self):
@@ -242,6 +256,37 @@ class CodeReaderContract:
 
         self.assertEqual(self.code.review_path_text(), "## 1 `long.py`\n")
 
+    # ── The claims ───────────────────────────────────────────────────────────
+    def test_with_no_claims_md_there_is_no_claims_text(self):
+        self.assertIsNone(self.code.claims_text())
+
+    def test_the_claims_text_is_the_file_as_it_is_each_time_it_is_asked(self):
+        self.write_claims("Branch: feature\n")
+        self.assertEqual(self.code.claims_text(), "Branch: feature\n")
+
+        self.write_claims("Branch: other\n")
+
+        self.assertEqual(self.code.claims_text(), "Branch: other\n")
+
+    def test_claims_md_is_untracked_until_it_is_added_to_git(self):
+        self.write_claims("Branch: feature\n")
+        self.assertFalse(self.code.claims_tracked())
+
+        self.track_claims()
+
+        self.assertTrue(self.code.claims_tracked())
+
+    def test_media_is_the_file_at_its_path_open_for_reading(self):
+        path = self.write_media("login.png", b"\x89PNG picture")
+
+        with self.code.open_media(path) as f:
+            self.assertEqual(f.read(), b"\x89PNG picture")
+
+    def test_media_that_is_not_there_is_none(self):
+        path = self.write_media("login.png", b"\x89PNG picture")
+
+        self.assertIsNone(self.code.open_media(path.replace("login.png", "other.png")))
+
 
 class TheFakeCodeReader(CodeReaderContract, unittest.TestCase):
     def setUp(self):
@@ -263,6 +308,16 @@ class TheFakeCodeReader(CodeReaderContract, unittest.TestCase):
 
     def write_review_path(self, text):
         self.code.review_path = text
+
+    def write_claims(self, text):
+        self.code.claims = text
+
+    def track_claims(self):
+        self.code.tracked = True
+
+    def write_media(self, name, data):
+        self.code.media["/runs/" + name] = data
+        return "/runs/" + name
 
     def collect_garbage(self):
         self.code.collect_garbage()
@@ -318,6 +373,19 @@ class InAGitRepository:
     def write_review_path(self, text):
         self.write("review-path.md", text)
 
+    def write_claims(self, text):
+        self.write("desk-check.md", text)
+
+    def track_claims(self):
+        self.git("add", "desk-check.md")
+
+    def write_media(self, name, data):
+        runs = os.path.join(os.path.dirname(self.repo), "runs")
+        os.makedirs(runs, exist_ok=True)
+        with open(os.path.join(runs, name), "wb") as f:
+            f.write(data)
+        return os.path.join(runs, name)
+
     def collect_garbage(self):
         self.git("gc", "-q", "--prune=now")
 
@@ -327,6 +395,79 @@ class InAGitRepository:
 
 
 class TheGitAdapter(InAGitRepository, CodeReaderContract, unittest.TestCase):
+    def test_the_changes_since_a_commit_are_the_files_its_commits_to_head_changed_and_how_many(self):
+        self.commit("on feature")
+        verified = self.output("rev-parse", "HEAD")
+        self.write("long.py", LONG + "more = 1\n")
+        self.commit("one")
+        self.write("new.py", "n = 1\n")
+        self.commit("two")
+        self.write("app.py", "uncommitted\n")
+
+        since = self.code.changes_since(verified[:7])
+
+        self.assertEqual((sorted(since.files), since.commits), (["long.py", "new.py"], 2))
+
+    def test_a_file_moved_since_a_commit_is_changed_under_its_old_name_and_its_new_one(self):
+        self.commit("on feature")
+        verified = self.output("rev-parse", "HEAD")
+        self.git("mv", "long.py", "moved.py")
+        self.commit("move")
+
+        self.assertEqual(sorted(self.code.changes_since(verified).files), ["long.py", "moved.py"])
+
+    def test_the_changes_since_a_commit_git_does_not_know_are_none(self):
+        self.commit("on feature")
+
+        self.assertIsNone(self.code.changes_since("0123456"))
+        self.assertIsNone(self.code.changes_since("--all"))
+
+    def test_media_named_from_the_top_of_the_checked_out_folder_is_read_there(self):
+        os.makedirs(os.path.join(self.repo, "shots"))
+        with open(os.path.join(self.repo, "shots", "login.png"), "wb") as f:
+            f.write(b"\x89PNG in the folder")
+
+        with self.code.open_media("shots/login.png") as f:
+            self.assertEqual(f.read(), b"\x89PNG in the folder")
+
+    def test_media_at_a_path_no_file_can_have_is_none(self):
+        self.assertIsNone(self.code.open_media("/runs/login\x00.png"))
+
+    def test_media_that_is_a_symlink_is_none(self):
+        # login.png -> the user's key: the link's name is a picture's, the file is not
+        secret = self.write_media("secret.key", b"private")
+        link = secret.replace("secret.key", "login.png")
+        os.symlink(secret, link)
+
+        self.assertIsNone(self.code.open_media(link))
+
+    def test_media_in_a_symlinked_folder_is_read(self):
+        # As /tmp is a link to /private/tmp on macOS: only the file itself must be no link
+        path = self.write_media("login.png", b"\x89PNG picture")
+        linked = os.path.join(os.path.dirname(self.repo), "linked-runs")
+        os.symlink(os.path.dirname(path), linked)
+
+        with self.code.open_media(os.path.join(linked, "login.png")) as f:
+            self.assertEqual(f.read(), b"\x89PNG picture")
+
+    def test_media_that_is_no_regular_file_is_none(self):
+        # A folder or a named pipe with a picture's name; reading a pipe would hang the request
+        folder = self.write_media("login.png", b"").replace("login.png", "folder.png")
+        os.makedirs(folder)
+        pipe = folder.replace("folder.png", "pipe.png")
+        os.mkfifo(pipe)
+
+        self.assertEqual((self.code.open_media(folder), self.code.open_media(pipe)), (None, None))
+
+    def test_the_claims_are_read_at_the_top_of_the_checked_out_folder(self):
+        os.makedirs(os.path.join(self.repo, "sub"))
+        self.write("sub/desk-check.md", "Branch: sub\n")
+        self.write_claims("Branch: top\n")
+
+        code = GitCodeReader(os.path.join(self.repo, "sub"), "main", "feature", REVIEW)
+
+        self.assertEqual(code.claims_text(), "Branch: top\n")
+
     def test_the_review_path_is_read_at_the_top_of_the_checked_out_folder(self):
         os.makedirs(os.path.join(self.repo, "sub"))
         self.write("sub/review-path.md", "## 1 `long.py`\n")

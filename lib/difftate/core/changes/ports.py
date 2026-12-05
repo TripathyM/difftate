@@ -11,9 +11,9 @@ id, so a file that is its snapshot has the snapshot's id.
 """
 from __future__ import annotations
 
-from typing import Collection, Dict, List, Optional, Protocol, Sequence
+from typing import BinaryIO, Collection, Dict, List, Optional, Protocol, Sequence
 
-from .model import Changeset, FileInView, Hunk, Snapshot
+from .model import Changeset, ChangesSince, FileInView, Hunk, Snapshot
 
 
 class ForReadingTheCode(Protocol):
@@ -98,4 +98,27 @@ class ForReadingTheCode(Protocol):
         it is now (the coding agent writes it there, outside the changeset);
         None when there is no such file. Read each time it is asked. Raises the
         core's CouldNotRead when it is there but can't be read."""
+        ...
+
+    # ── The claims ───────────────────────────────────────────────────────────
+    def claims_text(self) -> Optional[str]:
+        """The text of desk-check.md at the top of the checked-out folder, as it is
+        now (a verifier writes it there, never committed); None when there is
+        no such file. Read each time it is asked. Raises the core's
+        CouldNotRead when it is there but can't be read."""
+        ...
+
+    def claims_tracked(self) -> bool:
+        """Whether git tracks desk-check.md: it was committed or added by mistake."""
+        ...
+
+    def open_media(self, path: str) -> Optional[BinaryIO]:
+        """The file at <path>, one that desk-check.md names (absolute, or from the
+        top of the checked-out folder), open for reading; None when it is no
+        regular file there."""
+        ...
+
+    def changes_since(self, commit: str) -> Optional[ChangesSince]:
+        """What changed from <commit> to the checked-out HEAD (committed
+        changes only); None when the repository has no such commit."""
         ...

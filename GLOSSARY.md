@@ -15,15 +15,23 @@ The part of a review's changes that the reviewer looks at: all of them, one comm
 _Avoid_: range, filter, review (a view is not a separate review)
 
 **Review history**:
-The record of every thread, comment and reply, and every Done mark, from every review on this machine. It is never deleted, and outlives the repositories it came from.
+The record of every thread, comment and reply, every Done mark, viewed mark and focus, from every review on this machine. It is never deleted, and outlives the repositories it came from.
 _Avoid_: log, archive
 
 **Outdated**:
-A thread whose anchored code changed after the thread was written. It stays in the review, and shows the code it was written on.
+A thread whose anchor no longer points at what it was written on: the anchored code changed, or the anchored AC entry or proof is no longer in `desk-check.md`. It stays in the review, and shows the code or the copy of the entry it was written on.
 
 **Viewed file**:
 A file of the changeset that the reviewer marked as read. It stays viewed in every view, across reloads and commits, until the file's diff changes; then the mark is cleared.
 _Avoid_: seen, reviewed, read
+
+**Focus**:
+The file the reviewer has open in a viewer now, or none: idle, away from the viewer, or reading threads. A viewer reports each change; difftate keeps each one in the review and the review history, and reads the time per file from them. The review keeps no current file.
+_Avoid_: current file, active file, presence
+
+**Feedback**:
+Where the reviewer's time went in a review, read from its focus when asked: each changed file's minutes beside the review path's estimate (a stop's covers its side files), and the idle time, left out. Across the last 7 days' reviews in the review history, it is the reviewer's habits: the read and skim stops' time against their estimates, and the kinds of files with no time and no comment. Facts only: nothing reads the code or the comments.
+_Avoid_: report, stats, analytics
 
 **Review mode**:
 How a review sends the reviewer's comments to the coding agent: live or batched. Each review has one, live until the reviewer changes it.
@@ -49,7 +57,9 @@ A conversation about one anchor, or about the changeset as a whole (a general th
 _Avoid_: comment (a thread holds comments), issue
 
 **Anchor**:
-Where a thread is attached: a file, a side, a line range, and the code on those lines when the thread was opened. When only the line numbers of its code change, the anchor moves with it; when the code itself changes, the thread is outdated.
+Where a thread is attached. A thread has one of two kinds:
+- **Code anchor**: a file, a side, a line range, and the code on those lines when the thread was opened. When only the line numbers of its code change, the anchor moves with it; when the code itself changes, the thread is outdated.
+- **AC anchor** (`acAnchor`): an entry of the desk check, and optionally one of its proofs, with a copy of what the reviewer saw. How the thread finds its entry again is in ADR 0012.
 _Avoid_: location, position, follow (that is what the Watcher does with the branch)
 
 **Side**:
@@ -188,6 +198,24 @@ _Avoid_: ignored, excluded (and not the same as skipping a whole review, which D
 **Not on the path**:
 The changed files the review path does not name, listed after the last stop.
 _Avoid_: uncovered, missing
+
+### Desk check
+
+**Acceptance criterion (AC)**:
+One behaviour the change should have, planned before the code (at kickoff), from the ticket or from the grill. Each has its **scenarios** (Given / When / Then), numbered S1, S2.
+_Avoid_: claim, case, requirement
+
+**Desk check**:
+The check, after the build, that proves each AC, by a separate agent, not the coding agent. It writes `desk-check.md` at the worktree root, never committed: the branch and commit it checked, and one entry per AC with its `AC:` line (the AC's number and the scenarios its proofs cover), its source (the ticket line it comes from), its proofs and its result (VERIFIED, FAILED or OPEN) (`docs/desk-check-format.md`). Each proof has a verdict (PASS, FAIL, QUESTION, NOT RUN, MODEL-OK or MODEL-DOUBT). An entry is **Stale** when its code changed after the checked commit: its result may no longer hold.
+_Avoid_: claims, verification, check (alone)
+
+**Not in the ACs**:
+A change no AC asked for: a changed file no entry's `Code:` line names (the viewer lists them), or a behaviour the desk check found (an entry titled `Not in the ACs: …`). The person makes it an AC or calls it unwanted; the desk check never adds an AC.
+_Avoid_: not claimed, uncovered
+
+**Marked picture**:
+A desk check entry's picture with a box the reviewer drew on it, sent with their question on that entry or proof so the coding agent sees the spot. On a video, it is one frame of it (the box may be left out), and the AC anchor keeps the frame time: one paused frame, or a range of frames. The AC anchor keeps the picture's media path and the box as numbers; difftate keeps the picture itself by its hash in the difftate folder of the machine, never in a repository, for good, like the review history. It stays with its thread when the desk check's media is gone or the thread is Outdated.
+_Avoid_: screenshot (the desk check's picture is the screenshot; the marked picture is the reviewer's), annotation, markup, pin
 
 ### Viewing
 

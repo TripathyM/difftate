@@ -11,10 +11,12 @@ from __future__ import annotations
 from typing import Callable, List, Optional
 
 from ...changes.ports import ForReadingTheCode
-from ..model import ListedThread, NotesInProgress, NotFound
-from ..ports import ForKeepingTheReview
+from ..claims import BadClaims, Claims
+from ..model import CouldNotRead, ListedThread, NotesInProgress, NotFound
+from ..ports import ForKeepingPictures, ForKeepingTheReview
 from ..rendering import commits_part, render_full
 from .list_threads import list_threads
+from .read_claims import read_claims
 
 AGENT = "coding agent"  # who the export calls the replies' writer: the session reading it didn't write them all
 
@@ -22,7 +24,7 @@ INTRO = """# Review export
 
 A copy of a code review as it stands now: its commit messages, then every thread in full. The reviewer tells you what to do with it.
 
-Lines starting 'reviewer' are reviewers' comments, with the reviewer's name when it has one ('reviewer security-bot:'). Lines starting '{agent}:' are replies, and lines starting 'agent' are replies with the agent's name ('agent opus:'). A thread's heading names its thread status (open, resolved or dismissed) and, for an open one, its thread state in parentheses: held, waiting, queued, working, replied or failed. A thread marked 'outdated' was written on code that changed since: its code block is the code then, not the file now."""
+Lines starting 'reviewer' are reviewers' comments, with the reviewer's name when it has one ('reviewer security-bot:'). Lines starting '{agent}:' are replies, and lines starting 'agent' are replies with the agent's name ('agent opus:'). A thread's heading names its thread status (open, resolved or dismissed) and, for an open one, its thread state in parentheses: held, waiting, queued, working, replied or failed. A thread marked 'outdated' was written on code that changed since: its code block is the code then, not the file now. A thread on an 'AC' is about an acceptance criterion (AC) of desk-check.md, the desk check: its lines say the AC, its code and the proof the reviewer asks about; one marked 'outdated' shows what the reviewer saw then. A 'Picture:' line names a PNG of the AC's media with the reviewer's box drawn on it: open it to see the spot they ask about. On a video, 'Frame:' or 'Frames:' gives the time (m:ss.ss) of the frame or the range of frames they ask about, and the picture is one frame of it: to see more frames, take them from the 'Media:' video yourself (ffmpeg -ss <time>)."""
 
 HOW_TO_REPLY = """## How to reply
 
@@ -39,7 +41,8 @@ def needs_an_answer(listed: ListedThread) -> bool:
 
 def export_review(store: ForKeepingTheReview, notes: NotesInProgress, code: ForReadingTheCode,
                   reply_command: Callable[[Optional[str], Optional[str]], str], folder: Optional[str] = None,
-                  thread: Optional[str] = None, name: Optional[str] = None) -> str:
+                  thread: Optional[str] = None, name: Optional[str] = None,
+                  pictures: Optional[ForKeepingPictures] = None) -> str:
     """The review as text. <reply_command>(folder, name) is how a session
     replies, ready for its shell: with the <folder> and the agent <name>
     (GLOSSARY.md, Agent name) when given, so the session signs its replies
@@ -47,25 +50,39 @@ def export_review(store: ForKeepingTheReview, notes: NotesInProgress, code: ForR
     CouldNotRead when the commit messages can't be read: an export that left
     them out would look as if the review had none. With a <thread> (its id, or
     its first 8 characters) the export holds that thread alone; NotFound when
-    no thread, or more than one, has that id."""
+    no thread, or more than one, has that id. <pictures> tell where a marked
+    picture is on disk."""
     listed = list_threads(store, notes, code)
     if thread is not None:
         listed = [t for t in listed if thread and t.thread.id.startswith(thread)]
         if len(listed) != 1:
             raise NotFound(f"no thread {thread}" if not listed else f"{thread} matches several threads")
     messages = code.commit_messages()
+    claims = _claims(code) if any(t.thread.claim_anchor for t in listed) else None
     needing = [t for t in listed if needs_an_answer(t)]
     others = [t for t in listed if not needs_an_answer(t)]
     parts: List[str] = [INTRO.format(agent=AGENT), "", commits_part(messages).rstrip("\n")]
-    parts += [section("Threads that need an answer", needing, "None."), section("Other threads", others, "None."),
+    picture_at = pictures.where if pictures is not None else None
+    parts += [section("Threads that need an answer", needing, "None.", claims, picture_at),
+              section("Other threads", others, "None.", claims, picture_at),
               HOW_TO_REPLY.format(dt_reply=reply_command(folder, name))]
     return "\n\n".join(p for p in parts if p) + "\n"
 
 
-def section(title: str, threads: List[ListedThread], when_none: str) -> str:
+def _claims(code: ForReadingTheCode) -> Optional[Claims]:
+    """desk-check.md as it is now; None when it is gone or out of shape: its threads show what the reviewer saw."""
+    try:
+        return read_claims(code)
+    except (CouldNotRead, BadClaims):
+        return None
+
+
+def section(title: str, threads: List[ListedThread], when_none: str, claims: Optional[Claims] = None,
+            picture_at: Optional[Callable[[str], str]] = None) -> str:
     out = f"## {title} ({len(threads)})\n\n"
     if not threads:
         return out + when_none
     return out + "\n\n".join(
-        render_full(t.thread, new_ids=(), with_status=True, state=t.state, agent=AGENT, named_replies=True)
+        render_full(t.thread, new_ids=(), with_status=True, state=t.state, agent=AGENT, named_replies=True,
+                    claims=claims, picture_at=picture_at)
         for t in threads)

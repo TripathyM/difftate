@@ -14,6 +14,8 @@ Usage:
   difftate demo                                 a throwaway demo review, to check a viewer against
   difftate --guide                              prints the viewer guide: how to build a viewer for your editor
   difftate status [--json] [--branch <branch>] [--base <branch>] [--cwd <path>]
+  difftate feedback [--json] [--cwd <path>]     where your time went in this branch's review
+  difftate feedback --week                      your habits across the last 7 days' reviews
 
 The watcher serves the review of every checked-out folder that a request names, in the
 background, and dispatches waiting threads to the coding agent in that folder. `difftate` starts

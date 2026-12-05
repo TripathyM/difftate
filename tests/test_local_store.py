@@ -24,9 +24,10 @@ from difftate.adapters.outbound.local_store import LocalStore  # noqa: E402
 from difftate.adapters.outbound.local_store.lines import read_events  # noqa: E402
 from difftate.adapters.inbound.review_api.json_format import thread_json  # noqa: E402
 from difftate.core.review.model import (  # noqa: E402
-    Anchor, Comment, CommentAdded, CouldNotRead, DoneCleared, DoneMarked, DoneUndone, ListedThread,
+    Anchor, Box, ClaimAnchor, Frame, Comment, CommentAdded, CouldNotRead, DoneCleared, DoneMarked, DoneUndone, ListedThread,
     NotesInProgress, Review, ThreadOpened,
 )
+from difftate.core.review.claims import Proof  # noqa: E402
 from difftate.core.review.use_cases.add_comment import add_comment  # noqa: E402
 from difftate.core.review.use_cases.list_threads import list_threads  # noqa: E402
 from difftate.core.review.use_cases.mark_viewed import mark_viewed  # noqa: E402
@@ -95,6 +96,45 @@ class TheLocalStore(unittest.TestCase):
         with open(os.path.join(history_folder, month)) as f:
             self.assertEqual([json.loads(line) for line in f], [dict(line, review="r") for line in stored])
         self.assertEqual([line["type"] for line in stored], ["opened", "comment", "comment", "status", "viewed"])
+
+    def test_a_claim_anchor_is_kept_in_its_opened_line_and_loads_back_as_it_was(self):
+        on_proof = ClaimAnchor("abc1234", "Greets", "ticket line 1", "VERIFIED", Proof("PASS", "the unit tests"))
+        opened = [ThreadOpened("t1", None, TIME, on_proof),
+                  ThreadOpened("t2", None, TIME, ClaimAnchor("abc1234", "Greets", "", "OPEN"))]
+        store = self.open_store()
+
+        store.append(opened)
+
+        lines = [json.loads(line) for line in read(self.events_file(store)).splitlines()]
+        self.assertEqual(lines[0], {"type": "opened", "thread": "t1", "anchor": None, "time": TIME, "claimAnchor": {
+            "commit": "abc1234", "title": "Greets", "source": "ticket line 1", "result": "VERIFIED",
+            "proof": {"verdict": "PASS", "text": "the unit tests"}}})
+        self.assertIsNone(lines[1]["claimAnchor"]["proof"])
+        self.assertEqual(LocalStore(store.folder).load(), opened)
+
+    def test_a_marked_picture_keeps_its_media_box_and_hash_in_the_opened_line_and_loads_back(self):
+        marked = ClaimAnchor("abc1234", "Greets", "", "OPEN", media="/tmp/run/greet.png", box=Box(1, 2, 3, 4),
+                             picture="ab" * 32)
+        store = self.open_store()
+
+        store.append([ThreadOpened("t1", None, TIME, marked)])
+
+        [line] = [json.loads(line) for line in read(self.events_file(store)).splitlines()]
+        self.assertEqual({k: line["claimAnchor"][k] for k in ("media", "box", "picture")},
+                         {"media": "/tmp/run/greet.png", "box": {"x": 1, "y": 2, "w": 3, "h": 4}, "picture": "ab" * 32})
+        self.assertEqual(LocalStore(store.folder).load(), [ThreadOpened("t1", None, TIME, marked)])
+
+    def test_a_frame_of_a_video_keeps_its_times_in_the_opened_line_and_loads_back(self):
+        on_video = ClaimAnchor("abc1234", "Greets", "", "OPEN", media="/tmp/run/e2e.webm", picture="ab" * 32,
+                               frame=Frame(1.0, 4.5))
+        store = self.open_store()
+
+        store.append([ThreadOpened("t1", None, TIME, on_video)])
+
+        [line] = [json.loads(line) for line in read(self.events_file(store)).splitlines()]
+        self.assertEqual({k: line["claimAnchor"][k] for k in ("media", "box", "frame")},
+                         {"media": "/tmp/run/e2e.webm", "box": None, "frame": {"start": 1.0, "end": 4.5}})
+        self.assertEqual(LocalStore(store.folder).load(), [ThreadOpened("t1", None, TIME, on_video)])
 
     def test_the_done_marks_are_lines_of_their_own_and_load_back_as_they_were(self):
         marks = [DoneMarked("a" * 40, TIME), DoneUndone("a" * 40, TIME), DoneCleared("b" * 40, TIME)]

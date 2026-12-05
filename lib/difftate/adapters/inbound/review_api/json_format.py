@@ -7,17 +7,25 @@ core is asked. Who may do what is the core's to say.
 """
 from __future__ import annotations
 
+import base64
+import binascii
 from typing import Any, Dict, Optional
 
 from ....core.changes.model import Changeset
-from ....core.review.model import (AUTHOR_OF, MODES, NOTE_KINDS, Anchor, Comment, DoneMark, DoneStatus, ListedThread,
+from ....core.review.model import (AUTHOR_OF, MODES, NOTE_KINDS, Anchor, Box, ClaimAnchor, Comment, DoneMark, DoneStatus, Frame, ListedThread,
                                    ModeStatus)
+from ....core.review.claims import Claim, Claims, Proof
+from ....core.review.feedback import Feedback
 from ....core.review.review_path import ReviewPath, Stop
 
 KINDS = tuple(AUTHOR_OF)  # comment, reply, queued, progress
 THREAD_STATUSES = ("open", "resolved", "dismissed")
 SIDES = ("old", "new")
 ANCHOR_NEEDS = "anchor needs file, side (old|new), startLine and endLine (1 ≤ start ≤ end)"
+CLAIM_ANCHOR_NEEDS = ("acAnchor needs title and result, commit and source as text, proof null or "
+                      "{verdict, text}, media null or {path}, box null or {x, y, w, h} as whole numbers, and frame null or "
+                      "{start, end} as seconds")
+PICTURE_NEEDS = "picture needs a PNG in base64"
 NAME_MAX = 100  # characters in a reviewer name or an agent name
 
 
@@ -115,6 +123,50 @@ def anchor_from_json(anchor: Any, view: str) -> Optional[Anchor]:
     return Anchor(anchor["file"], anchor["side"], start, end, code, view=view, snapshot_id=version)
 
 
+def claim_anchor_from_json(anchor: Any) -> Optional[ClaimAnchor]:
+    """The claim anchor a viewer sent: the claim as it showed it (commit,
+    title, source, result) and the proof (verdict, text), null for the whole
+    claim. None is no claim anchor. A blank title or result is the core's to
+    refuse."""
+    if anchor is None:
+        return None
+    if not isinstance(anchor, dict) or not all(isinstance(anchor.get(k, ""), str)
+                                               for k in ("commit", "title", "source", "result")) \
+            or "title" not in anchor or "result" not in anchor:
+        raise BadRequest(CLAIM_ANCHOR_NEEDS)
+    proof, media, box, frame = anchor.get("proof"), anchor.get("media"), anchor.get("box"), anchor.get("frame")
+    if proof is not None and (not isinstance(proof, dict) or not isinstance(proof.get("verdict"), str)
+                              or not isinstance(proof.get("text"), str)):
+        raise BadRequest(CLAIM_ANCHOR_NEEDS)
+    if media is not None and (not isinstance(media, dict) or not isinstance(media.get("path"), str)):
+        raise BadRequest(CLAIM_ANCHOR_NEEDS)
+    if box is not None and (not isinstance(box, dict) or not all(
+            isinstance(box.get(k), int) and not isinstance(box.get(k), bool) for k in ("x", "y", "w", "h"))):
+        raise BadRequest(CLAIM_ANCHOR_NEEDS)
+    if frame is not None and (not isinstance(frame, dict) or not all(
+            isinstance(frame.get(k), (int, float)) and not isinstance(frame.get(k), bool) for k in ("start", "end"))):
+        raise BadRequest(CLAIM_ANCHOR_NEEDS)
+    # The picture's hash is never read from a viewer: difftate gives it (open_thread)
+    return ClaimAnchor(anchor.get("commit", ""), anchor["title"], anchor.get("source", ""), anchor["result"],
+                       None if proof is None else Proof(proof["verdict"], proof["text"]),
+                       None if media is None else media["path"],
+                       None if box is None else Box(box["x"], box["y"], box["w"], box["h"]),
+                       frame=None if frame is None else Frame(frame["start"], frame["end"]))
+
+
+def picture_from_json(picture: Any) -> Optional[bytes]:
+    """The marked picture a viewer sent, in base64: its bytes, None for none.
+    Whether they are a PNG of the right size is the core's to say."""
+    if picture is None:
+        return None
+    if not isinstance(picture, str):
+        raise BadRequest(PICTURE_NEEDS)
+    try:
+        return base64.b64decode(picture, validate=True)
+    except (binascii.Error, ValueError) as e:
+        raise BadRequest(PICTURE_NEEDS) from e
+
+
 def _line_number(value: Any) -> int:
     if not isinstance(value, int) or isinstance(value, bool) or value < 1:
         raise BadRequest(ANCHOR_NEEDS)
@@ -128,6 +180,19 @@ def anchor_json(anchor: Anchor) -> Dict[str, Any]:
             "view": anchor.view, "commit": anchor.commit}
 
 
+def claim_anchor_json(anchor: ClaimAnchor) -> Dict[str, Any]:
+    """The claim anchor; with a marked picture, its "media", "box" and "picture"
+    (its sha256: GET /api/threads/<id>/picture serves it), and on a video its
+    "frame" ({start, end} in seconds), else null."""
+    proof, box = anchor.proof, anchor.box
+    return {"commit": anchor.commit, "title": anchor.title, "source": anchor.source, "result": anchor.result,
+            "proof": None if proof is None else {"verdict": proof.verdict, "text": proof.text},
+            "media": None if anchor.media is None else {"path": anchor.media},
+            "box": None if box is None else {"x": box.x, "y": box.y, "w": box.w, "h": box.h},
+            "picture": anchor.picture,
+            "frame": None if anchor.frame is None else {"start": anchor.frame.start, "end": anchor.frame.end}}
+
+
 def comment_json(comment: Comment) -> Dict[str, Any]:
     return {"id": comment.id, "author": comment.author, "by": comment.by, "via": comment.via, "kind": comment.kind,
             "body": comment.body, "time": comment.time}
@@ -135,9 +200,11 @@ def comment_json(comment: Comment) -> Dict[str, Any]:
 
 def thread_json(listed: ListedThread) -> Dict[str, Any]:
     """A thread with its thread state; "inView": false when the view doesn't
-    show its code."""
+    show its code. A claim thread has "anchor": null, so a viewer that knows
+    no claim anchor shows it as a general thread."""
     t = listed.thread
-    thread = {"id": t.id, "anchor": anchor_json(t.anchor) if t.anchor else None, "outdated": t.outdated,
+    thread = {"id": t.id, "anchor": anchor_json(t.anchor) if t.anchor else None,
+              "acAnchor": claim_anchor_json(t.claim_anchor) if t.claim_anchor else None, "outdated": t.outdated,
               "status": t.status, "statusBy": t.status_by, "comments": [comment_json(c) for c in t.comments],
               "state": listed.state}
     if not listed.in_view:
@@ -189,6 +256,44 @@ def review_path_json(path: Optional[ReviewPath]) -> Dict[str, Any]:
         "intro": path.intro,
         "estimate": {"minutes": minutes, "noEstimate": no_estimate},
     }}
+
+
+def feedback_json(feedback: Feedback, about: Dict[str, Any]) -> Dict[str, Any]:
+    """The feedback, for the review <about> ({"branch", "base"}): "recorded" (false: no focus
+    event, so no time recorded), "minutes" (the time on files), "idleMinutes" (left out of it),
+    "estimateMinutes" (the review path's, null without one), and "files", each changed file
+    in the path's reading order: {"file", "minutes", "stop" (its stop's number, or null),
+    "sideFileOf" (the stop's file, for a side file), "depth", "estimate" (the stop's minutes,
+    covering its side files; null for none), "key", "stopMinutes" (the time on the stop's
+    file and side files, the one to compare with "estimate"), "mark" ("most over", "most
+    under" or null)}. Whole minutes throughout."""
+    return {"branch": about["branch"], "base": about["base"], "recorded": feedback.recorded,
+            "minutes": feedback.minutes, "idleMinutes": feedback.idle_minutes,
+            "estimateMinutes": feedback.estimate_minutes,
+            "files": [{"file": f.file, "minutes": f.minutes, "stop": f.stop, "sideFileOf": f.side_file_of,
+                       "depth": f.depth, "estimate": f.estimate, "key": f.key, "stopMinutes": f.stop_minutes,
+                       "mark": f.mark} for f in feedback.files]}
+
+
+def _claim_json(claim: Claim) -> Dict[str, Any]:
+    return {"number": claim.number, "title": claim.title, "source": claim.source, "result": claim.result,
+            "stale": claim.stale, "proofs": [{"verdict": p.verdict, "text": p.text} for p in claim.proofs],
+            "code": [{"file": c.file, "ranges": [list(r) for r in c.ranges]} for c in claim.code],
+            "thumbnail": claim.thumbnail,
+            "ac": None if claim.ac is None else {"number": claim.ac, "scenarios": list(claim.scenarios)}}
+
+
+def claims_json(claims: Optional[Claims], problem: Optional[str] = None) -> Dict[str, Any]:
+    """{"deskCheck": null, "problem": null} with no desk-check.md; {"deskCheck": null,
+    "problem": why} when it can't be read as claims; else the claims, as
+    docs/viewer-guide.md (3.10 Claims) shows them."""
+    if claims is None:
+        return {"deskCheck": None, "problem": problem}
+    return {"problem": None, "deskCheck": {
+        "branch": claims.branch, "commit": claims.commit, "report": claims.report,
+        "commitsBehind": claims.commits_behind, "checkedOut": claims.checked_out,
+        "anotherBranch": claims.another_branch, "trackedByGit": claims.tracked,
+        "items": [_claim_json(c) for c in claims.claims]}}
 
 
 def done_mark_json(mark: Optional[DoneMark]) -> Optional[Dict[str, Any]]:

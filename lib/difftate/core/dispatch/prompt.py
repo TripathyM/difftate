@@ -13,8 +13,9 @@ store.
 """
 from __future__ import annotations
 
-from typing import Collection, Sequence
+from typing import Callable, Collection, Optional, Sequence
 
+from ..review.claims import Claims
 from ..review.model import Thread
 from ..review.rendering import commits_part, conversation, render_full
 
@@ -32,27 +33,33 @@ Rules:
 - Questions: answer. Suggestions, 'should we…?', nits: give your take and ask before changing anything. Unclear: ask for clarification. Never skip a thread silently.
 - NEVER resolve or dismiss threads, and never edit or delete comments.
 - A thread marked 'outdated' was written on code that changed since: its code block is the code then, not the file now.
+- A thread on an 'AC' is about an acceptance criterion (AC) of desk-check.md, the desk check: its lines say the AC, its code and the proof the reviewer asks about. One marked 'outdated' is on an AC or proof desk-check.md no longer has: its lines are what the reviewer saw then. A 'Picture:' line names a PNG of the AC's media with the reviewer's box drawn on it ('Box:' gives it in pixels): open it to see the spot they ask about. On a video, 'Frame:' or 'Frames:' gives the time (m:ss.ss) of the frame or the range of frames they ask about, and the picture is one frame of it: to see more frames, take them from the 'Media:' video yourself (ffmpeg -ss <time>).
 - Read files as needed for context.
 - Write replies in ASD-STE100 Simplified Technical English.
 Summarize briefly what you handled."""
 
 
 def build(threads: Sequence[Thread], ids: Collection[str], new_ids: Collection[str], reply_command: str,
-          commit_messages: Sequence[str]) -> str:
+          commit_messages: Sequence[str], claims: Optional[Claims] = None,
+          picture_at: Optional[Callable[[str], str]] = None) -> str:
     """The prompt for a run on the threads <ids>, among all the review's <threads>.
     <new_ids> holds the ids of the comments the run is sent: no run had them.
     <reply_command> is how the coding agent answers, ready for its shell.
-    <commit_messages> are the review's, oldest first."""
-    return PROMPT.format(commits=commits_part(commit_messages), threads=threads_part(threads, ids, new_ids),
-                         dt_reply=reply_command)
+    <commit_messages> are the review's, oldest first. <claims>: desk-check.md as
+    it is now, for the claim threads (None: gone). <picture_at>(name) is where
+    the coding agent opens a marked picture."""
+    return PROMPT.format(commits=commits_part(commit_messages),
+                         threads=threads_part(threads, ids, new_ids, claims, picture_at), dt_reply=reply_command)
 
 
-def threads_part(threads: Sequence[Thread], ids: Collection[str], new_ids: Collection[str]) -> str:
+def threads_part(threads: Sequence[Thread], ids: Collection[str], new_ids: Collection[str],
+                 claims: Optional[Claims] = None, picture_at: Optional[Callable[[str], str]] = None) -> str:
     ids, new_ids = set(ids), set(new_ids)
     mine = [t for t in threads if t.id in ids]
-    others = [render_full(t, new_ids=(), with_status=True) for t in threads if t.id not in ids and conversation(t)]
+    others = [render_full(t, new_ids=(), with_status=True, claims=claims, picture_at=picture_at)
+              for t in threads if t.id not in ids and conversation(t)]
     out = [f"## Reply to these threads ({len(mine)})", ""]
-    out += ["\n\n".join(render_full(t, new_ids) for t in mine)]
+    out += ["\n\n".join(render_full(t, new_ids, claims=claims, picture_at=picture_at) for t in mine)]
     if others:
         out += ["", f"## Other threads ({len(others)}) — context only", "", "\n\n".join(others)]
     return "\n".join(out)

@@ -38,7 +38,11 @@ watcher serves. Naming another base switches the folder's review to it.
   GET   /api/threads[?status=open][&view=<view>]
                                         list threads; with a view, each anchor's lines
                                         are where its code is in that view
-  POST  /api/threads                    open a thread: {"anchor", "body", "author"?, "reviewer"?}
+  POST  /api/threads                    open a thread: {"anchor", "body", "author"?, "reviewer"?,
+                                        "acAnchor"?, "picture"?}: a thread on a claim has
+                                        "anchor": null; "picture" is a marked picture, a PNG
+                                        in base64 (at most 5 MB; the request at most 8 MB)
+  GET   /api/threads/<id>/picture       the thread's marked picture (image/png)
   POST  /api/threads/<id>/comments      add a comment: {"kind"?, "body", "reviewer"?}; a reply
                                         takes "by"?, its agent name, and comes from a session
   PATCH /api/notes/<id>                 edit a note: {"kind", "body"}
@@ -48,6 +52,21 @@ watcher serves. Naming another base switches the folder's review to it.
   PUT   /api/viewed                     mark a file viewed, or not: {"file", "viewed"?: true|false
                                         (default true)}: {"files"}. 404 for a file
                                         that isn't in the changeset
+  PUT   /api/focus                      the reviewer's focus: the file they have open in a viewer
+                                        now, or none (idle, away, or reading threads): {"file": <a
+                                        file of the changeset> or null, "reviewer"?}: {"file",
+                                        "time"}. 400 for a file that isn't in the changeset. Kept
+                                        as a fact of the review, for the time per file: a viewer
+                                        sends it when the file changes, not on every move
+  GET   /api/feedback                   where the reviewer's time went, read from the focus:
+                                        {"branch", "base", "recorded" (false: no focus yet),
+                                        "minutes", "idleMinutes" (left out), "estimateMinutes" (the
+                                        review path's, or null), "files": [{"file", "minutes",
+                                        "stop", "sideFileOf", "depth", "estimate", "key",
+                                        "stopMinutes" (its file and side files, against
+                                        "estimate"), "mark" ("most over", "most under" or
+                                        null)}]}, whole minutes. An interval over 20 minutes is
+                                        left out, as unknown
   GET   /api/review-path[?view=<view>]  the review path the coding agent wrote in the folder
                                         (review-path.md, read at each request): {"path": null}
                                         without one, and when the file is broken (that is a warning
@@ -67,6 +86,12 @@ watcher serves. Naming another base switches the folder's review to it.
                                         viewers show) the path is cut down to the view's files,
                                         numbers kept, and "skipped" and "not_on_the_path" are the
                                         view's files only (?view= is all changes)
+  GET   /api/desk-check                     the desk check (desk-check.md, read at each request):
+                                        docs/viewer-guide.md, 3.9 Desk check
+  GET   /api/desk-check/media?path=<path>   a picture or video desk-check.md names now (a Thumbnail: or
+                                        a link in a proof), exactly as it names it: png, jpg, gif,
+                                        webm or mp4, by name and by first bytes, a regular file
+                                        and no symlink, no ".." in the path. 404 for anything else
   GET   /api/done                       whether the review is Done: {"done", "time", "commit" (the
                                         mark that made it Done: null when it isn't), "lastMark":
                                         {"kind": "done"|"undone"|"cleared", "time", "commit"} or
@@ -115,8 +140,18 @@ A thread (difftate's thread format):
               "snapshot" (local store: the whole file with that code on those lines, a
               blob in git's object database), "view" (local store: the view it was
               written in; it moves with its code there)}
-             or null for a general thread,
-   "outdated": true when the anchored code changed after the thread was written.
+             or null for a general thread, and for a thread on a claim,
+   "acAnchor": {"commit", "title", "source", "result" (the claim as the reviewer saw
+                   it: its verified commit too), "proof": {"verdict", "text"} or null for
+                   the whole claim, "media": {"path"}, "box": {"x", "y", "w", "h"} and
+                   "picture" (its sha256) for a marked picture, else null} or null: a
+                   thread on a claim of desk-check.md. It finds its
+                   claim again by title, and its proof by text with each markdown link's
+                   target removed. A claim anchor with a blank title or result gets
+                   403, one missing them 400, and one with an "anchor" too 403,
+   "outdated": true when the anchored code changed after the thread was written;
+               for a claim thread, when desk-check.md as it is now no longer has its claim
+               or proof, or is gone (worked out at each listing, never kept).
                Until then the thread moves with its code (its lines change when
                only line numbers move); after, it keeps the lines and code it had,
    "status": "open"|"resolved"|"dismissed",
@@ -153,7 +188,7 @@ holder can give any name. A reply or note has none (403 for one that gives
 it). Only notes can be edited (403 otherwise). Errors are
 {"error": <message>} with status 400, 403, 404, 409 or 502. While another branch is
 checked out and a run keeps the watcher on this review, opening a thread or
-marking a file viewed gets 409, and every thread with an anchor is listed with
+marking a file viewed, reporting a file as the focus or asking for the feedback gets 409, and every thread with an anchor is listed with
 "inView": false and its own lines (the code on disk is the other branch's): the
 watcher moves to that branch's review once the run ends.
 
@@ -188,6 +223,7 @@ import json
 import os
 import re
 import secrets
+import shutil
 import socket
 import threading
 import urllib.error
@@ -197,13 +233,16 @@ from collections import namedtuple
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+from ....core.review.claims import BadClaims
 from ....core.review.review_path import BadReviewPath
+from ....core.review.use_cases.read_claims_media import ClaimMedia
 from ....core.review.model import AUTHOR_OF, CODING_AGENT, DIFFTATE, REVIEWER, SESSION, Conflict, CouldNotRead, NotAllowed, NotFound
-from .json_format import (NOTE_KINDS, BadRequest, agent_json, anchor_from_json, changeset_json, comment_json, done_json,
+from .json_format import (NOTE_KINDS, BadRequest, agent_json, anchor_from_json, claim_anchor_from_json, changeset_json, comment_json, done_json,
                           fields, mode_json, need, need_agent, need_bool, need_kind, need_mode, need_status, need_text,
-                          a_name, review_path_json, submitted_json, thread_json)
+                          a_name, claims_json, feedback_json, picture_from_json, review_path_json, submitted_json, thread_json)
 
 MAX_BODY = 1 << 20
+PICTURE_BODY = 8 << 20  # opening a thread may carry a marked picture: 5 MB, in base64
 _HERE = os.path.dirname(os.path.abspath(__file__))
 # The browser viewer's files: (path on disk, Content-Type).
 PAGE_FILES = {
@@ -216,10 +255,10 @@ PAGE_FILES = {
     **{f"/vendor/highlightjs/languages/{name}.min.js": (os.path.join(_HERE, "web", "vendor", "highlightjs", "languages", f"{name}.min.js"), "text/javascript; charset=utf-8")
        for name in ("bash", "css", "go", "javascript", "json", "lua", "markdown", "python", "typescript", "xml", "yaml")},
     **{f"/{name}.js": (os.path.join(_HERE, "web", f"{name}.js"), "text/javascript; charset=utf-8")
-       for name in ("actions", "api", "banners", "conversation", "cursor", "diff_rows", "dom", "draw_conversation",
+       for name in ("actions", "api", "banners", "claims", "conversation", "cursor", "diff_rows", "dom", "draw_claims", "draw_conversation",
                     "draw_files", "draw_header", "draw_markdown", "draw_settings", "draw_threads", "draw_toasts",
-                    "draw_tree", "draw_views", "draw_vim", "drafts", "file_tree", "files_changed", "held_open", "highlight", "keymap", "keys", "long_threads", "main",
-                    "markdown", "page", "picker", "poll", "scroll", "settings", "state", "submit", "tabs", "threads",
+                     "draw_tree", "draw_views", "draw_vim", "drafts", "file_tree", "files_changed", "focus", "frames", "held_open", "highlight", "keymap", "keys", "long_threads", "main",
+                    "markdown", "marked_picture", "page", "picker", "poll", "scroll", "settings", "state", "submit", "tabs", "threads",
                     "toasts", "unread", "views", "vim", "words")},
 }
 # The core's errors, as HTTP statuses. A bad view is the request's fault (400),
@@ -230,13 +269,24 @@ PAGE_HEADERS = {
     "Referrer-Policy": "no-referrer",
     "X-Content-Type-Options": "nosniff",
     "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
-                               "connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; "
+                               "connect-src 'self'; img-src 'self' data: blob:; media-src blob:; base-uri 'none'; form-action 'none'; "
                                "frame-ancestors 'none'",
+}
+
+# A claim's media: never cached, never taken for another type, never run as a page
+MEDIA_HEADERS = {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+    "Content-Security-Policy": "default-src 'none'; sandbox",
 }
 
 
 class PlainText(str):
     """An answer that is text, not JSON (the export)."""
+
+
+# A claim's media, by its kind (core/review/use_cases/read_claims_media.py)
+MEDIA_TYPES = {"png": "image/png", "jpg": "image/jpeg", "gif": "image/gif", "webm": "video/webm", "mp4": "video/mp4"}
 
 
 def token_file(folder):
@@ -374,8 +424,8 @@ class ReviewApi:
     serves for a checked-out folder: an object with review (the use cases of
     the review served now, with its ports bound: main.bind_review: about
     ({"id", "branch", "base"}), list_threads, open_thread, add_comment,
-    edit_note, set_status, mark_viewed, list_viewed, read_review_path, review_path_problem (None, or why
-    review-path.md can't be used: a warning), set_done, read_done,
+    edit_note, set_status, mark_viewed, list_viewed, report_focus, read_feedback, read_review_path, review_path_problem (None, or why
+    review-path.md can't be used: a warning), read_claims, set_done, read_done,
     set_mode, read_mode, set_agent_override, read_agent_override, submit,
     export, changeset and checked_out), shown (a ShownView), root (the
     folder's top), who_replies() (who replies: see agent_json) and check_agent(name)
@@ -487,6 +537,15 @@ def _handler(folders, token, login, default_reviewer, page_url, on_stop):
         except NotFound as e:  # the view shown is no view now
             raise BadRequest(str(e)) from e
 
+    def get_claims(s, q, p):
+        try:
+            return claims_json(s.review.read_claims())
+        except BadClaims as e:
+            return claims_json(None, f"desk-check.md can't be read: {e}")
+
+    def get_claims_media(s, q, p):
+        return s.review.read_claims_media((q.get("path") or [""])[0])
+
     def switch_view(s, q, p):
         return s.shown.switch(a_view(s, fields(p).get("view", "")))
 
@@ -514,8 +573,14 @@ def _handler(folders, token, login, default_reviewer, page_url, on_stop):
         given, body = fields(p).get("anchor"), need(p, "body")
         author = fields(p).get("author", "reviewer")
         anchor = anchor_from_json(given, a_view(s, fields(p).get("view", "")))
+        claim_anchor = claim_anchor_from_json(fields(p).get("acAnchor"))
+        picture = picture_from_json(fields(p).get("picture"))
         by = a_reviewer(s, p, author == REVIEWER)
-        return thread_json(s.review.open_thread(author, need_text(body), anchor, by=by))
+        return thread_json(s.review.open_thread(author, need_text(body), anchor, by=by, claim_anchor=claim_anchor,
+                                                picture=picture))
+
+    def get_picture(s, q, p, thread_id):
+        return s.review.read_marked_picture(thread_id)
 
     def post_comment(s, q, p, thread_id):
         kind, body = fields(p).get("kind", "comment"), need(p, "body")
@@ -545,6 +610,17 @@ def _handler(folders, token, login, default_reviewer, page_url, on_stop):
     def put_viewed(s, q, p):
         file, viewed = need(p, "file"), fields(p).get("viewed", True)
         return {"files": s.review.mark_viewed(need_text(file, "file"), need_bool(viewed, "viewed"))}
+
+    def put_focus(s, q, p):
+        file = need(p, "file")
+        if file is not None:
+            need_text(file, "file")
+        by = a_reviewer(s, p)
+        try:
+            focus = s.review.report_focus(file, by)
+        except NotFound as e:  # a file that isn't in the changeset is the request's fault
+            raise BadRequest(str(e)) from e
+        return {"file": focus.file, "time": focus.time}
 
     def put_done(s, q, p):
         done, author = need_bool(need(p, "done"), "done"), fields(p).get("author", "reviewer")
@@ -595,11 +671,16 @@ def _handler(folders, token, login, default_reviewer, page_url, on_stop):
         ("GET", r"/api/threads", get_threads, True),
         ("POST", r"/api/threads", post_thread, True),
         ("POST", r"/api/threads/([^/]+)/comments", post_comment, True),
+        ("GET", r"/api/threads/([^/]+)/picture", get_picture, True),
         ("PATCH", r"/api/notes/([^/]+)", patch_note, True),
         ("PATCH", r"/api/threads/([^/]+)/status", patch_status, True),
         ("GET", r"/api/viewed", lambda s, q, p: {"files": s.review.list_viewed()}, True),
         ("PUT", r"/api/viewed", put_viewed, True),
+        ("PUT", r"/api/focus", put_focus, True),
+        ("GET", r"/api/feedback", lambda s, q, p: feedback_json(s.review.read_feedback(), s.review.about), True),
         ("GET", r"/api/review-path", get_review_path, True),
+        ("GET", r"/api/desk-check", get_claims, True),
+        ("GET", r"/api/desk-check/media", get_claims_media, True),
         ("GET", r"/api/done", lambda s, q, p: done_json(s.review.read_done()), True),
         ("PUT", r"/api/done", put_done, True),
         ("GET", r"/api/mode", lambda s, q, p: mode_json(s.review.read_mode()), True),
@@ -645,6 +726,18 @@ def _handler(folders, token, login, default_reviewer, page_url, on_stop):
                 self.send_header(name, value)
             self.end_headers()
             self.wfile.write(data)
+
+        def _send_media(self, media):
+            """A claim's media, streamed (a video can be large): never cached, sniffed as another type or run."""
+            with media.file as f:
+                size = f.seek(0, os.SEEK_END)
+                f.seek(0)
+                self.send_response(200)
+                for name, value in (("Content-Type", MEDIA_TYPES[media.kind]), ("Content-Length", str(size)),
+                                    *MEDIA_HEADERS.items()):
+                    self.send_header(name, value)
+                self.end_headers()
+                shutil.copyfileobj(f, self.wfile)
 
         def _cookie_name(self):
             # Cookies don't keep ports apart: one name per watcher's port
@@ -705,7 +798,7 @@ def _handler(folders, token, login, default_reviewer, page_url, on_stop):
                 length = int(self.headers.get("Content-Length") or 0)
             except ValueError:
                 return self._send(400, {"error": "bad Content-Length"})
-            if length > MAX_BODY:
+            if length > (PICTURE_BODY if fn is post_thread else MAX_BODY):
                 return self._send(413, {"error": "request too large"})
             try:
                 payload = json.loads(self.rfile.read(length) or b"null") if length else None
@@ -719,6 +812,8 @@ def _handler(folders, token, login, default_reviewer, page_url, on_stop):
             except tuple(STATUS_OF) as e:
                 status = next(STATUS_OF[kind] for kind in type(e).__mro__ if kind in STATUS_OF)
                 return self._send(status, {"error": str(e)})
+            if isinstance(result, ClaimMedia):
+                return self._send_media(result)
             if isinstance(result, PlainText):
                 return self._send_bytes(200, "text/plain; charset=utf-8", result.encode())
             self._send(200, result)

@@ -2,8 +2,9 @@
 each gets a queued note."""
 from __future__ import annotations
 
-from typing import Dict, List, Sequence
+from typing import Dict, List, Optional, Sequence
 
+from ...review.claims import BadClaims, Claims
 from ...review.model import DIFFTATE, CouldNotRead, ListedThread, ReviewError, Thread
 from .. import prompt
 from ..model import (
@@ -43,6 +44,17 @@ def commit_messages(dispatch: Dispatch) -> List[str]:
         return []
 
 
+def claims_now(dispatch: Dispatch, threads: Sequence[Thread]) -> Optional[Claims]:
+    """desk-check.md as it is now, for the claim threads; None when there are
+    none, or it is gone or can't be read: those threads show what the reviewer saw."""
+    if not any(t.claim_anchor for t in threads):
+        return None
+    try:
+        return dispatch.review.read_claims()
+    except (CouldNotRead, BadClaims):
+        return None
+
+
 def start_run(dispatch: Dispatch, agent: ForAskingTheCodingAgent, report: ForReporting,
               listed: Sequence[ListedThread]) -> None:
     sent = waiting(listed)
@@ -64,7 +76,7 @@ def start_run(dispatch: Dispatch, agent: ForAskingTheCodingAgent, report: ForRep
 
     threads = [t.thread for t in listed]
     text = prompt.build(threads, [t.id for t in sent], list(recorded.sent), agent.reply_command,
-                        commit_messages(dispatch))
+                        commit_messages(dispatch), claims_now(dispatch, threads), review.picture_at)
     reply_to = frozenset(t.id for t in threads if t.status == "open")
     run = dispatch.run = RunInProgress(handle=NotStarted(), reply_to=reply_to, started=dispatch.clock(), agent=name)
     # A thread that ends in its queued note gets that note back as its progress note

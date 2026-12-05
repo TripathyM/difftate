@@ -4,6 +4,7 @@ The memory store (an adapter) keeps the review. These stand in for git, the
 review history, the coding agent, the reporter and the clock.
 """
 import difflib
+import io
 import hashlib
 import os
 import sys
@@ -34,13 +35,24 @@ class FakeCode:
     review's branch is checked out ("other" is, when it isn't). <messages>
     are the review's commit messages, oldest first. <review_path> is the text
     of review-path.md in the checked-out folder (None: there is none); a test
-    sets it again to rewrite the file.
+    sets it again to rewrite the file. <claims> is the text of desk-check.md the
+    same way, <claims_tracked> whether git tracks it, and <since> what changed
+    since a commit ({commit: ChangesSince}; a commit not in it is unknown).
+    <media> are the files outside the repository a desk-check.md may name
+    ({path: bytes}).
+    <checked_out_as> is the name of the branch checked out while the review's
+    branch is.
     """
 
     def __init__(self, files, commit="commit-1", diff_hashes=None, on_branch=True, base=None, views=None,
-                 messages=None, review_path=None):
+                 messages=None, review_path=None, claims=None, claims_tracked=False, since=None, media=None):
         self.files = files
+        self.media = dict(media or {})
         self.review_path = review_path
+        self.claims = claims
+        self.tracked = claims_tracked
+        self.since = dict(since or {})
+        self.checked_out_as = "feature"
         self.messages = list(messages or [])
         self.base = files if base is None else base
         self.views = views or {}
@@ -101,7 +113,7 @@ class FakeCode:
         return self.checked_out
 
     def checked_out_branch(self):
-        return "feature" if self.checked_out else "other"
+        return self.checked_out_as if self.checked_out else "other"
 
     def head_commit(self):
         return self.commit
@@ -111,6 +123,18 @@ class FakeCode:
 
     def review_path_text(self):
         return self.review_path
+
+    def claims_text(self):
+        return self.claims
+
+    def claims_tracked(self):
+        return self.tracked
+
+    def open_media(self, path):
+        return io.BytesIO(self.media[path]) if path in self.media else None
+
+    def changes_since(self, commit):
+        return self.since.get(commit)
 
     def changeset(self, view):
         if view not in ("", "staged", "unstaged", "HEAD", self.commit):
@@ -267,3 +291,29 @@ class FakeReporter:
 
     def of(self, what):
         return [r[1:] for r in self.reported if r[0] == what]
+
+
+class FakePictures:
+    """The pictures, in memory ({name: bytes}): a marked picture is kept by
+    the sha256 of its bytes, and an agent opens it at where(name)."""
+
+    def __init__(self):
+        self.kept = {}
+
+    def keep(self, name, png):
+        self.kept[name] = png
+
+    def open(self, name):
+        return io.BytesIO(self.kept[name]) if name in self.kept else None
+
+    def where(self, name):
+        return f"/pictures/{name}.png"
+
+
+def png(width, height, rest=b"marked"):
+    """The first bytes of a PNG <width> × <height>: its signature and its IHDR chunk, then <rest>."""
+    import struct
+    import zlib
+    ihdr = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
+    return (b"\x89PNG\r\n\x1a\n" + struct.pack(">I", len(ihdr)) + b"IHDR" + ihdr
+            + struct.pack(">I", zlib.crc32(b"IHDR" + ihdr)) + rest)

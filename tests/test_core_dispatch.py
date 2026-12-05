@@ -6,7 +6,9 @@ store and a fake code reader. A fake coding agent gives each run a scripted
 list of news, a fake reporter keeps what Dispatch reports, and a fake clock
 gives the time. No process runs.
 """
+import hashlib
 import os
+from dataclasses import replace
 import re
 import sys
 import unittest
@@ -15,7 +17,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "lib"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from core_fakes import FakeClock, FakeCode, FakeCodingAgent, FakeHistory, FakeReporter, FakeRun  # noqa: E402
+from core_fakes import FakeClock, FakeCode, FakeCodingAgent, FakeHistory, FakePictures, FakeReporter, FakeRun, png  # noqa: E402
 from difftate.adapters.outbound.memory_store import MemoryStore  # noqa: E402
 from difftate.core.dispatch.model import (  # noqa: E402
     Dispatch, Exited, Finished, ModelChosen, Output, Reply, Said, AgentSessionStarted, Step, Unparsed,
@@ -24,7 +26,9 @@ from difftate.core.dispatch.use_cases.hold_for_branch import hold_for_branch  # 
 from difftate.core.dispatch.use_cases.stop_run import stop_run  # noqa: E402
 from difftate.core.dispatch.use_cases.poll import poll  # noqa: E402
 from difftate.core.dispatch.use_cases.recover_runs import recover_runs  # noqa: E402
-from difftate.core.review.model import Anchor, CouldNotRead, Review, RunEnded  # noqa: E402
+from difftate.core.changes.model import ChangesSince  # noqa: E402
+from difftate.core.review.claims import Proof  # noqa: E402
+from difftate.core.review.model import Anchor, Box, ClaimAnchor, Frame, CouldNotRead, Review, RunEnded  # noqa: E402
 from difftate.main import bind_review  # noqa: E402
 
 
@@ -270,6 +274,138 @@ class ThePrompt(DispatchTest):
 
         self.assertNotIn("decisions behind the code", text)
         self.assertIn("reviewer (new): Why an f-string here?", text)
+
+
+CLAIMS = ("Branch: feature\nCommit: 9c41e07\n\n"
+          "## Greets\nSource: ticket line 1\nResult: VERIFIED\n\n- PASS: the unit tests\n\n"
+          "## A declined card says why\nSource: \"the page says so\" (ticket, acceptance 3)\nResult: FAILED\n"
+          "Code: `src/pay.ts:30-52`, `src/Banner.tsx`\n\n"
+          "- PASS: the unit tests\n- FAIL: the e2e shows an empty banner [video](/tmp/run-2/e2e.webm)\n")
+DECLINED = ClaimAnchor("9c41e07", "A declined card says why", "\"the page says so\" (ticket, acceptance 3)", "FAILED")
+
+
+class ThePromptOfAClaimThread(DispatchTest):
+    """A claim thread's prompt carries the claim as desk-check.md has it now, or,
+    when it is gone, the copy of what the reviewer saw."""
+    def setUp(self):
+        super().setUp()
+        self.code.claims = CLAIMS
+        self.code.since = {"9c41e07": ChangesSince(("src/pay.ts",), 2)}
+
+    def started_on(self, claim_anchor):
+        tid = self.review.open_thread("reviewer", "Why empty?", claim_anchor=claim_anchor).thread.id
+        agent = FakeCodingAgent(FakeRun([[Finished(True), Exited(0)]]))
+        self.poll(agent)
+        return tid, agent.started[0][0]
+
+    def test_on_a_proof_it_has_the_claim_its_code_lines_and_the_proof_as_claims_md_has_them_now(self):
+        tid, text = self.started_on(replace(DECLINED, proof=Proof(
+            "FAIL", "the e2e shows an empty banner [video](/tmp/run-1/e2e.webm)")))
+
+        self.assertIn(f"### Thread {tid[:8]} — Entry 2 · A declined card says why\n"
+                      "Title: A declined card says why\n"
+                      "Source: \"the page says so\" (ticket, acceptance 3)\n"
+                      "Result: FAILED; verified at 9c41e07, 2 commits behind; Stale: its code changed since\n"
+                      "Code: src/pay.ts:30-52, src/Banner.tsx\n"
+                      "Proof 2: FAIL: the e2e shows an empty banner [video](/tmp/run-2/e2e.webm)\n"
+                      "reviewer (new): Why empty?", text)
+
+    def test_on_the_whole_claim_it_has_no_proof_line_and_a_claim_not_stale_says_so(self):
+        self.code.since = {"9c41e07": ChangesSince(("README.md",), 0)}
+
+        _, text = self.started_on(DECLINED)
+
+        self.assertIn("Result: FAILED; verified at 9c41e07, 0 commits behind; not Stale\n"
+                      "Code: src/pay.ts:30-52, src/Banner.tsx\nreviewer (new): Why empty?", text)
+
+    def test_when_its_proof_is_gone_it_has_the_copy_and_says_it_is_outdated(self):
+        tid, text = self.started_on(replace(DECLINED, proof=Proof("FAIL", "the banner is blank")))
+
+        self.assertIn(f"### Thread {tid[:8]} — AC · A declined card says why"
+                      " — outdated: desk-check.md no longer has this AC or proof\n"
+                      "Outdated: what the reviewer saw then, at 9c41e07:\n"
+                      "Title: A declined card says why\n"
+                      "Source: \"the page says so\" (ticket, acceptance 3)\n"
+                      "Result: FAILED\n"
+                      "Proof: FAIL: the banner is blank\n"
+                      "reviewer (new): Why empty?", text)
+
+
+class ThePromptOfAThreadWithAMarkedPicture(DispatchTest):
+    """A box on a screenshot: the prompt names the media, the box and the
+    marked picture on disk, for the coding agent to open."""
+    def setUp(self):
+        super().setUp()
+        self.code.claims = CLAIMS.replace("Result: FAILED\n", "Result: FAILED\nThumbnail: /tmp/run-2/banner.png\n")
+        self.code.since = {"9c41e07": ChangesSince((), 0)}
+        self.review = bind_review(self.store, self.code, FakeHistory(), {"id": "r", "branch": "feature", "base": "main"},
+                                  pictures=FakePictures())
+        self.dispatch = Dispatch(self.review, clock=self.clock)
+
+    def started_on(self, claim_anchor):
+        tid = self.review.open_thread("reviewer", "Why empty here?", claim_anchor=claim_anchor,
+                                      picture=png(100, 100)).thread.id
+        agent = FakeCodingAgent(FakeRun([[Finished(True), Exited(0)]]))
+        self.poll(agent)
+        return tid, agent.started[0][0]
+
+    def test_it_has_the_media_the_box_and_where_the_picture_is_after_the_claim(self):
+        sha = hashlib.sha256(png(100, 100)).hexdigest()
+
+        _, text = self.started_on(replace(DECLINED, media="/tmp/run-2/banner.png", box=Box(10, 20, 30, 40)))
+
+        self.assertIn("Code: src/pay.ts:30-52, src/Banner.tsx\n"
+                      "Media: /tmp/run-2/banner.png\nBox: 10 20 30 40 (x y w h, pixels of the media)\n"
+                      f"Picture: /pictures/{sha}.png (the media with the box drawn on it: open it)\n"
+                      "reviewer (new): Why empty here?", text)
+
+    def test_an_outdated_one_keeps_them_after_the_copy(self):
+        tid = self.review.open_thread("reviewer", "Why empty here?", claim_anchor=replace(
+            DECLINED, media="/tmp/run-2/banner.png", box=Box(10, 20, 30, 40)),
+            picture=png(100, 100)).thread.id
+        self.code.claims = None
+        agent = FakeCodingAgent(FakeRun([[Finished(True), Exited(0)]]))
+        self.poll(agent)
+
+        self.assertIn("Result: FAILED\nMedia: /tmp/run-2/banner.png\nBox: 10 20 30 40", agent.started[0][0])
+        self.assertIn(f"### Thread {tid[:8]}", agent.started[0][0])
+
+
+class ThePromptOfAThreadOnAVideoFrame(DispatchTest):
+    """A box on a paused frame, or a range of frames (#359): the prompt names
+    the video, the frame time or the range, and the one frame as a picture."""
+    def setUp(self):
+        super().setUp()
+        self.code.claims = CLAIMS
+        self.code.since = {"9c41e07": ChangesSince((), 0)}
+        self.review = bind_review(self.store, self.code, FakeHistory(), {"id": "r", "branch": "feature", "base": "main"},
+                                  pictures=FakePictures())
+        self.dispatch = Dispatch(self.review, clock=self.clock)
+
+    def prompt_on(self, claim_anchor):
+        self.review.open_thread("reviewer", "Why empty here?", claim_anchor=replace(
+            DECLINED, media="/tmp/run-2/e2e.webm", **claim_anchor), picture=png(100, 100))
+        agent = FakeCodingAgent(FakeRun([[Finished(True), Exited(0)]]))
+        self.poll(agent)
+        return agent.started[0][0]
+
+    def test_a_paused_frame_has_its_time_and_the_box_on_that_frame(self):
+        sha = hashlib.sha256(png(100, 100)).hexdigest()
+
+        text = self.prompt_on(dict(frame=Frame(75.5, 75.5), box=Box(10, 20, 30, 40)))
+
+        self.assertIn("Media: /tmp/run-2/e2e.webm\nFrame: 1:15.50\nBox: 10 20 30 40 (x y w h, pixels of the media)\n"
+                      f"Picture: /pictures/{sha}.png (a frame of the video with the box drawn on it: open it)\n"
+                      "reviewer (new): Why empty here?", text)
+
+    def test_a_range_has_its_start_and_end_and_its_first_frame_as_the_picture(self):
+        text = self.prompt_on(dict(frame=Frame(1.0, 4.5)))
+
+        self.assertIn("Media: /tmp/run-2/e2e.webm\nFrames: 0:01.00\u20130:04.50\nPicture: ", text)
+        self.assertIn("(the first frame of the range: open it)", text)
+
+    def test_its_rules_say_the_coding_agent_may_take_more_frames_itself(self):
+        self.assertIn("'Frame:' or 'Frames:'", self.prompt_on(dict(frame=Frame(1.0, 4.5))))
 
 
 class ARunWithNoReply(DispatchTest):
