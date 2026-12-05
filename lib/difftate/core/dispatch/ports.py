@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from typing import List, Optional, Protocol, Sequence
 
+from ..review.claims import Claims
 from ..review.model import Comment, ListedThread, Run, Thread
 from .model import News
 
@@ -93,6 +94,8 @@ class ReviewForDispatch(Protocol):
     def clear_done(self) -> bool: ...
 
     def commit_messages(self) -> List[str]: ...
+
+    def read_claims(self) -> Optional[Claims]: ...
 
     def start_run(self, threads: Sequence[Thread]) -> Run: ...
 

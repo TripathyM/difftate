@@ -15,7 +15,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from core_fakes import FakeCode, FakeHistory  # noqa: E402
 from difftate.adapters.outbound.memory_store import MemoryStore  # noqa: E402
-from difftate.core.review.model import Anchor, CouldNotRead, NotesInProgress, NotFound  # noqa: E402
+from difftate.core.changes.model import ChangesSince  # noqa: E402
+from difftate.core.review.claims import Proof  # noqa: E402
+from difftate.core.review.model import Anchor, ClaimAnchor, CouldNotRead, NotesInProgress, NotFound  # noqa: E402
 from difftate.core.review.use_cases.add_comment import add_comment  # noqa: E402
 from difftate.core.review.use_cases.end_run import end_run  # noqa: E402
 from difftate.core.review.use_cases.export_review import export_review  # noqa: E402
@@ -285,6 +287,26 @@ class OneThread(ExportTest):
 
         with self.assertRaises(NotFound):
             self.export(thread="")
+
+
+class AClaimThread(ExportTest):
+    def test_alone_has_its_claim_its_code_lines_and_its_proof_under_its_heading(self):
+        self.code.claims = ("Branch: feature\nCommit: 9c41e07\n\n## Greets\nSource: ticket line 1\nResult: VERIFIED\n"
+                            "Code: `app.py:1-2`\n\n- PASS: the unit tests\n")
+        self.code.since = {"9c41e07": ChangesSince((), 1)}
+        tid = open_thread(self.store, self.notes, self.code, self.history, "reviewer", "Which tests?",
+                          claim_anchor=ClaimAnchor("9c41e07", "Greets", "ticket line 1", "VERIFIED",
+                                                   Proof("PASS", "the unit tests"))).thread.id
+
+        text = self.export(thread=tid[:8])
+
+        self.assertIn(f"### Thread {tid[:8]} — Claim 1 · Greets — open (waiting)\nClaim: Greets\n"
+                      "Source: ticket line 1\nResult: VERIFIED; verified at 9c41e07, 1 commit behind; not Stale\n"
+                      "Code: app.py:1-2\nProof 1: PASS: the unit tests\nreviewer: Which tests?", text)
+
+        self.code.claims = None
+        self.assertIn("— outdated: claims.md no longer has this claim or proof\n"
+                      "Outdated: what the reviewer saw then, at 9c41e07:", self.export(thread=tid[:8]))
 
 
 if __name__ == "__main__":
