@@ -11,10 +11,12 @@ from __future__ import annotations
 from typing import Callable, List, Optional
 
 from ...changes.ports import ForReadingTheCode
-from ..model import ListedThread, NotesInProgress, NotFound
+from ..claims import BadClaims, Claims
+from ..model import CouldNotRead, ListedThread, NotesInProgress, NotFound
 from ..ports import ForKeepingTheReview
 from ..rendering import commits_part, render_full
 from .list_threads import list_threads
+from .read_claims import read_claims
 
 AGENT = "coding agent"  # who the export calls the replies' writer: the session reading it didn't write them all
 
@@ -22,7 +24,7 @@ INTRO = """# Review export
 
 A copy of a code review as it stands now: its commit messages, then every thread in full. The reviewer tells you what to do with it.
 
-Lines starting 'reviewer' are reviewers' comments, with the reviewer's name when it has one ('reviewer security-bot:'). Lines starting '{agent}:' are replies, and lines starting 'agent' are replies with the agent's name ('agent opus:'). A thread's heading names its thread status (open, resolved or dismissed) and, for an open one, its thread state in parentheses: held, waiting, queued, working, replied or failed. A thread marked 'outdated' was written on code that changed since: its code block is the code then, not the file now."""
+Lines starting 'reviewer' are reviewers' comments, with the reviewer's name when it has one ('reviewer security-bot:'). Lines starting '{agent}:' are replies, and lines starting 'agent' are replies with the agent's name ('agent opus:'). A thread's heading names its thread status (open, resolved or dismissed) and, for an open one, its thread state in parentheses: held, waiting, queued, working, replied or failed. A thread marked 'outdated' was written on code that changed since: its code block is the code then, not the file now. A thread on a 'Claim' is about a claim of claims.md, the verifier's checklist: its lines say the claim, its code and the proof the reviewer asks about; one marked 'outdated' shows what the reviewer saw then."""
 
 HOW_TO_REPLY = """## How to reply
 
@@ -54,18 +56,29 @@ def export_review(store: ForKeepingTheReview, notes: NotesInProgress, code: ForR
         if len(listed) != 1:
             raise NotFound(f"no thread {thread}" if not listed else f"{thread} matches several threads")
     messages = code.commit_messages()
+    claims = _claims(code) if any(t.thread.claim_anchor for t in listed) else None
     needing = [t for t in listed if needs_an_answer(t)]
     others = [t for t in listed if not needs_an_answer(t)]
     parts: List[str] = [INTRO.format(agent=AGENT), "", commits_part(messages).rstrip("\n")]
-    parts += [section("Threads that need an answer", needing, "None."), section("Other threads", others, "None."),
+    parts += [section("Threads that need an answer", needing, "None.", claims),
+              section("Other threads", others, "None.", claims),
               HOW_TO_REPLY.format(dt_reply=reply_command(folder, name))]
     return "\n\n".join(p for p in parts if p) + "\n"
 
 
-def section(title: str, threads: List[ListedThread], when_none: str) -> str:
+def _claims(code: ForReadingTheCode) -> Optional[Claims]:
+    """claims.md as it is now; None when it is gone or out of shape: its threads show what the reviewer saw."""
+    try:
+        return read_claims(code)
+    except (CouldNotRead, BadClaims):
+        return None
+
+
+def section(title: str, threads: List[ListedThread], when_none: str, claims: Optional[Claims] = None) -> str:
     out = f"## {title} ({len(threads)})\n\n"
     if not threads:
         return out + when_none
     return out + "\n\n".join(
-        render_full(t.thread, new_ids=(), with_status=True, state=t.state, agent=AGENT, named_replies=True)
+        render_full(t.thread, new_ids=(), with_status=True, state=t.state, agent=AGENT, named_replies=True,
+                    claims=claims)
         for t in threads)

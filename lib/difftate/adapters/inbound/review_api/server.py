@@ -38,7 +38,8 @@ watcher serves. Naming another base switches the folder's review to it.
   GET   /api/threads[?status=open][&view=<view>]
                                         list threads; with a view, each anchor's lines
                                         are where its code is in that view
-  POST  /api/threads                    open a thread: {"anchor", "body", "author"?, "reviewer"?}
+  POST  /api/threads                    open a thread: {"anchor", "body", "author"?, "reviewer"?,
+                                        "claimAnchor"?}: a thread on a claim has "anchor": null
   POST  /api/threads/<id>/comments      add a comment: {"kind"?, "body", "reviewer"?}; a reply
                                         takes "by"?, its agent name, and comes from a session
   PATCH /api/notes/<id>                 edit a note: {"kind", "body"}
@@ -121,8 +122,16 @@ A thread (difftate's thread format):
               "snapshot" (local store: the whole file with that code on those lines, a
               blob in git's object database), "view" (local store: the view it was
               written in; it moves with its code there)}
-             or null for a general thread,
-   "outdated": true when the anchored code changed after the thread was written.
+             or null for a general thread, and for a thread on a claim,
+   "claimAnchor": {"commit", "title", "source", "result" (the claim as the reviewer saw
+                   it: its verified commit too), "proof": {"verdict", "text"} or null for
+                   the whole claim} or null: a thread on a claim of claims.md. It finds its
+                   claim again by title, and its proof by text with each markdown link's
+                   target removed. A claim anchor with a blank title or result gets
+                   403, one missing them 400, and one with an "anchor" too 403,
+   "outdated": true when the anchored code changed after the thread was written;
+               for a claim thread, when claims.md as it is now no longer has its claim
+               or proof, or is gone (worked out at each listing, never kept).
                Until then the thread moves with its code (its lines change when
                only line numbers move); after, it keeps the lines and code it had,
    "status": "open"|"resolved"|"dismissed",
@@ -208,7 +217,7 @@ from ....core.review.claims import BadClaims
 from ....core.review.review_path import BadReviewPath
 from ....core.review.use_cases.read_claims_media import ClaimMedia
 from ....core.review.model import AUTHOR_OF, CODING_AGENT, DIFFTATE, REVIEWER, SESSION, Conflict, CouldNotRead, NotAllowed, NotFound
-from .json_format import (NOTE_KINDS, BadRequest, agent_json, anchor_from_json, changeset_json, comment_json, done_json,
+from .json_format import (NOTE_KINDS, BadRequest, agent_json, anchor_from_json, claim_anchor_from_json, changeset_json, comment_json, done_json,
                           fields, mode_json, need, need_agent, need_bool, need_kind, need_mode, need_status, need_text,
                           a_name, claims_json, review_path_json, submitted_json, thread_json)
 
@@ -543,8 +552,9 @@ def _handler(folders, token, login, default_reviewer, page_url, on_stop):
         given, body = fields(p).get("anchor"), need(p, "body")
         author = fields(p).get("author", "reviewer")
         anchor = anchor_from_json(given, a_view(s, fields(p).get("view", "")))
+        claim_anchor = claim_anchor_from_json(fields(p).get("claimAnchor"))
         by = a_reviewer(s, p, author == REVIEWER)
-        return thread_json(s.review.open_thread(author, need_text(body), anchor, by=by))
+        return thread_json(s.review.open_thread(author, need_text(body), anchor, by=by, claim_anchor=claim_anchor))
 
     def post_comment(s, q, p, thread_id):
         kind, body = fields(p).get("kind", "comment"), need(p, "body")

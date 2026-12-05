@@ -45,7 +45,7 @@ A **capability** is one thing difftate can do that a viewer may use. Each one be
 
 ### 3.1 Threads
 
-**What it is.** A **thread** is a conversation about one **anchor**, or about the changeset as a whole (a **general thread**: `anchor` null). An anchor is a file, a **side** (`old`: before the change; `new`: after it), a line range, and the code on those lines when the thread was opened. When only the line numbers of its code change, the anchor moves with it. When the code itself changes, the thread is **outdated**: it stays, and keeps the lines and code it was written on. A thread holds **comments** (the reviewer's), **replies** (the coding agent's) and **notes** (difftate's own progress messages: a queued note or a progress note). Its **thread status** is `open`, `resolved` or `dismissed`; only a reviewer changes it. Its **thread state** says where an open thread stands in the loop: `held`, `waiting`, `queued`, `working`, `replied` or `failed` (null when not open).
+**What it is.** A **thread** is a conversation about one **anchor**, or about the changeset as a whole (a **general thread**: `anchor` null). An anchor is a file, a **side** (`old`: before the change; `new`: after it), a line range, and the code on those lines when the thread was opened. When only the line numbers of its code change, the anchor moves with it. When the code itself changes, the thread is **outdated**: it stays, and keeps the lines and code it was written on. A thread may instead have a **claim anchor** (`claimAnchor`, with `anchor` null): it is about a claim of `claims.md` (see 3.9), or one proof of it. A thread holds **comments** (the reviewer's), **replies** (the coding agent's) and **notes** (difftate's own progress messages: a queued note or a progress note). Its **thread status** is `open`, `resolved` or `dismissed`; only a reviewer changes it. Its **thread state** says where an open thread stands in the loop: `held`, `waiting`, `queued`, `working`, `replied` or `failed` (null when not open).
 
 A thread, as every call returns it:
 
@@ -53,6 +53,7 @@ A thread, as every call returns it:
 {"id": "8f1c…",
  "anchor": {"file": "app.py", "side": "new", "startLine": 2, "endLine": 2,
             "code": "    return f'hello {name}'", "snapshot": "<hash>", "view": "", "commit": "<sha>"},
+ "claimAnchor": null,
  "outdated": false, "status": "open", "statusBy": null, "state": "replied",
  "comments": [{"id": "…", "author": "reviewer", "by": "Ada", "kind": "comment", "body": "Why an f-string?", "time": "2026-11-26T10:00:00+00:00"},
               {"id": "…", "author": "difftate", "by": null, "kind": "progress", "body": "✅ **Done** in 12s", "time": "…"},
@@ -70,6 +71,7 @@ A thread, as every call returns it:
   - `version`: the changeset's `versions[file][side]` (see 3.3), a string to send back as it is; leave `version` out when that is null. With it, a file that changed since the viewer showed it still gets the thread on the right code.
   - `view`: the view the lines are in (default `""`, all changes).
   - Optional `reviewer`: a reviewer name (one line, at most 100 characters). Without one it is the repository's git `user.name`.
+  - Optional `claimAnchor`, with `anchor: null`, for a thread on a claim (see 3.9).
 - `POST /api/threads/<id>/comments` sends `{"body"}` (optional `reviewer`). Returns the new comment: `{"id", "author", "by", "via", "kind", "body", "time"}`. A viewer writes comments; `{"kind": "reply"}` with an optional `by` (an agent name, checked like a reviewer name) is how `dt-reply` posts an agent session's reply.
 - `PATCH /api/threads/<id>/status` sends `{"status": "open"|"resolved"|"dismissed"}` (optional `reviewer`). Returns `{"id", "status", "statusBy"}`.
 - `PATCH /api/notes/<id>` sends `{"kind": "queued"|"progress", "body"}`. Returns the note. It is difftate's own call for its notes: a viewer shows notes and never edits them (anything that isn't a note gets 403).
@@ -82,6 +84,7 @@ A thread, as every call returns it:
 - Show the thread state: it tells the reviewer whether the coding agent has the thread (`queued`, `working`), answered (`replied`) or failed (`failed`: its run ended with no reply; a new comment sends it again).
 - Resolving or dismissing a thread is the reviewer's. Offer reopening (`open`) too.
 - 409 while another branch is checked out: show the message, keep the reviewer's text.
+- A thread with a `claimAnchor` belongs with its claim (see 3.9). A viewer that doesn't show claims shows it as a general thread.
 
 ### 3.2 Review path
 
@@ -223,6 +226,12 @@ A thread, as every call returns it:
              "thumbnail": "/tmp/verify-runs/42/login.png"}]}}
 ```
 
+- A thread on a claim is a thread (see 3.1) with `"anchor": null` and a **claim anchor**, `claimAnchor`: a copy of what the reviewer saw, the claim's verified `commit` (the claims' `commit`), its `title`, `source` and `result`, and the `proof` asked about (`{"verdict", "text"}` as `proofs` has it), or `null` for the whole claim. `POST /api/threads` sends `{"anchor": null, "claimAnchor": {"commit", "title", "source", "result", "proof"}, "body"}`; a claim anchor with a blank `title` or `result` gets 403, one missing them or with a value that isn't text gets 400. Threads come back with it from `GET /api/threads`.
+
+```json
+"claimAnchor": {"commit": "3f2a9c1", "title": "Magic link logs the user in", "source": "\"A user can log in …\" (ticket, acceptance 1)",
+                "result": "VERIFIED", "proof": {"verdict": "PASS", "text": "`tests/test_magic_link.py`, 4 tests"}}
+```
 - `GET /api/claims/media` with `?path=<path>` sends nothing. Returns the picture or video at `<path>` (`image/png`, `image/jpeg`, `image/gif`, `video/webm` or `video/mp4`), when the `claims.md` there now names it: a `thumbnail`, or a link in a proof's `text`. Send the path exactly as `claims.md` writes it, URL-encoded. Anything else gets 404: a path it doesn't name, another type, a file whose first bytes are not its type, a symlink, or a path with `..`.
 
 **Rules.**
@@ -234,6 +243,7 @@ A thread, as every call returns it:
 - With `trackedByGit` true, warn that `claims.md` is committed or added to git: it should never be.
 - `source`, `report` and `thumbnail` may be `""` or `null`: show nothing for them. A proof's `text` is markdown.
 - `code` names the files a claim is about, with new-file `ranges` as in the review path (`[]`: the whole file); a claim row can open that code. `[]` for none.
+- Find a claim thread's claim by its `title`, and its proof by its `text` with each markdown link's target removed (`[video](a.webm)` compares as `[video]`): a verifier rerun writes its media to new paths. A claim thread is `outdated` when `claims.md` no longer has that claim or proof, or is gone; difftate works it out at each listing. Show an outdated one with its `claimAnchor`, the copy of what the reviewer saw. A Stale claim doesn't make its threads outdated.
 - The viewer reads `claims.md` and its media through these calls only, and never writes them. Media need the token like every call: a browser page fetches them and shows what it got.
 
 ### Calls that are not a capability

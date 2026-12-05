@@ -530,6 +530,28 @@ class TheReviewApi(unittest.TestCase):
         for name in ("claims.md", "greet.png", "run.log"):
             os.remove(os.path.join(self.repo, name))
 
+        # Threads on a claim and on a proof: listed with claimAnchor and anchor null, still placed when a
+        # rerun only writes its media to new paths, Outdated when the proof's text or the claim's title changes
+        rerun = CLAIMS.replace("<commit>", head) + "- PASS: the page [shot](/tmp/runs/<run>/greet.png)\n"
+        self.write("claims.md", rerun.replace("<run>", "1"))
+        greets = {"commit": head, "title": "Greets in an f-string", "source": "ticket line 1", "result": "VERIFIED",
+                  "proof": None}
+        shot = {"commit": head, "title": "Long numbers", "source": "ticket line 2", "result": "OPEN",
+                "proof": {"verdict": "PASS", "text": "the page [shot](/tmp/runs/1/greet.png)"}}
+        call("POST", "/api/threads", {"anchor": None, "claimAnchor": greets, "body": "Is a greeting enough?"})
+        call("POST", "/api/threads", {"anchor": None, "claimAnchor": shot, "body": "Which page?"})
+        for refused in (dict(greets, title=" "), dict(greets, result=""), {"title": "Greets in an f-string"},
+                        dict(greets, proof={"verdict": "PASS"}), dict(greets, title=5)):
+            call("POST", "/api/threads", {"anchor": None, "claimAnchor": refused, "body": "Hi"})
+        call("POST", "/api/threads", {"anchor": self.anchor("app.py", 2), "claimAnchor": greets, "body": "Both?"})
+        self.write("claims.md", rerun.replace("<run>", "2"))
+        call("GET", "/api/threads?status=open")
+        self.write("claims.md", rerun.replace("<run>", "2").replace("the page", "the home page")
+                   .replace("## Greets in", "## Greets with"))
+        call("GET", "/api/threads?status=open")
+        os.remove(os.path.join(self.repo, "claims.md"))
+        call("GET", "/api/threads?status=open")  # claims.md gone: every claim thread Outdated
+
         # Done
         call("GET", "/api/done")
         call("PUT", "/api/done", {"done": True})

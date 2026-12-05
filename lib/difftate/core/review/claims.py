@@ -106,6 +106,18 @@ class Claims:
         named = {c.thumbnail for c in self.claims if c.thumbnail}
         return named | {link for c in self.claims for p in c.proofs for link in LINK.findall(p.text)}
 
+    def find(self, title: str, proof: Optional[Proof] = None) -> Optional[Tuple[Claim, Optional[int]]]:
+        """The claim titled <title>, and the place (from 1) of its proof whose
+        text is <proof>'s, each markdown link's target removed (None for no
+        <proof>): a verifier rerun writes its media to new paths. None when
+        the claim or the proof is gone (GLOSSARY.md, Outdated)."""
+        claim = next((c for c in self.claims if c.title == title), None)
+        if claim is None or proof is None:
+            return None if claim is None else (claim, None)
+        place = next((n for n, p in enumerate(claim.proofs, 1)
+                      if without_link_targets(p.text) == without_link_targets(proof.text)), None)
+        return None if place is None else (claim, place)
+
     @property
     def another_branch(self) -> bool:
         """The claims were verified on a branch that is not the one checked out."""
@@ -168,6 +180,11 @@ def _with_key(claim: Claim, key: str, value: str) -> Claim:
         refs = tuple(CodeRef(_file_of(t), _ranges_of(t)) for t in CODE.findall(value))
         return replace(claim, code=claim.code + refs)
     return claim
+
+
+def without_link_targets(text: str) -> str:
+    """<text> with each markdown link's target removed: [video](x.webm) is [video]."""
+    return LINK.sub("]", text)
 
 
 def is_test_file(path: str) -> bool:

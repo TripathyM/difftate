@@ -78,6 +78,13 @@ class ViewerGuideTest(unittest.TestCase):
         self.assertIn("Run `difftate demo`", guide)
         self.assertIn("**A viewer that starts threads in batched mode offers submit.**", guide)
 
+    def test_threads_and_claims_describe_the_claim_anchor(self):
+        guide = self.guide()
+        threads, claims = (guide.split(f"### {n}")[1].split("\n### ")[0] for n in ("3.1 Threads", "3.9 Claims"))
+
+        for section in (threads, claims):
+            self.assertIn("`claimAnchor`", section)
+
     def test_the_help_names_it(self):
         run = self.difftate("--help")
 
