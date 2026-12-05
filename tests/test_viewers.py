@@ -4,6 +4,7 @@ tests check there is none."""
 import dataclasses
 import io
 import os
+import re
 import shutil
 import stat
 import sys
@@ -17,6 +18,7 @@ sys.path.insert(0, os.path.join(ROOT, "lib"))
 
 from difftate import main  # noqa: E402
 from difftate.adapters.inbound.cli import options, run_difftate, viewers  # noqa: E402
+from difftate.adapters.inbound.review_api.server import PageLogin  # noqa: E402
 
 FAKE_HERDR = """#!/bin/sh
 echo "$@" >> "$FAKE_HERDR_CALLS"
@@ -228,6 +230,30 @@ class OpenNoneTest(unittest.TestCase):
 
         self.assertIn(("POST", "/api/launch"), self.routes())
         self.assertEqual(self.opened, ["browser"])
+
+    def test_the_printed_link_is_not_the_one_the_browser_opens_and_each_opens_the_page_once(self):
+        login, opened_urls, ask = PageLogin(), [], self.wiring.ask_running_watcher
+
+        def ask_with_codes(home, method, path, payload=None):
+            if path.split("?")[0] == "/api/launch":
+                self.asked.append((method, path, payload))
+                return 200, {"url": f"http://127.0.0.1:1/?launch={login.new_code()}"}
+            return ask(home, method, path, payload)
+
+        browser = self.wiring.viewers[viewers.BROWSER]
+        self.wiring = dataclasses.replace(self.wiring, ask_running_watcher=ask_with_codes, viewers={
+            **self.wiring.viewers, viewers.BROWSER: lambda url, root: opened_urls.append(url) or browser(url, root)})
+
+        code, said = self.difftate("--open", "browser")
+
+        self.assertEqual(code, 0, said)
+        [printed] = re.findall(r"→ (\S+)", said)
+        [opened] = opened_urls
+        self.assertNotEqual(printed, opened)
+        for url in (opened, printed):
+            launch_code = url.split("launch=")[1]
+            self.assertTrue(login.trade(launch_code), url)
+            self.assertFalse(login.trade(launch_code), "each link opens the page once")
 
 
 if __name__ == "__main__":

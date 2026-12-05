@@ -876,8 +876,10 @@ class WatcherTest(Harness, unittest.TestCase):
         self.assertRegex(link, rf"^http://127\.0\.0\.1:{self.port}/\?launch=[\w-]+&folder=[\w%.-]+$")
         self.assertIn("folder=" + urllib.parse.quote(os.path.realpath(self.repo), safe=""), link, "the link names the folder")
         self.assertNotIn(self.token, link, "the review token never leaves its file")
-        self.assertIn(link, self.difftate_output, "difftate shows the link too")
+        [printed] = re.findall(r"→ (\S+)", self.difftate_output)
+        self.assertNotEqual(printed, link, "difftate prints a link of its own, not the one the browser spent")
         cookie = self.launch_page(link)
+        self.launch_page(printed)
         self.assertNotIn(self.token, cookie)
 
         status, headers, html = self.page("/", cookie)
@@ -912,7 +914,9 @@ class WatcherTest(Harness, unittest.TestCase):
         [link] = wait_for("the browser to open", self.opened_urls)
         self.assertRegex(link, rf"^http://127\.0\.0\.1:{self.port}/\?launch=[\w-]+&folder=[\w%.-]+$")
         self.assertIn("folder=" + urllib.parse.quote(os.path.realpath(self.repo), safe=""), link, "the link names the folder")
-        self.assertIn(link, self.difftate_output, "difftate shows the link too")
+        [printed] = re.findall(r"→ (\S+)", self.difftate_output)
+        self.assertNotEqual(printed, link, "difftate prints a link of its own, not the one the browser spent")
+        self.launch_page(printed)
 
         # With a watcher running, it starts none and opens the page again with a new launch code
         self.assertEqual(self.difftate("browser").returncode, 0)
