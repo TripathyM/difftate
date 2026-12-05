@@ -15,6 +15,29 @@ const noticeOf = (page) => toastText(page, (t) => t.id === "notice");
 """
 
 
+# As much of a document as drawing the page needs: a tree of nodes, each with its attributes, and
+# click() runs its "click" listener. all(n) is <n> and every node inside it
+DOCUMENT = """
+const node = (tag) => ({
+  tag, children: [], parent: null, className: "", textContent: "", dataset: {}, attrs: {}, listeners: {},
+  setAttribute(k, v) { this.attrs[k] = v; }, addEventListener(k, f) { this.listeners[k] = f; }, click() { this.listeners.click?.(); },
+  contains: () => false, replaceWith() {},
+  getBoundingClientRect: () => ({ top: 0, bottom: 0 }),
+  get classList() { return { contains: (name) => this.className.split(" ").includes(name) }; },
+  append(...added) { for (const c of added) if (typeof c !== "string") this.insertBefore(c, null); },
+  insertBefore(c, ref) { c.remove(); c.parent = this; this.children.splice(ref ? this.children.indexOf(ref) : this.children.length, 0, c); },
+  replaceChildren(...added) { for (const c of [...this.children]) c.remove(); this.append(...added); },
+  remove() { if (this.parent) this.parent.children.splice(this.parent.children.indexOf(this), 1); this.parent = null; },
+});
+const byId = new Map();
+globalThis.document = {
+  createElement: node, createElementNS: (_, tag) => node(tag), activeElement: null,
+  getElementById: (id) => byId.get(id) ?? byId.set(id, node("div")).get(id),
+};
+const all = (n) => [n, ...n.children.flatMap(all)];
+"""
+
+
 def run_js(module, body):
     """Run <body> in node with web/<module>.js imported as m; "{DIFF}",
     "{STATE}", "{API}", "{DRAFTS}", "{ACTIONS}", "{PAGE}", "{POLL}", "{FILES}", "{SETTINGS}",

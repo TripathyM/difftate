@@ -385,6 +385,11 @@ kbd { min-width: 24px; padding: 0 4px; border: 1px solid var(--borderColor-defau
 .claim-thumb { display: block; margin: var(--space-sm) 0 0; padding: 0; border: 1px solid var(--borderColor-default); border-radius: var(--borderRadius-medium); overflow: hidden; cursor: zoom-in; }
 .claim-thumb img, .claim-thumb video { display: block; max-width: 240px; max-height: 160px; }
 .proofs { margin: var(--space-xs) 0 0; padding-left: var(--space-lg); }
+/* A proof's picture or video, smaller than the claim's thumbnail, next to its link */
+.proof-thumb { position: relative; display: inline-block; vertical-align: middle; margin: 2px var(--space-xs) 2px 0; padding: 0; border: 1px solid var(--borderColor-default); border-radius: var(--borderRadius-medium); overflow: hidden; cursor: zoom-in; }
+.proof-thumb img, .proof-thumb video { display: block; max-width: 96px; max-height: 64px; }
+.play-mark { position: absolute; inset: 0; margin: auto; width: 20px; height: 20px; border-radius: 50%; background: rgb(0 0 0 / 0.55); }
+.play-mark::after { content: ""; position: absolute; left: 8px; top: 5px; border-style: solid; border-width: 5px 0 5px 8px; border-color: transparent transparent transparent #fff; }
 .verdict { font: 600 12px var(--fontStack-monospace); }
 .verdict.pass, .verdict.model-ok { color: var(--fgColor-success); }
 .verdict.fail, .verdict.model-doubt { color: var(--fgColor-danger); }

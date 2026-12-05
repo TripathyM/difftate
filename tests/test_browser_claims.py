@@ -5,7 +5,7 @@ import json
 import shutil
 import unittest
 
-from browser import answers, changed, released, run_js
+from browser import DOCUMENT, answers, changed, released, run_js
 
 # The released transcript's claims: 1 VERIFIED on app.py with a thumbnail, 2 OPEN with no code
 CLAIMS = released("GET", "/api/claims", lambda a: a["claims"] and a["claims"]["commitsBehind"] == 0)
@@ -195,6 +195,87 @@ class AClaim(Pages):
         got = self.page("[...body().first, ...body().folded].map((c) => [c.number, c.foldable])", page_with(with_claims(*items)))
 
         self.assertEqual(got, [[3, False], [2, False], [1, True]])
+
+
+# The Claims tab of GET /api/claims's <claims>, drawn (drawClaims) in browser.py's DOCUMENT; fetched
+# lists the media asked for, opened the media opened full size. find(name) gives the nodes of that
+# class; shape(n) is a node as [tag, attributes, text?, ...children]; onScreen(n) scrolls <n> on screen
+DRAWN = """
+import * as st from "{STATE}";
+import { claimsTab } from "{CLAIMS}";
+DOCUMENT
+const fetched = [], opened = [], watched = [];
+globalThis.IntersectionObserver = class {
+  constructor(seen) { this.seen = seen; this.nodes = new Set(); watched.push(this); }
+  observe(n) { this.nodes.add(n); }
+  unobserve(n) { this.nodes.delete(n); }
+  disconnect() { this.nodes.clear(); }
+};
+const onScreen = (n) => watched.filter((w) => w.nodes.has(n)).forEach((w) => w.seen([{ target: n, isIntersecting: true }], w));
+const find = (name) => all(document.getElementById("claims-list")).filter((n) => n.className.split(" ").includes(name));
+const shape = (n) => [n.tag, Object.assign(n.className ? { class: n.className } : {}, n.attrs), ...(n.textContent ? [n.textContent] : []), ...n.children.map(shape)];
+m.drawClaims(claimsTab(st.polled(st.initialState("claims"), ANSWERS), []), {
+  media: (path) => { fetched.push(path); return new Promise(() => {}); },
+  openMedia: (shown) => opened.push(shown), followCode() {}, setOpen() {},
+});
+"""
+
+
+@unittest.skipUnless(shutil.which("node"), "needs node")
+class AProofWithMedia(unittest.TestCase):
+    def drawn(self, show, *items, steps=""):
+        script = DRAWN.replace("DOCUMENT", DOCUMENT).replace("ANSWERS", json.dumps(page_with(with_claims(*items))))
+        return run_js("draw_claims", f"{script}{steps}\nconsole.log(JSON.stringify({show}));")
+
+    def test_a_picture_shows_a_small_thumbnail_by_its_link(self):
+        proof = {"verdict": "PASS", "text": "[screen](/tmp/run/greet.png)"}
+
+        got = self.drawn('find("proof-thumb").map(shape)', claim(1, "OPEN", proofs=[proof]))
+
+        self.assertEqual(got, [["button", {"class": "proof-thumb", "type": "button", "title": "Full size"},
+                                ["img", {"alt": "/tmp/run/greet.png"}]]])
+
+    def test_an_open_claim_s_media_are_fetched_only_as_each_comes_on_screen(self):
+        proof = {"verdict": "PASS", "text": "[run](/tmp/run/login.mp4) and [screen](/tmp/run/greet.png)"}
+
+        got = self.drawn("[before, fetched]", claim(1, "OPEN", proofs=[proof]),
+                         steps='const before = [...fetched]; onScreen(find("proof-thumb")[1].children[0]);')
+
+        self.assertEqual(got, [[], ["/tmp/run/greet.png"]])
+
+    def test_a_video_shows_its_first_frame_muted_without_playing_and_marked_as_a_video(self):
+        proof = {"verdict": "PASS", "text": "[run](/tmp/run/login.mp4)"}
+
+        got, muted = self.drawn('[find("proof-thumb").map(shape), find("proof-thumb")[0].children[0].muted]',
+                                claim(1, "OPEN", proofs=[proof]))
+
+        self.assertEqual(got, [["button", {"class": "proof-thumb", "type": "button", "title": "Full size"},
+                                ["video", {"muted": "", "preload": "metadata"}],
+                                ["span", {"class": "play-mark", "aria-hidden": "true"}]]])
+        self.assertTrue(muted, "the attribute only sets defaultMuted on a video made in script")
+
+    def test_clicking_the_thumbnail_or_its_link_opens_it_full_size(self):
+        proof = {"verdict": "PASS", "text": "[run](/tmp/run/login.mp4)"}
+
+        got = self.drawn("opened", claim(1, "OPEN", proofs=[proof]),
+                         steps='find("proof-thumb")[0].click(); find("link").find((n) => n.textContent === "run").click();')
+
+        self.assertEqual(got, [{"path": "/tmp/run/login.mp4", "kind": "video"}] * 2)
+
+    def test_a_link_that_is_not_media_and_a_proof_without_media_show_no_thumbnail(self):
+        proofs = [{"verdict": "PASS", "text": "e2e [log](/tmp/run/e2e.log)"}, {"verdict": "PASS", "text": "unit tests"}]
+
+        got = self.drawn('[find("proof-thumb").length, fetched]', claim(1, "OPEN", proofs=proofs))
+
+        self.assertEqual(got, [0, []])
+
+    def test_a_folded_claim_shows_no_thumbnail_and_fetches_none(self):
+        proof = {"verdict": "PASS", "text": "[run](/tmp/run/login.mp4) and [screen](/tmp/run/greet.png)"}
+
+        got = self.drawn('[find("claim").map((c) => c.className), find("proof-thumb").length, fetched]',
+                         claim(1, "VERIFIED", proofs=[proof]))
+
+        self.assertEqual(got, [["claim folded"], 0, []])
 
 
 if __name__ == "__main__":
