@@ -285,7 +285,7 @@ DECLINED = ClaimAnchor("9c41e07", "A declined card says why", "\"the page says s
 
 
 class ThePromptOfAClaimThread(DispatchTest):
-    """A claim thread's prompt carries the claim as claims.md has it now, or,
+    """A claim thread's prompt carries the claim as desk-check.md has it now, or,
     when it is gone, the copy of what the reviewer saw."""
     def setUp(self):
         super().setUp()
@@ -302,8 +302,8 @@ class ThePromptOfAClaimThread(DispatchTest):
         tid, text = self.started_on(replace(DECLINED, proof=Proof(
             "FAIL", "the e2e shows an empty banner [video](/tmp/run-1/e2e.webm)")))
 
-        self.assertIn(f"### Thread {tid[:8]} — Claim 2 · A declined card says why\n"
-                      "Claim: A declined card says why\n"
+        self.assertIn(f"### Thread {tid[:8]} — Entry 2 · A declined card says why\n"
+                      "Title: A declined card says why\n"
                       "Source: \"the page says so\" (ticket, acceptance 3)\n"
                       "Result: FAILED; verified at 9c41e07, 2 commits behind; Stale: its code changed since\n"
                       "Code: src/pay.ts:30-52, src/Banner.tsx\n"
@@ -321,10 +321,10 @@ class ThePromptOfAClaimThread(DispatchTest):
     def test_when_its_proof_is_gone_it_has_the_copy_and_says_it_is_outdated(self):
         tid, text = self.started_on(replace(DECLINED, proof=Proof("FAIL", "the banner is blank")))
 
-        self.assertIn(f"### Thread {tid[:8]} — Claim · A declined card says why"
-                      " — outdated: claims.md no longer has this claim or proof\n"
+        self.assertIn(f"### Thread {tid[:8]} — AC · A declined card says why"
+                      " — outdated: desk-check.md no longer has this AC or proof\n"
                       "Outdated: what the reviewer saw then, at 9c41e07:\n"
-                      "Claim: A declined card says why\n"
+                      "Title: A declined card says why\n"
                       "Source: \"the page says so\" (ticket, acceptance 3)\n"
                       "Result: FAILED\n"
                       "Proof: FAIL: the banner is blank\n"

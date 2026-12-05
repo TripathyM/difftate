@@ -90,6 +90,6 @@ def answers(**changes):
         "threads": released("GET", "/api/threads"),
         "viewed": [],
         "reviewPath": None,
-        "claims": {"claims": None, "problem": None},
+        "claims": {"deskCheck": None, "problem": None},
         "done": released("GET", "/api/done", lambda a: not a["done"]),
     }, **changes)

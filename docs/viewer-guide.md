@@ -45,7 +45,7 @@ A **capability** is one thing difftate can do that a viewer may use. Each one be
 
 ### 3.1 Threads
 
-**What it is.** A **thread** is a conversation about one **anchor**, or about the changeset as a whole (a **general thread**: `anchor` null). An anchor is a file, a **side** (`old`: before the change; `new`: after it), a line range, and the code on those lines when the thread was opened. When only the line numbers of its code change, the anchor moves with it. When the code itself changes, the thread is **outdated**: it stays, and keeps the lines and code it was written on. A thread may instead have a **claim anchor** (`claimAnchor`, with `anchor` null): it is about a claim of `claims.md` (see 3.10), or one proof of it. A thread holds **comments** (the reviewer's), **replies** (the coding agent's) and **notes** (difftate's own progress messages: a queued note or a progress note). Its **thread status** is `open`, `resolved` or `dismissed`; only a reviewer changes it. Its **thread state** says where an open thread stands in the loop: `held`, `waiting`, `queued`, `working`, `replied` or `failed` (null when not open).
+**What it is.** A **thread** is a conversation about one **anchor**, or about the changeset as a whole (a **general thread**: `anchor` null). An anchor is a file, a **side** (`old`: before the change; `new`: after it), a line range, and the code on those lines when the thread was opened. When only the line numbers of its code change, the anchor moves with it. When the code itself changes, the thread is **outdated**: it stays, and keeps the lines and code it was written on. A thread may instead have an **AC anchor** (`acAnchor`, with `anchor` null): it is about an AC of `desk-check.md` (see 3.10), or one proof of it. A thread holds **comments** (the reviewer's), **replies** (the coding agent's) and **notes** (difftate's own progress messages: a queued note or a progress note). Its **thread status** is `open`, `resolved` or `dismissed`; only a reviewer changes it. Its **thread state** says where an open thread stands in the loop: `held`, `waiting`, `queued`, `working`, `replied` or `failed` (null when not open).
 
 A thread, as every call returns it:
 
@@ -53,7 +53,7 @@ A thread, as every call returns it:
 {"id": "8f1c…",
  "anchor": {"file": "app.py", "side": "new", "startLine": 2, "endLine": 2,
             "code": "    return f'hello {name}'", "snapshot": "<hash>", "view": "", "commit": "<sha>"},
- "claimAnchor": null,
+ "acAnchor": null,
  "outdated": false, "status": "open", "statusBy": null, "state": "replied",
  "comments": [{"id": "…", "author": "reviewer", "by": "Ada", "kind": "comment", "body": "Why an f-string?", "time": "2026-11-26T10:00:00+00:00"},
               {"id": "…", "author": "difftate", "by": null, "kind": "progress", "body": "✅ **Done** in 12s", "time": "…"},
@@ -71,7 +71,7 @@ A thread, as every call returns it:
   - `version`: the changeset's `versions[file][side]` (see 3.3), a string to send back as it is; leave `version` out when that is null. With it, a file that changed since the viewer showed it still gets the thread on the right code.
   - `view`: the view the lines are in (default `""`, all changes).
   - Optional `reviewer`: a reviewer name (one line, at most 100 characters). Without one it is the repository's git `user.name`.
-  - Optional `claimAnchor`, with `anchor: null`, for a thread on a claim (see 3.10).
+  - Optional `acAnchor`, with `anchor: null`, for a thread on an AC (see 3.10).
 - `POST /api/threads/<id>/comments` sends `{"body"}` (optional `reviewer`). Returns the new comment: `{"id", "author", "by", "via", "kind", "body", "time"}`. A viewer writes comments; `{"kind": "reply"}` with an optional `by` (an agent name, checked like a reviewer name) is how `dt-reply` posts an agent session's reply.
 - `PATCH /api/threads/<id>/status` sends `{"status": "open"|"resolved"|"dismissed"}` (optional `reviewer`). Returns `{"id", "status", "statusBy"}`.
 - `PATCH /api/notes/<id>` sends `{"kind": "queued"|"progress", "body"}`. Returns the note. It is difftate's own call for its notes: a viewer shows notes and never edits them (anything that isn't a note gets 403).
@@ -84,7 +84,7 @@ A thread, as every call returns it:
 - Show the thread state: it tells the reviewer whether the coding agent has the thread (`queued`, `working`), answered (`replied`) or failed (`failed`: its run ended with no reply; a new comment sends it again).
 - Resolving or dismissing a thread is the reviewer's. Offer reopening (`open`) too.
 - 409 while another branch is checked out: show the message, keep the reviewer's text.
-- A thread with a `claimAnchor` belongs with its claim (see 3.10). A viewer that doesn't show claims shows it as a general thread.
+- A thread with an `acAnchor` belongs with its AC (see 3.10). A viewer that doesn't show the desk check shows it as a general thread.
 
 ### 3.2 Review path
 
@@ -224,49 +224,51 @@ A thread, as every call returns it:
 - The time on a file runs from its focus to the next one. A stretch longer than 20 minutes is left out as unknown (a viewer that closed without sending none), so send none when the reviewer leaves.
 - 400 for a file that isn't in the changeset; 409 for a file while another branch is checked out (`{"file": null}` is still kept).
 
-### 3.10 Claims
+### 3.10 Desk check
 
-**What it is.** A **claim** is one behaviour the change should have, with its **source** (the ticket line it comes from), its **proofs** and its **result**: `VERIFIED`, `FAILED` or `OPEN`. A separate verifier writes the claims in `claims.md` at the folder's top, never committed, naming the branch and commit it verified. Each proof has a **verdict**: `PASS`, `FAIL`, `QUESTION`, `NOT RUN` (its text says why), `MODEL-OK` or `MODEL-DOUBT` (a model read the code; no check ran). A claim is **Stale** when its code changed after the verified commit: its result may no longer hold. The format is in `docs/claims-format.md`, in the folder `difftate` runs from.
+**What it is.** A **desk check** proves each **acceptance criterion** (AC) of the change after it is built. A separate agent writes it in `desk-check.md` at the folder's top, never committed, naming the branch and commit it checked: one entry per AC, with its **source** (the ticket line it comes from), its AC number and **scenarios** (`ac`), its **proofs** and its **result**: `VERIFIED`, `FAILED` or `OPEN`. Each proof has a **verdict**: `PASS`, `FAIL`, `QUESTION`, `NOT RUN` (its text says why), `MODEL-OK` or `MODEL-DOUBT` (a model read the code; no check ran). An entry is **Stale** when its code changed after the checked commit: its result may no longer hold. The format is in `docs/desk-check-format.md`, in the folder `difftate` runs from.
 
 **Calls.**
 
-- `GET /api/claims` sends nothing. Returns `{"claims": null, "problem": null}` when there is no `claims.md`, and `{"claims": null, "problem": "<why, with its line>"}` when it is out of shape. A `claims.md` the watcher can't open gets 502 with the reason. Else:
+- `GET /api/desk-check` sends nothing. Returns `{"deskCheck": null, "problem": null}` when there is no `desk-check.md`, and `{"deskCheck": null, "problem": "<why, with its line>"}` when it is out of shape. A `desk-check.md` the watcher can't open gets 502 with the reason. Else:
 
 ```json
-{"problem": null, "claims": {
-  "branch": "feature/magic-link", "commit": "3f2a9c1", "report": "/tmp/verify-runs/42/report.html",
+{"problem": null, "deskCheck": {
+  "branch": "feature/magic-link", "commit": "3f2a9c1", "report": "/tmp/desk-checks/42/report.html",
   "commitsBehind": 2, "checkedOut": "feature/magic-link", "anotherBranch": false, "trackedByGit": false,
   "items": [{"number": 1, "title": "Magic link logs the user in", "source": "\"A user can log in …\" (ticket, acceptance 1)",
              "result": "VERIFIED", "stale": true,
              "proofs": [{"verdict": "PASS", "text": "`tests/test_magic_link.py`, 4 tests"}],
              "code": [{"file": "src/auth/magic_link.py", "ranges": [[10, 48], [90, 90]]}],
-             "thumbnail": "/tmp/verify-runs/42/login.png"}]}}
+             "thumbnail": "/tmp/desk-checks/42/login.png", "ac": {"number": 1, "scenarios": ["S1", "S2"]}}]}}
 ```
 
-- A thread on a claim is a thread (see 3.1) with `"anchor": null` and a **claim anchor**, `claimAnchor`: a copy of what the reviewer saw, the claim's verified `commit` (the claims' `commit`), its `title`, `source` and `result`, and the `proof` asked about (`{"verdict", "text"}` as `proofs` has it), or `null` for the whole claim. `POST /api/threads` sends `{"anchor": null, "claimAnchor": {"commit", "title", "source", "result", "proof"}, "body"}`; a claim anchor with a blank `title` or `result` gets 403, one missing them or with a value that isn't text gets 400. Threads come back with it from `GET /api/threads`.
+- A thread on an AC is a thread (see 3.1) with `"anchor": null` and an **AC anchor**, `acAnchor`: a copy of what the reviewer saw, the entry's checked `commit` (the desk check's `commit`), its `title`, `source` and `result`, and the `proof` asked about (`{"verdict", "text"}` as `proofs` has it), or `null` for the whole entry. `POST /api/threads` sends `{"anchor": null, "acAnchor": {"commit", "title", "source", "result", "proof"}, "body"}`; an AC anchor with a blank `title` or `result` gets 403, one missing them or with a value that isn't text gets 400. Threads come back with it from `GET /api/threads`.
 
 ```json
-"claimAnchor": {"commit": "3f2a9c1", "title": "Magic link logs the user in", "source": "\"A user can log in …\" (ticket, acceptance 1)",
+"acAnchor": {"commit": "3f2a9c1", "title": "Magic link logs the user in", "source": "\"A user can log in …\" (ticket, acceptance 1)",
                 "result": "VERIFIED", "proof": {"verdict": "PASS", "text": "`tests/test_magic_link.py`, 4 tests"},
                 "media": null, "box": null, "picture": null, "frame": null}
 ```
-- A **marked picture** is a claim's picture with a box the reviewer drew on it, sent with the question so the coding agent sees the spot. Draw the box on the picture (a `thumbnail`, or an image a proof's `text` links to), make a PNG of the picture with the box drawn on it, and send it in base64 as `picture`, with the claim anchor's `media` (`{"path"}`, the path exactly as `claims.md` writes it) and `box` (`{"x", "y", "w", "h"}`, whole numbers in pixels of the media; `w` and `h` at least 1): `{"anchor": null, "claimAnchor": {…, "media": {"path": "/tmp/verify-runs/42/login.png"}, "box": {"x": 120, "y": 40, "w": 200, "h": 60}}, "picture": "iVBORw0KGgo…", "body"}`. The three go together. difftate keeps the picture by its sha256, which the listing gives as `picture`. Refused with 403: media `claims.md` doesn't name now, a picture that isn't a PNG or is over 5 MB, `media` or `box` without the others, a box past the picture's edges or with `w` or `h` below 1, media that is a video; 400: a `picture` that isn't base64, a `media` or `box` that isn't that shape; 413: a request over 8 MB.
+- A **marked picture** is an entry's picture with a box the reviewer drew on it, sent with the question so the coding agent sees the spot. Draw the box on the picture (a `thumbnail`, or an image a proof's `text` links to), make a PNG of the picture with the box drawn on it, and send it in base64 as `picture`, with the AC anchor's `media` (`{"path"}`, the path exactly as `desk-check.md` writes it) and `box` (`{"x", "y", "w", "h"}`, whole numbers in pixels of the media; `w` and `h` at least 1): `{"anchor": null, "acAnchor": {…, "media": {"path": "/tmp/desk-checks/42/login.png"}, "box": {"x": 120, "y": 40, "w": 200, "h": 60}}, "picture": "iVBORw0KGgo…", "body"}`. The three go together. difftate keeps the picture by its sha256, which the listing gives as `picture`. Refused with 403: media `desk-check.md` doesn't name now, a picture that isn't a PNG or is over 5 MB, `media` or `box` without the others, a box past the picture's edges or with `w` or `h` below 1, media that is a video; 400: a `picture` that isn't base64, a `media` or `box` that isn't that shape; 413: a request over 8 MB.
 - On a video (a `thumbnail` or a proof's video link), the question is on a **frame**: one paused frame, or a range of frames. Send `frame` (`{"start", "end"}`, seconds from the video's start; one frame is `start` equal to `end`) with `media` and `picture`; the `box` may be `null` (things move in a range). The `picture` is one frame of the video as a PNG: the frame the box is drawn on, or the start frame when there is no box. difftate takes no frames from the video itself; the coding agent may. Refused with 403: a `frame` on a picture, a video without a `frame`, an `end` before the `start` or a `start` below 0; 400: a `frame` that isn't that shape. Show a thread's `frame` as `m:ss.ss`, or `m:ss.ss–m:ss.ss` for a range.
-- `GET /api/threads/<id>/picture` sends nothing. Returns the thread's marked picture (`image/png`), after `claims.md` or its media are gone too, and when the thread is outdated. 404 for a thread with none.
-- `GET /api/claims/media` with `?path=<path>` sends nothing. Returns the picture or video at `<path>` (`image/png`, `image/jpeg`, `image/gif`, `video/webm` or `video/mp4`), when the `claims.md` there now names it: a `thumbnail`, or a link in a proof's `text`. Send the path exactly as `claims.md` writes it, URL-encoded. Anything else gets 404: a path it doesn't name, another type, a file whose first bytes are not its type, a symlink, or a path with `..`.
+- `GET /api/threads/<id>/picture` sends nothing. Returns the thread's marked picture (`image/png`), after `desk-check.md` or its media are gone too, and when the thread is outdated. 404 for a thread with none.
+- `GET /api/desk-check/media` with `?path=<path>` sends nothing. Returns the picture or video at `<path>` (`image/png`, `image/jpeg`, `image/gif`, `video/webm` or `video/mp4`), when the `desk-check.md` there now names it: a `thumbnail`, or a link in a proof's `text`. Send the path exactly as `desk-check.md` writes it, URL-encoded. Anything else gets 404: a path it doesn't name, another type, a file whose first bytes are not its type, a symlink, or a path with `..`.
 
 **Rules.**
 
-- Read it again when you poll: the verifier may rewrite it at any time.
-- Show problems first: `FAILED`, `OPEN` and Stale claims, then each `VERIFIED` claim folded to one line. Show a Stale claim's result crossed out.
-- Show `"verified at <commit>, <commitsBehind> commits behind"` above the claims. `commitsBehind` is `null` when git doesn't know the commit: then every claim is Stale; say the commit is unknown.
-- With `anotherBranch` true, say "these claims are for another branch (<branch>)" and hide the results: `checkedOut` is the branch checked out now.
-- With `trackedByGit` true, warn that `claims.md` is committed or added to git: it should never be.
+- Read it again when you poll: the desk check may be rewritten at any time.
+- Show problems first: `FAILED`, `OPEN` and Stale entries, then each `VERIFIED` entry folded to one line. Show a Stale entry's result crossed out.
+- Call an entry `AC <ac.number>`; with `ac` null (no `AC:` line), `Entry <number>`. Show its `scenarios` with it.
+- Show `"verified at <commit>, <commitsBehind> commits behind"` above the entries. `commitsBehind` is `null` when git doesn't know the commit: then every entry is Stale; say the commit is unknown.
+- With `anotherBranch` true, say "this desk check is for another branch (<branch>)" and hide the results: `checkedOut` is the branch checked out now.
+- With `trackedByGit` true, warn that `desk-check.md` is committed or added to git: it should never be.
 - `source`, `report` and `thumbnail` may be `""` or `null`: show nothing for them. A proof's `text` is markdown.
-- `code` names the files a claim is about, with new-file `ranges` as in the review path (`[]`: the whole file); a claim row can open that code. `[]` for none.
-- Find a claim thread's claim by its `title`, and its proof by its `text` with each markdown link's target removed (`[video](a.webm)` compares as `[video]`): a verifier rerun writes its media to new paths. A claim thread is `outdated` when `claims.md` no longer has that claim or proof, or is gone; difftate works it out at each listing. Show an outdated one with its `claimAnchor`, the copy of what the reviewer saw. A Stale claim doesn't make its threads outdated.
-- Draw a claim thread's `box` on its media where the media is shown (a box on the thumbnail), and show its marked picture with the thread's comments.
-- The viewer reads `claims.md` and its media through these calls only, and never writes them. Media need the token like every call: a browser page fetches them and shows what it got.
+- `code` names the files an entry is about, with new-file `ranges` as in the review path (`[]`: the whole file); an entry can open that code. `[]` for none.
+- List each file of the changeset in the view shown that no entry's `code` names under "Not in the ACs", after the entries: a change no AC asked for. List none with no desk check, one out of shape, or one for another branch.
+- Find an AC thread's entry by its `title`, and its proof by its `text` with each markdown link's target removed (`[video](a.webm)` compares as `[video]`): a desk check rerun writes its media to new paths. An AC thread is `outdated` when `desk-check.md` no longer has that entry or proof, or is gone; difftate works it out at each listing. Show an outdated one with its `acAnchor`, the copy of what the reviewer saw. A Stale entry doesn't make its threads outdated.
+- Draw an AC thread's `box` on its media where the media is shown (a box on the thumbnail), and show its marked picture with the thread's comments.
+- The viewer reads `desk-check.md` and its media through these calls only, and never writes them. Media need the token like every call: a browser page fetches them and shows what it got.
 
 ### Calls that are not a capability
 
@@ -309,4 +311,4 @@ What the demo doesn't show: no file is **not on the path** (the review path name
 Two clients of this API ship with difftate, in the folder `difftate` runs from (`bin/difftate` there; on GitHub, `TripathyM/difftate`):
 
 - The Neovim viewer's API client, `lua/difftate/api.lua`: finding the watcher, the token through `curl -K -`, naming the folder. The rest of `lua/difftate/` places threads, the review path and the other capabilities in Neovim.
-- The browser viewer, `lib/difftate/adapters/inbound/review_api/web/`: every capability, polling every 1.5 s, in tabs: Claims (with a `claims.md`), Conversation and Files changed. It signs in with a cookie instead of the token; your viewer uses the token. `main.js` starts it. `poll.js` holds the calls of one poll, and `actions.js` the calls that change something. What each part shows is made by a module that draws nothing (`page.js` for the whole page, from `files_changed.js`, `conversation.js`, `threads.js`, `file_tree.js` and `diff_rows.js`), and the `draw_*.js` modules draw it. `diff.js` reads the unified diff; `review_path.js` orders the files by the review path and builds a stop; `claims.js` builds the Claims tab.
+- The browser viewer, `lib/difftate/adapters/inbound/review_api/web/`: every capability, polling every 1.5 s, in tabs: Desk check (with a `desk-check.md`), Conversation and Files changed. It signs in with a cookie instead of the token; your viewer uses the token. `main.js` starts it. `poll.js` holds the calls of one poll, and `actions.js` the calls that change something. What each part shows is made by a module that draws nothing (`page.js` for the whole page, from `files_changed.js`, `conversation.js`, `threads.js`, `file_tree.js` and `diff_rows.js`), and the `draw_*.js` modules draw it. `diff.js` reads the unified diff; `review_path.js` orders the files by the review path and builds a stop; `claims.js` builds the Desk check tab.

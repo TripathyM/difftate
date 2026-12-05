@@ -19,7 +19,7 @@ The record of every thread, comment and reply, every Done mark, viewed mark and 
 _Avoid_: log, archive
 
 **Outdated**:
-A thread whose anchor no longer points at what it was written on: the anchored code changed, or the anchored claim or proof is no longer in `claims.md`. It stays in the review, and shows the code or the copy of the claim it was written on.
+A thread whose anchor no longer points at what it was written on: the anchored code changed, or the anchored AC entry or proof is no longer in `desk-check.md`. It stays in the review, and shows the code or the copy of the entry it was written on.
 
 **Viewed file**:
 A file of the changeset that the reviewer marked as read. It stays viewed in every view, across reloads and commits, until the file's diff changes; then the mark is cleared.
@@ -59,7 +59,7 @@ _Avoid_: comment (a thread holds comments), issue
 **Anchor**:
 Where a thread is attached. A thread has one of two kinds:
 - **Code anchor**: a file, a side, a line range, and the code on those lines when the thread was opened. When only the line numbers of its code change, the anchor moves with it; when the code itself changes, the thread is outdated.
-- **Claim anchor**: a claim, and optionally one of its proofs, with a copy of what the reviewer saw. How the thread finds its claim again is in ADR 0012.
+- **AC anchor** (`acAnchor`): an entry of the desk check, and optionally one of its proofs, with a copy of what the reviewer saw. How the thread finds its entry again is in ADR 0012.
 _Avoid_: location, position, follow (that is what the Watcher does with the branch)
 
 **Side**:
@@ -199,15 +199,23 @@ _Avoid_: ignored, excluded (and not the same as skipping a whole review, which D
 The changed files the review path does not name, listed after the last stop.
 _Avoid_: uncovered, missing
 
-### Claims
+### Desk check
 
-**Claim**:
-One behaviour the change should have, with its source (the ticket line it comes from), its proofs and its result (VERIFIED, FAILED or OPEN). A separate verifier writes the claims in `claims.md` at the worktree root, never committed, and names the branch and commit it verified (`docs/claims-format.md`). Each proof has a verdict (PASS, FAIL, QUESTION, NOT RUN, MODEL-OK or MODEL-DOUBT). A claim is **Stale** when its code changed after the verified commit: its result may no longer hold.
-_Avoid_: check, test, acceptance criterion (that is the source a claim comes from)
+**Acceptance criterion (AC)**:
+One behaviour the change should have, planned before the code (at kickoff), from the ticket or from the grill. Each has its **scenarios** (Given / When / Then), numbered S1, S2.
+_Avoid_: claim, case, requirement
+
+**Desk check**:
+The check, after the build, that proves each AC, by a separate agent, not the coding agent. It writes `desk-check.md` at the worktree root, never committed: the branch and commit it checked, and one entry per AC with its `AC:` line (the AC's number and the scenarios its proofs cover), its source (the ticket line it comes from), its proofs and its result (VERIFIED, FAILED or OPEN) (`docs/desk-check-format.md`). Each proof has a verdict (PASS, FAIL, QUESTION, NOT RUN, MODEL-OK or MODEL-DOUBT). An entry is **Stale** when its code changed after the checked commit: its result may no longer hold.
+_Avoid_: claims, verification, check (alone)
+
+**Not in the ACs**:
+A change no AC asked for: a changed file no entry's `Code:` line names (the viewer lists them), or a behaviour the desk check found (an entry titled `Not in the ACs: …`). The person makes it an AC or calls it unwanted; the desk check never adds an AC.
+_Avoid_: not claimed, uncovered
 
 **Marked picture**:
-A claim's picture with a box the reviewer drew on it, sent with their question on that claim or proof so the coding agent sees the spot. On a video, it is one frame of it (the box may be left out), and the claim anchor keeps the frame time: one paused frame, or a range of frames. The claim anchor keeps the picture's media path and the box as numbers; difftate keeps the picture itself by its hash in the difftate folder of the machine, never in a repository, for good, like the review history. It stays with its thread when the verifier's media is gone or the thread is Outdated.
-_Avoid_: screenshot (the verifier's picture is the screenshot; the marked picture is the reviewer's), annotation, markup, pin
+A desk check entry's picture with a box the reviewer drew on it, sent with their question on that entry or proof so the coding agent sees the spot. On a video, it is one frame of it (the box may be left out), and the AC anchor keeps the frame time: one paused frame, or a range of frames. The AC anchor keeps the picture's media path and the box as numbers; difftate keeps the picture itself by its hash in the difftate folder of the machine, never in a repository, for good, like the review history. It stays with its thread when the desk check's media is gone or the thread is Outdated.
+_Avoid_: screenshot (the desk check's picture is the screenshot; the marked picture is the reviewer's), annotation, markup, pin
 
 ### Viewing
 

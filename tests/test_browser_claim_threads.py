@@ -10,10 +10,10 @@ from browser import DOCUMENT, answers, changed, released, run_js
 
 # The released transcript's claims: 1 "Greets in an f-string" (VERIFIED, two proofs), 2 "Long
 # numbers" (OPEN, one NOT RUN proof)
-CLAIMS = released("GET", "/api/claims", lambda a: a["claims"] and a["claims"]["commitsBehind"] == 0)
+CLAIMS = released("GET", "/api/desk-check", lambda a: a["deskCheck"] and a["deskCheck"]["commitsBehind"] == 0)
 # Its claim threads: <id-30> on the whole of claim 1, <id-32> on a proof of claim 2
-CLAIM_THREADS = [t for t in released("GET", "/api/threads?status=open", lambda a: any(t.get("claimAnchor") for t in a))
-                 if t.get("claimAnchor")]
+CLAIM_THREADS = [t for t in released("GET", "/api/threads?status=open", lambda a: any(t.get("acAnchor") for t in a))
+                 if t.get("acAnchor")]
 
 
 def claim_thread(id, title, proof=None, outdated=False, status="open", **more):
@@ -21,14 +21,14 @@ def claim_thread(id, title, proof=None, outdated=False, status="open", **more):
     base = dict(CLAIM_THREADS[0], id=id, outdated=outdated, status=status,
                 state="waiting" if status == "open" else None,
                 comments=[dict(CLAIM_THREADS[0]["comments"][0], id=f"{id}-c", body=f"About {title}")])
-    claim = next((c for c in CLAIMS["claims"]["items"] if c["title"] == title), None)
+    claim = next((c for c in CLAIMS["deskCheck"]["items"] if c["title"] == title), None)
     seen = {"commit": "<hash-8>", "title": title, "source": claim["source"] if claim else "ticket line 9",
             "result": claim["result"] if claim else "FAILED", "proof": proof}
-    return dict(base, claimAnchor=seen, **more)
+    return dict(base, acAnchor=seen, **more)
 
 
 def with_items(*items):
-    return {"problem": None, "claims": dict(CLAIMS["claims"], items=list(items))}
+    return {"problem": None, "deskCheck": dict(CLAIMS["deskCheck"], items=list(items))}
 
 
 def poll(threads=(), claims=CLAIMS):
@@ -44,7 +44,7 @@ import * as drafts from "{DRAFTS}";
 import { send } from "{ACTIONS}";
 import { followClaim } from "{CLAIMS}";
 const calls = [];
-let s = st.polled(st.initialState("claims"), POLL);
+let s = st.polled(st.initialState("desk-check"), POLL);
 const use = {
   api: async (method, path, payload) => {
     if (method === "GET") return { id: s.server.review.id };
@@ -71,18 +71,18 @@ class Asking(ClaimThreads):
         calls = self.page("calls", 'await send(use, ask(claim(1).ask, "Is a greeting enough?"));')
 
         self.assertEqual(calls, [["POST", "/api/threads", {"anchor": None, "body": "Is a greeting enough?", "view": "HEAD",
-                                  "claimAnchor": {"commit": "<hash-8>", "title": "Greets in an f-string",
+                                  "acAnchor": {"commit": "<hash-8>", "title": "Greets in an f-string",
                                                   "source": "ticket line 1", "result": "VERIFIED", "proof": None}}]])
 
     def test_ask_on_a_proof_posts_a_thread_with_that_proof_as_claims_md_writes_it(self):
         calls = self.page("calls", 'await send(use, ask(claim(2).proofs[0].ask, "Why not run?"));')
 
-        self.assertEqual(calls[0][2]["claimAnchor"], {"commit": "<hash-8>", "title": "Long numbers", "source": "ticket line 2",
+        self.assertEqual(calls[0][2]["acAnchor"], {"commit": "<hash-8>", "title": "Long numbers", "source": "ticket line 2",
                                                       "result": "OPEN", "proof": {"verdict": "NOT RUN", "text": "e2e, no browser"}})
 
     def test_a_question_proof_has_answer_always_shown_and_the_others_ask_when_pointed_at(self):
         question = {"verdict": "QUESTION", "text": "Should a blank name greet?"}
-        items = [dict(CLAIMS["claims"]["items"][1], proofs=[CLAIMS["claims"]["items"][1]["proofs"][0], question])]
+        items = [dict(CLAIMS["deskCheck"]["items"][1], proofs=[CLAIMS["deskCheck"]["items"][1]["proofs"][0], question])]
 
         got = self.page("[claim(2).ask, ...claim(2).proofs.map((p) => p.ask)].map((a) => [a.text, a.always])",
                         given=poll(claims=with_items(*items)))
@@ -91,11 +91,11 @@ class Asking(ClaimThreads):
 
     def test_answer_opens_a_thread_on_that_question(self):
         question = {"verdict": "QUESTION", "text": "Should a blank name greet?"}
-        items = [dict(CLAIMS["claims"]["items"][1], proofs=[question])]
+        items = [dict(CLAIMS["deskCheck"]["items"][1], proofs=[question])]
 
         calls = self.page("calls", 'await send(use, ask(claim(2).proofs[0].ask, "Yes."));', given=poll(claims=with_items(*items)))
 
-        self.assertEqual(calls[0][2]["claimAnchor"]["proof"], question)
+        self.assertEqual(calls[0][2]["acAnchor"]["proof"], question)
 
 
 PROOF = {"verdict": "PASS", "text": "the unit tests"}
@@ -112,13 +112,13 @@ class TheBox(ClaimThreads):
         got = self.page(f"[{self.BOX}(claim(2).proofs[0].box), claim(2).box]",
                         'ask(claim(2).proofs[0].ask, "Why?");')
 
-        self.assertEqual(got, [["Ask about this proof", {"text": "Claim 2 · Long numbers · OPEN", "code": "NOT RUN: e2e, no browser"},
+        self.assertEqual(got, [["Ask about this proof", {"text": "Entry 2 · Long numbers · OPEN", "code": "NOT RUN: e2e, no browser"},
                                 "Comment", True, "Why?"], None])
 
     def test_ask_on_the_claim_opens_its_box_at_the_claims_end(self):
         got = self.page(f"[{self.BOX}(claim(2).box), claim(2).proofs[0].box]", 'ask(claim(2).ask, "");')
 
-        self.assertEqual(got, [["Ask about this claim", {"text": "Claim 2 · Long numbers · OPEN", "code": "Source: ticket line 2"},
+        self.assertEqual(got, [["Ask about this AC", {"text": "Entry 2 · Long numbers · OPEN", "code": "Source: ticket line 2"},
                                 "Comment", True, ""], None])
 
     def test_once_sent_the_box_goes_and_escape_in_an_empty_one_closes_it(self):
@@ -140,7 +140,7 @@ class Placing(ClaimThreads):
 
     def test_a_proof_is_found_again_by_its_text_with_its_links_targets_left_out(self):
         rerun = {"verdict": "PASS", "text": "the page [shot](/tmp/runs/2/greet.png)"}
-        items = [dict(CLAIMS["claims"]["items"][0], proofs=[rerun])]
+        items = [dict(CLAIMS["deskCheck"]["items"][0], proofs=[rerun])]
         asked = claim_thread("proof", "Greets in an f-string", {"verdict": "PASS", "text": "the page [shot](/tmp/runs/1/greet.png)"})
 
         got = self.page(PLACES, given=poll([asked], claims=with_items(*items)))
@@ -148,8 +148,8 @@ class Placing(ClaimThreads):
         self.assertEqual(got, [["claim 1 proof 1", ["proof"]]])
 
     def test_an_outdated_thread_of_a_claim_still_there_shows_at_its_end_with_the_copy_of_what_the_reviewer_saw(self):
-        # The released transcript's: its proof's text is no longer in claims.md
-        outdated = next(t for t in CLAIM_THREADS if t["claimAnchor"]["proof"])
+        # The released transcript's: its proof's text is no longer in desk-check.md
+        outdated = next(t for t in CLAIM_THREADS if t["acAnchor"]["proof"])
         listed = dict(outdated, outdated=True)
 
         places, card = self.page(f"[{PLACES}, claim(2).threads[0]]", given=poll([listed]))
@@ -157,13 +157,13 @@ class Placing(ClaimThreads):
         self.assertEqual(places, [["claim 2", [outdated["id"]]]])
         self.assertIn("Outdated", [label["text"] for label in card["labels"]])
         self.assertEqual(card["written"], {"text": "Asked about, as it was then:", "code": (
-            "Claim: Long numbers\nSource: ticket line 2\nResult: OPEN; verified at <hash-8>\n"
+            "Title: Long numbers\nSource: ticket line 2\nResult: OPEN; verified at <hash-8>\n"
             "Proof: PASS: the page [shot](/tmp/runs/1/greet.png)")})
 
     def test_a_gone_claims_thread_shows_its_copy_too(self):
         got = self.page("tab().gone[0].written.code", given=poll([claim_thread("gone", "Old title", outdated=True)]))
 
-        self.assertEqual(got, "Claim: Old title\nSource: ticket line 9\nResult: FAILED; verified at <hash-8>")
+        self.assertEqual(got, "Title: Old title\nSource: ticket line 9\nResult: FAILED; verified at <hash-8>")
 
     def test_counts_follow_the_threads_on_each_claim_and_proof_a_folded_claim_s_too(self):
         threads = [claim_thread("whole", "Greets in an f-string"), claim_thread("proof", "Greets in an f-string", PROOF),
@@ -183,22 +183,22 @@ class InConversation(ClaimThreads):
         got = self.page("tab().threads.map((t) => [t.id, t.where.text, t.where.target])",
                         "s = st.showTab(s, 'conversation');", given=poll(threads))
 
-        self.assertEqual(got, [["whole", "Claim 1 · Greets in an f-string", {"claim": 1}],
-                               ["proof", "Claim 1 · Greets in an f-string · PASS", {"claim": 1}],
-                               ["gone", "Gone claim · Old title", None]])
+        self.assertEqual(got, [["whole", "AC 1 · Greets in an f-string", {"claim": 1}],
+                               ["proof", "AC 1 · Greets in an f-string · PASS", {"claim": 1}],
+                               ["gone", "Gone AC · Old title", None]])
 
     def test_another_branch_s_claims_give_no_link_their_tab_shows_no_threads(self):
-        other = dict(CLAIMS, claims=dict(CLAIMS["claims"], branch="old", checkedOut="feature", anotherBranch=True))
+        other = dict(CLAIMS, deskCheck=dict(CLAIMS["deskCheck"], branch="old", checkedOut="feature", anotherBranch=True))
 
         got = self.page("tab().threads.map((t) => t.where)", "s = st.showTab(s, 'conversation');",
                         given=poll([claim_thread("whole", "Greets in an f-string")], claims=other))
 
-        self.assertEqual(got, [{"text": "Claim 1 · Greets in an f-string", "target": None}])
+        self.assertEqual(got, [{"text": "AC 1 · Greets in an f-string", "target": None}])
 
     def test_a_box_written_in_stays_after_a_rerun_writes_the_proof_s_media_to_a_new_path(self):
         rerun = {"verdict": "PASS", "text": "the page [shot](/tmp/runs/2/greet.png)"}
-        before = with_items(dict(CLAIMS["claims"]["items"][1], proofs=[{"verdict": "PASS", "text": "the page [shot](/tmp/runs/1/greet.png)"}]))
-        after = with_items(dict(CLAIMS["claims"]["items"][1], proofs=[rerun]))
+        before = with_items(dict(CLAIMS["deskCheck"]["items"][1], proofs=[{"verdict": "PASS", "text": "the page [shot](/tmp/runs/1/greet.png)"}]))
+        after = with_items(dict(CLAIMS["deskCheck"]["items"][1], proofs=[rerun]))
 
         got = self.page("claim(2).proofs[0].box.text", f'ask(claim(2).proofs[0].ask, "Half"); s = st.polled(s, {json.dumps(poll(claims=after))});',
                         given=poll(claims=before))
@@ -211,7 +211,7 @@ class InConversation(ClaimThreads):
         got = self.page("[m.pageModel(s).tab, claim(1).folded, claim(1).proofs[0].threads[0].folded]",
                         "s = st.showTab(s, 'conversation'); s = followClaim(s, 'done', 1);", given=poll(threads))
 
-        self.assertEqual(got, ["claims", False, False])
+        self.assertEqual(got, ["desk-check", False, False])
 
 
 # The Claims tab of a poll's <POLL>, drawn (drawClaims) in browser.py's DOCUMENT. asked lists the
@@ -229,7 +229,7 @@ const asked = [];
 const draw = (s) => m.drawClaims(claimsTab(s, []), {
   media: () => new Promise(() => {}), threadPicture: () => new Promise(() => {}), openMedia() {}, followCode() {}, setOpen() {}, ask: (a) => asked.push(a.key),
 });
-let s = st.polled(st.initialState("claims"), POLL);
+let s = st.polled(st.initialState("desk-check"), POLL);
 draw(s);
 const tabNodes = () => ["claims-list", "claims-gone"].flatMap((id) => all(document.getElementById(id)));
 const find = (name) => tabNodes().filter((n) => n.className.split(" ").includes(name));
@@ -245,7 +245,7 @@ class Drawn(unittest.TestCase):
 
     def test_ask_and_answer_are_buttons_the_question_s_always_shown_and_a_press_opens_its_box(self):
         question = {"verdict": "QUESTION", "text": "Blank names?"}
-        items = [dict(CLAIMS["claims"]["items"][1], proofs=[CLAIMS["claims"]["items"][1]["proofs"][0], question])]
+        items = [dict(CLAIMS["deskCheck"]["items"][1], proofs=[CLAIMS["deskCheck"]["items"][1]["proofs"][0], question])]
 
         got = self.drawn('[find("ask").map((b) => [b.textContent, b.className]), asked.length]',
                          poll(claims=with_items(*items)), steps='find("ask")[2].click();')
@@ -271,9 +271,9 @@ class Drawn(unittest.TestCase):
 
     def test_a_box_on_a_proof_s_video_is_drawn_on_its_thumbnail_with_its_frame_time(self):
         video = "/tmp/runs/1/e2e.webm"
-        items = [dict(CLAIMS["claims"]["items"][1], proofs=[{"verdict": "PASS", "text": f"the e2e [video]({video})"}])]
+        items = [dict(CLAIMS["deskCheck"]["items"][1], proofs=[{"verdict": "PASS", "text": f"the e2e [video]({video})"}])]
         threads = [claim_thread("range", "Long numbers")]
-        threads[0]["claimAnchor"].update(media={"path": video}, box={"x": 4, "y": 8, "w": 30, "h": 20}, picture="ab" * 32,
+        threads[0]["acAnchor"].update(media={"path": video}, box={"x": 4, "y": 8, "w": 30, "h": 20}, picture="ab" * 32,
                                          frame={"start": 1, "end": 4.5})
 
         got = self.drawn('find("proof-thumb").flatMap(all).filter((n) => ["rect", "text"].includes(n.tag)).map((n) => [n.tag, n.attrs.width ?? n.textContent])',
@@ -283,10 +283,10 @@ class Drawn(unittest.TestCase):
 
     def test_a_frame_label_reads_at_the_thumbnail_s_size_once_shown_and_stays_inside_it(self):
         video = "/tmp/runs/1/e2e.webm"
-        items = [dict(CLAIMS["claims"]["items"][1], proofs=[{"verdict": "PASS", "text": f"the e2e [video]({video})"}])]
+        items = [dict(CLAIMS["deskCheck"]["items"][1], proofs=[{"verdict": "PASS", "text": f"the e2e [video]({video})"}])]
         threads = [claim_thread(id, "Long numbers") for id in ("left", "right")]
         for t, x in zip(threads, (4, 500)):
-            t["claimAnchor"].update(media={"path": video}, box={"x": x, "y": 8, "w": 30, "h": 20}, picture="ab" * 32,
+            t["acAnchor"].update(media={"path": video}, box={"x": x, "y": 8, "w": 30, "h": 20}, picture="ab" * 32,
                                     frame={"start": 1, "end": 1})
 
         # The 640×360 video loaded while its tab is hidden (0 pixels wide), then shown 96 pixels wide
