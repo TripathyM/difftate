@@ -25,7 +25,7 @@ from __future__ import annotations
 import math
 from typing import Callable, Collection, List, Optional, Sequence, Tuple
 
-from .claims import Claim, Claims, CodeRef
+from .claims import Claim, Claims, CodeRef, Summary
 from .model import ClaimAnchor, Comment, Thread
 
 ANCHOR_MAX_LINES = 20
@@ -45,7 +45,12 @@ def commits_part(messages: Sequence[str]) -> str:
     return "\n".join(out) + "\n"
 
 
-def commits_behind(claims: Claims) -> str:
+def summary_line(summary: Summary) -> str:
+    """The desk check's summary as one line, 0 counts too: "3 VERIFIED · 1 FAILED · 1 OPEN · 1 Stale"."""
+    return f"{summary.verified} VERIFIED · {summary.failed} FAILED · {summary.open} OPEN · {summary.stale} Stale"
+
+
+def behind_text(claims: Claims) -> str:
     """How far HEAD is past the commit the desk check was verified at: "2 commits behind"."""
     if claims.commits_behind is None:
         return "git doesn't know that commit"
@@ -63,7 +68,7 @@ def desk_check_part(claims: Optional[Claims], problem: Optional[str]) -> str:
     elif claims.summary is None:
         said = f"desk-check.md is for another branch ({claims.branch}): no counts"
     else:
-        said = f"desk-check.md, verified at {claims.commit}, {commits_behind(claims)}: {claims.summary}"
+        said = f"desk-check.md, verified at {claims.commit}, {behind_text(claims)}: {summary_line(claims.summary)}"
     return f"## Desk check\n\n{said}"
 
 
@@ -117,7 +122,7 @@ def claim_lines(a: ClaimAnchor, claims: Optional[Claims], found: Optional[Tuple[
                  f"Source: {a.source}", f"Result: {a.result}"]
         return lines + ([f"Proof: {a.proof.verdict}: {a.proof.text}"] if a.proof else [])
     claim, place = found
-    behind = commits_behind(claims)
+    behind = behind_text(claims)
     stale = "Stale: its code changed since" if claim.stale else "not Stale"
     lines = [f"Title: {claim.title}", f"Source: {claim.source}",
              f"Result: {claim.result}; verified at {claims.commit}, {behind}; {stale}"]

@@ -145,6 +145,9 @@ SIX = with_claims(*[claim(n, "VERIFIED", ac={"number": n, "scenarios": []}) for 
                   claim(4, "VERIFIED", stale=True, ac={"number": 4, "scenarios": []}, code=[{"file": "src/login.py", "ranges": []}]),
                   claim(5, "FAILED", ac={"number": 5, "scenarios": []}), claim(6, "OPEN", ac={"number": 6, "scenarios": []}),
                   commit="abc1234", commitsBehind=2, summary=summary(3, 1, 1, 1))
+# The released answer for another branch's desk check (summary null), and a file out of shape
+OTHER_BRANCH = released("GET", "/api/desk-check", lambda a: (a["deskCheck"] or {}).get("anotherBranch"))
+BROKEN = {"deskCheck": None, "problem": "desk-check.md can't be read: no Commit: line before the first AC"}
 ALL_VERIFIED = with_claims(*[claim(n, "VERIFIED", ac={"number": n, "scenarios": []}) for n in (1, 2, 3, 4)],
                            summary=summary(4, 0, 0, 0))
 
@@ -166,17 +169,15 @@ class TheSummary(Pages):
         self.assertEqual(got, ["2 VERIFIED · 1 FAILED · 1 OPEN · 1 Stale", "Desk check", "2/5"])
 
     def test_another_branch_s_desk_check_has_the_notice_and_no_line(self):
-        other = released("GET", "/api/desk-check", lambda a: (a["deskCheck"] or {}).get("anotherBranch"))
 
-        notices, line = self.page("[body().notices.map((n) => n.text), body().summary]", page_with(other))
+        notices, line = self.page("[body().notices.map((n) => n.text), body().summary]", page_with(OTHER_BRANCH))
 
         self.assertEqual(notices, ["This desk check is for another branch (other/branch): feature is checked out. Its results are hidden."])
         self.assertEqual(line, "")
 
     def test_a_file_out_of_shape_shows_its_problem_and_no_line(self):
-        broken = {"deskCheck": None, "problem": "desk-check.md can't be read: no Commit: line before the first AC"}
 
-        got = self.page("[body().problem, body().summary]", page_with(broken))
+        got = self.page("[body().problem, body().summary]", page_with(BROKEN))
 
         self.assertEqual(got, ["desk-check.md can't be read: no Commit: line before the first AC", ""])
 
@@ -211,10 +212,8 @@ const off = [body().toggle, SHAPE_];""".replace("SHAPE_", SHAPE)
         self.assertEqual(got, ["", "Every AC is VERIFIED.", []])
 
     def test_with_no_summary_there_is_no_toggle(self):
-        other = released("GET", "/api/desk-check", lambda a: (a["deskCheck"] or {}).get("anotherBranch"))
-        broken = {"deskCheck": None, "problem": "desk-check.md can't be read: no Commit: line before the first AC"}
 
-        got = [self.page("body().toggle", page_with(one)) for one in (other, broken)]
+        got = [self.page("body().toggle", page_with(one)) for one in (OTHER_BRANCH, BROKEN)]
 
         self.assertEqual(got, [None, None])
 
@@ -440,8 +439,7 @@ class TheSummaryDrawn(unittest.TestCase):
         self.assertEqual(toggled, [True])
 
     def test_with_no_summary_there_is_no_line_and_no_toggle(self):
-        other = released("GET", "/api/desk-check", lambda a: (a["deskCheck"] or {}).get("anotherBranch"))
 
-        got = self.drawn('all(document.getElementById("claims-summary")).length', other)
+        got = self.drawn('all(document.getElementById("claims-summary")).length', OTHER_BRANCH)
 
         self.assertEqual(got, 1)  # the empty slot only

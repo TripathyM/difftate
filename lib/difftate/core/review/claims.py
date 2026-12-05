@@ -90,10 +90,6 @@ class Summary:
     open: int
     stale: int
 
-    def __str__(self) -> str:
-        return (f"{self.verified} VERIFIED · {self.failed} FAILED · "
-                f"{self.open} OPEN · {self.stale} Stale")
-
 
 @dataclass(frozen=True)
 class Claims:
@@ -150,9 +146,12 @@ class Claims:
         results are hidden."""
         if self.another_branch:
             return None
-        results = [(c.result, c.stale and c.result == "VERIFIED") for c in self.claims]
-        return Summary(verified=results.count(("VERIFIED", False)), failed=results.count(("FAILED", False)),
-                       open=results.count(("OPEN", False)), stale=results.count(("VERIFIED", True)))
+        def count(holds) -> int:
+            return sum(1 for c in self.claims if holds(c))
+        return Summary(verified=count(lambda c: c.result == "VERIFIED" and not c.stale),
+                       failed=count(lambda c: c.result == "FAILED"),
+                       open=count(lambda c: c.result == "OPEN"),
+                       stale=count(lambda c: c.result == "VERIFIED" and c.stale))
 
     @property
     def another_branch(self) -> bool:

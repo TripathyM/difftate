@@ -18,7 +18,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from core_fakes import FakeCode  # noqa: E402
 from difftate.core.changes.model import ChangesSince  # noqa: E402
 from difftate.core.review.claims import BadClaims, Claim, CodeRef, Proof  # noqa: E402
-from difftate.core.review.claims import Summary as Summary_  # noqa: E402
+from difftate.core.review.claims import Summary  # noqa: E402
+from difftate.core.review.rendering import summary_line  # noqa: E402
 from difftate.core.review.use_cases.read_claims import read_claims  # noqa: E402
 
 # The example of docs/desk-check-format.md
@@ -143,7 +144,7 @@ class Stale(unittest.TestCase):
         self.assertEqual((stale(claims), claims.commits_behind), ([1, 2, 3], None))
 
 
-class Summary(unittest.TestCase):
+class TheSummary(unittest.TestCase):
     """How many ACs are VERIFIED, FAILED, OPEN and Stale, each counted once:
     a VERIFIED whose code changed is Stale; a FAILED or OPEN counts by its
     result, Stale or not."""
@@ -151,17 +152,17 @@ class Summary(unittest.TestCase):
     def test_with_nothing_changed_each_counts_by_its_result(self):
         summary = read_claims(code_with(CLAIMS)).summary
 
-        self.assertEqual(summary, Summary_(verified=1, failed=1, open=1, stale=0))
+        self.assertEqual(summary, Summary(verified=1, failed=1, open=1, stale=0))
 
     def test_a_verified_whose_code_changed_counts_as_stale_and_a_stale_open_stays_open(self):
         claims = read_claims(code_with(CLAIMS, since={"3f2a9c1": ChangesSince(("src/auth/routes.py",), 2)}))
 
-        self.assertEqual(claims.summary, Summary_(verified=0, failed=1, open=1, stale=1))
+        self.assertEqual(claims.summary, Summary(verified=0, failed=1, open=1, stale=1))
 
     def test_when_git_does_not_know_the_verified_commit_every_verified_is_stale(self):
         summary = read_claims(code_with(CLAIMS, since={})).summary
 
-        self.assertEqual(summary, Summary_(verified=0, failed=1, open=1, stale=1))
+        self.assertEqual(summary, Summary(verified=0, failed=1, open=1, stale=1))
 
     def test_another_branch_s_desk_check_has_no_summary(self):
         code = code_with(CLAIMS)
@@ -170,7 +171,7 @@ class Summary(unittest.TestCase):
         self.assertIsNone(read_claims(code).summary)
 
     def test_its_line_names_the_four_counts_in_one_order_zeros_too(self):
-        self.assertEqual(str(Summary_(verified=4, failed=0, open=0, stale=0)),
+        self.assertEqual(summary_line(Summary(verified=4, failed=0, open=0, stale=0)),
                          "4 VERIFIED · 0 FAILED · 0 OPEN · 0 Stale")
 
 
