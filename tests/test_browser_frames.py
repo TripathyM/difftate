@@ -117,7 +117,7 @@ s = drafts.typeIn(s, proof.ask.key, "What moves?");
 
         self.assertEqual(got, [dict(BOX, frame="Frames 0:01.00–0:04.50")])
 
-    def test_a_box_on_a_proofs_video_shows_on_its_thumbnail_with_its_frame_time(self):
+    def test_a_box_on_a_proof_s_video_shows_on_its_thumbnail_with_its_frame_time(self):
         threads = [claim_thread(id, "Long numbers") for id in ("range", "other")]
         threads[0]["claimAnchor"].update(media={"path": VIDEO}, box=BOX, picture="ab" * 32, frame={"start": 1, "end": 4.5})
         threads[1]["claimAnchor"].update(media={"path": "/tmp/runs/1/other.webm"}, box=BOX, picture="ab" * 32, frame={"start": 2, "end": 2})
