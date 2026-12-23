@@ -1,0 +1,2 @@
+# Copy git-ignored files (.env, skills) from the main checkout into each new worktree.
+pre-start = "wt step copy-ignored"

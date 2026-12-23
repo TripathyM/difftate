@@ -26,4 +26,4 @@ Make a worktree with [worktrunk](https://github.com/max-sixty/worktrunk), from t
 wt switch --create <branch> --base origin/main --path ../difftate-worktrees/<branch> --no-cd
 ```
 
-Always give `--path`: without it, the worktree goes beside the repository. The new worktree needs the agent skills, which git ignores. If your worktrunk config doesn't copy ignored files, run `wt step copy-ignored` in the worktree. `bin/setup` downloads the skills instead: it is for a fresh clone, which has no checkout to copy from.
+Always give `--path`: without it, the worktree goes beside the repository. The hook in `.config/wt.toml` copies the agent skills, which git ignores, from the main checkout. `bin/setup` downloads them instead: it is for a fresh clone, which has no checkout to copy from. Worktrunk hooks for this repository go in `.config/wt.toml`, never in a global config.
