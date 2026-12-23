@@ -208,6 +208,19 @@ A thread, as every call returns it:
 
 - Offer it as text to copy into an agent session (or to a file the reviewer picks). It needs no coding agent and writes nothing.
 
+### 3.9 Share
+
+**What it is.** **Sharing** gives a review's open threads to another reviewer of the same branch, as a file: the reviewers' comments with their reviewer names, and the code they are on. Replies, notes, and resolved and dismissed threads are left out. It is not an export, which is for an agent session.
+
+**Calls.**
+
+- `GET /api/share` sends nothing. Returns `{"shared", "leftOut"}`. `shared` is the whole content of the file, as JSON: `{"version", "branch", "threads"}`. `leftOut` counts what isn't in it: `{"resolved", "dismissed", "replies", "notes"}` (threads, then the replies and notes of the open threads).
+
+**Rules.**
+
+- Write `shared` to the file unchanged: another difftate reads it. `difftate share <file>` does this in a terminal, so a viewer need not offer it.
+- Comments are in it as written: let the reviewer choose where the file goes. Sharing changes no thread.
+
 ### Calls that are not a capability
 
 - `POST /api/launch` sends `{}`. Returns `{"url"}`: a link that opens the browser viewer on the folder's review, with a single-use code. Your viewer can offer "open in the browser" with it.

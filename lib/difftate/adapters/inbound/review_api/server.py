@@ -100,6 +100,11 @@ watcher serves. Naming another base switches the folder's review to it.
                                         (its id, or its first 8 characters) it holds that thread alone,
                                         and the rest the same: 404 for none in the review, 400 for a
                                         blank one. It writes no event
+  GET   /api/share                      the review's open threads for another reviewer: {"shared" (the
+                                        file `difftate share` writes, whose format is in shared_file.py),
+                                        "leftOut": {"resolved", "dismissed" (threads), "replies",
+                                        "notes" (in the open threads)}}, each a count. It writes no
+                                        event
   POST  /api/launch                     a link to difftate's own page on the folder's review, with a
                                         new single-use launch code: {"url"}
   POST  /api/stop                       stop the watcher, after answering {"stopping": true}. Names
@@ -205,6 +210,7 @@ from ....core.review.model import AUTHOR_OF, CODING_AGENT, DIFFTATE, REVIEWER, S
 from .json_format import (NOTE_KINDS, BadRequest, agent_json, anchor_from_json, changeset_json, comment_json, done_json,
                           fields, mode_json, need, need_agent, need_bool, need_kind, need_mode, need_status, need_text,
                           a_name, a_thread_to_submit, review_path_json, submitted_json, thread_json)
+from .shared_file import shared_file_json
 
 MAX_BODY = 1 << 20
 _HERE = os.path.dirname(os.path.abspath(__file__))
@@ -577,6 +583,12 @@ def _handler(folders, token, login, default_reviewer, page_url, on_stop):
         name = a_name({k: v[0] for k, v in q.items()}, None, key="reply_name")
         return PlainText(s.review.export(folder, thread, name))
 
+    def get_share(s, q, p):
+        shared = s.review.share()
+        return {"shared": shared_file_json(shared, s.review.about["branch"]),
+                "leftOut": {"resolved": shared.resolved, "dismissed": shared.dismissed,
+                            "replies": shared.replies, "notes": shared.notes}}
+
     def post_submit(s, q, p):
         return submitted_json(s.review.submit(fields(p).get("author", "reviewer"), a_thread_to_submit(p)))
 
@@ -611,6 +623,7 @@ def _handler(folders, token, login, default_reviewer, page_url, on_stop):
         ("PUT", r"/api/agent", put_agent, True),
         ("POST", r"/api/submit", post_submit, True),
         ("GET", r"/api/export", get_export, True),
+        ("GET", r"/api/share", get_share, True),
         ("POST", r"/api/launch", post_launch, True),
         ("POST", r"/api/stop", post_stop, False),
     ]

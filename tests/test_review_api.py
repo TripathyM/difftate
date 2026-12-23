@@ -480,6 +480,9 @@ class TheReviewApi(unittest.TestCase):
         call("GET", f"/api/export?reply_folder={urllib.parse.quote(self.repo)}")
         call("GET", "/api/export?reply_name=security-pass")
         call("GET", "/api/export?reply_name=%20")
+        # Sharing: the open threads for another reviewer, and how much was left out
+        call("GET", "/api/share")
+        call("POST", "/api/share", {})
         call("PUT", "/api/mode", {"mode": "live", "author": "reviewer"})
         call("GET", "/api/mode")
         call("GET", "/api/export")
@@ -713,7 +716,7 @@ class TheReviewApiOnFakes(ServedOnFakes, unittest.TestCase):
         self.serve()
 
         for method, path in (("GET", "/api/review"), ("GET", "/api/threads"), ("PUT", "/api/view"),
-                             ("POST", "/api/submit"), ("GET", "/api/export")):
+                             ("POST", "/api/submit"), ("GET", "/api/export"), ("GET", "/api/share")):
             with self.subTest(path=path):
                 status, answer = self.ask(method, path, {} if method != "GET" else None, folder=False)
                 self.assertEqual(status, 400)

@@ -52,6 +52,7 @@ from .core.review.use_cases.set_agent_override import set_agent_override
 from .core.review.use_cases.set_done import set_done
 from .core.review.use_cases.set_mode import set_mode
 from .core.review.use_cases.set_status import set_status
+from .core.review.use_cases.share_review import share_review
 from .core.review.use_cases.start_run import start_run
 from .core.review.use_cases.submit import submit
 
@@ -118,6 +119,7 @@ def bind_review(store, code, history, about):
         read_agent_override=functools.partial(read_agent_override, store),
         submit=one_at_a_time(submit, store, notes, history),
         export=one_at_a_time(export_review, store, notes, code, reply_command),
+        share=one_at_a_time(share_review, store, notes),
         changeset=functools.partial(changeset, code),
         checked_out=functools.partial(checked_out, code),
         # For running the loop (Dispatch)
@@ -338,13 +340,15 @@ def main(argv):
 
 
 def difftate_main(argv):
-    """bin/difftate: `status` reads a review's Done state; `agent` says or sets who replies; `demo` makes the
-    demo review; `--guide` prints the viewer guide; anything else opens
+    """bin/difftate: `status` reads a review's Done state; `agent` says or sets who replies; `share` writes
+    the review's open threads to a file; `demo` makes the demo review; `--guide` prints the viewer guide; anything else opens
     the folder's review (starting the watcher if none runs) or stops the watcher."""
     if argv[:1] == ["status"]:
         return cli.run_status(argv[1:], wiring())
     if argv[:1] == ["agent"]:
         return cli.run_agent(argv[1:], wiring())
+    if argv[:1] == ["share"]:
+        return cli.run_share(argv[1:], wiring())
     if argv[:1] == ["demo"]:
         return cli.run_demo(argv[1:], wiring())
     if argv[:1] == ["--guide"]:
