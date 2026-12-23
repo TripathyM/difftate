@@ -11,6 +11,8 @@ Usage:
   difftate restart
   difftate agent [<name>]
   difftate log
+  difftate share <file>                         writes the review's open threads to a file, for another reviewer
+  difftate import <file>                        adds another reviewer's shared file to the review, held
   difftate demo                                 a throwaway demo review, to check a viewer against
   difftate --guide                              prints the viewer guide: how to build a viewer for your editor
   difftate status [--json] [--branch <branch>] [--base <branch>] [--cwd <path>]

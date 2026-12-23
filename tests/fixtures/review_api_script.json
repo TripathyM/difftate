@@ -6274,6 +6274,227 @@
  },
  {
   "request": [
+   "GET",
+   "/api/share",
+   null
+  ],
+  "status": 200,
+  "answer": {
+   "shared": {
+    "version": 1,
+    "branch": "feature",
+    "threads": [
+     {
+      "id": "<id-1>",
+      "anchor": {
+       "file": "app.py",
+       "side": "new",
+       "startLine": 2,
+       "endLine": 2,
+       "code": "    return f'hello {name}'",
+       "snapshot": "<hash-5>",
+       "view": ""
+      },
+      "comments": [
+       {
+        "id": "<id-2>",
+        "body": "Why an f-string?",
+        "time": "<time>",
+        "reviewer": "Test"
+       },
+       {
+        "id": "<id-15>",
+        "body": "And the name?",
+        "time": "<time>",
+        "reviewer": "Test"
+       },
+       {
+        "id": "<id-27>",
+        "body": "A follow-up, held too",
+        "time": "<time>",
+        "reviewer": "Test"
+       }
+      ]
+     },
+     {
+      "id": "<id-5>",
+      "anchor": {
+       "file": "long.py",
+       "side": "new",
+       "startLine": 20,
+       "endLine": 20,
+       "code": "line_18 = 180",
+       "snapshot": "<hash-9>",
+       "view": "unstaged"
+      },
+      "comments": [
+       {
+        "id": "<id-6>",
+        "body": "Why 180?",
+        "time": "<time>",
+        "reviewer": "Test"
+       }
+      ]
+     },
+     {
+      "id": "<id-7>",
+      "anchor": {
+       "file": "app.py",
+       "side": "new",
+       "startLine": 1,
+       "endLine": 1,
+       "code": "def greet(nam):",
+       "snapshot": "<hash-5>",
+       "view": ""
+      },
+      "comments": [
+       {
+        "id": "<id-8>",
+        "body": "Typo?",
+        "time": "<time>",
+        "reviewer": "Test"
+       }
+      ]
+     },
+     {
+      "id": "<id-9>",
+      "anchor": {
+       "file": "app.py",
+       "side": "old",
+       "startLine": 2,
+       "endLine": 2,
+       "code": "    return 'hi ' + name",
+       "snapshot": "<hash-4>",
+       "view": ""
+      },
+      "comments": [
+       {
+        "id": "<id-10>",
+        "body": "Why was this concatenated?",
+        "time": "<time>",
+        "reviewer": "Test"
+       }
+      ]
+     },
+     {
+      "id": "<id-11>",
+      "anchor": {
+       "file": "long.py",
+       "side": "new",
+       "startLine": 7,
+       "endLine": 8,
+       "code": "line_5 = 5\nline_6 = 6",
+       "snapshot": "<hash-9>",
+       "view": ""
+      },
+      "comments": [
+       {
+        "id": "<id-12>",
+        "body": "Why 5 and 6?",
+        "time": "<time>",
+        "reviewer": "Test"
+       }
+      ]
+     },
+     {
+      "id": "<id-13>",
+      "anchor": {
+       "file": "app.py",
+       "side": "new",
+       "startLine": 2,
+       "endLine": 2,
+       "code": "    return f'hello {name}'",
+       "snapshot": "<hash-5>",
+       "view": ""
+      },
+      "comments": [
+       {
+        "id": "<id-14>",
+        "body": "No code sent",
+        "time": "<time>",
+        "reviewer": "Test"
+       }
+      ]
+     },
+     {
+      "id": "<id-20>",
+      "anchor": null,
+      "comments": [
+       {
+        "id": "<id-21>",
+        "body": "Opened during a run",
+        "time": "<time>",
+        "reviewer": "Test"
+       }
+      ]
+     },
+     {
+      "id": "<id-23>",
+      "anchor": {
+       "file": "app.py",
+       "side": "new",
+       "startLine": 4,
+       "endLine": 4,
+       "code": "    return f'hello {name}'",
+       "snapshot": "<hash-11>",
+       "view": ""
+      },
+      "comments": [
+       {
+        "id": "<id-24>",
+        "body": "Shown before the import",
+        "time": "<time>",
+        "reviewer": "Test"
+       }
+      ]
+     },
+     {
+      "id": "<id-25>",
+      "anchor": null,
+      "comments": [
+       {
+        "id": "<id-26>",
+        "body": "Held until I submit",
+        "time": "<time>",
+        "reviewer": "Test"
+       }
+      ]
+     },
+     {
+      "id": "<id-28>",
+      "anchor": null,
+      "comments": [
+       {
+        "id": "<id-29>",
+        "body": "Held, then live",
+        "time": "<time>",
+        "reviewer": "Test"
+       }
+      ]
+     }
+    ]
+   },
+   "leftOut": {
+    "resolved": 1,
+    "dismissed": 0,
+    "replies": 2,
+    "notes": 2
+   }
+  }
+ },
+ {
+  "request": [
+   "POST",
+   "/api/share",
+   {}
+  ],
+  "status": 405,
+  "answer": {
+   "error": "method not allowed"
+  }
+ },
+ {
+  "request": [
    "PUT",
    "/api/mode",
    {
@@ -6769,6 +6990,285 @@
   "status": 403,
   "answer": {
    "error": "only a reviewer chooses the agent of a review"
+  }
+ },
+ {
+  "request": [
+   "POST",
+   "/api/import",
+   {
+    "shared": {
+     "version": 1,
+     "branch": "feature",
+     "threads": [
+      {
+       "id": "<id-30>",
+       "anchor": {
+        "file": "app.py",
+        "side": "new",
+        "startLine": 2,
+        "endLine": 2,
+        "code": "",
+        "snapshot": null,
+        "view": ""
+       },
+       "comments": [
+        {
+         "id": "<id-31>",
+         "body": "Why greet at all?",
+         "time": "<time>",
+         "reviewer": "Ann"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "status": 409,
+  "answer": {
+   "error": "the review is live, so imported comments would go to the coding agent at once: change it to batched first"
+  }
+ },
+ {
+  "request": [
+   "PUT",
+   "/api/mode",
+   {
+    "mode": "batched"
+   }
+  ],
+  "status": 200,
+  "answer": {
+   "mode": "batched",
+   "held": [],
+   "submitted": []
+  }
+ },
+ {
+  "request": [
+   "POST",
+   "/api/import",
+   {
+    "shared": {
+     "version": 1,
+     "branch": "feature",
+     "threads": [
+      {
+       "id": "<id-30>",
+       "anchor": {
+        "file": "app.py",
+        "side": "new",
+        "startLine": 2,
+        "endLine": 2,
+        "code": "",
+        "snapshot": null,
+        "view": ""
+       },
+       "comments": [
+        {
+         "id": "<id-31>",
+         "body": "Why greet at all?",
+         "time": "<time>",
+         "reviewer": "Ann"
+        }
+       ]
+      }
+     ]
+    },
+    "author": "agent"
+   }
+  ],
+  "status": 403,
+  "answer": {
+   "error": "only a reviewer imports a shared review"
+  }
+ },
+ {
+  "request": [
+   "POST",
+   "/api/import",
+   {
+    "shared": {
+     "version": 1,
+     "branch": "other",
+     "threads": [
+      {
+       "id": "<id-30>",
+       "anchor": {
+        "file": "app.py",
+        "side": "new",
+        "startLine": 2,
+        "endLine": 2,
+        "code": "",
+        "snapshot": null,
+        "view": ""
+       },
+       "comments": [
+        {
+         "id": "<id-31>",
+         "body": "Why greet at all?",
+         "time": "<time>",
+         "reviewer": "Ann"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "status": 409,
+  "answer": {
+   "error": "the file is for the branch 'other', and this review is of 'feature'"
+  }
+ },
+ {
+  "request": [
+   "POST",
+   "/api/import",
+   {
+    "shared": {
+     "version": 2,
+     "branch": "feature",
+     "threads": [
+      {
+       "id": "<id-30>",
+       "anchor": {
+        "file": "app.py",
+        "side": "new",
+        "startLine": 2,
+        "endLine": 2,
+        "code": "",
+        "snapshot": null,
+        "view": ""
+       },
+       "comments": [
+        {
+         "id": "<id-31>",
+         "body": "Why greet at all?",
+         "time": "<time>",
+         "reviewer": "Ann"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "status": 400,
+  "answer": {
+   "error": "the file is from a newer difftate: it has format version 2, and this one reads version 1. Update difftate first"
+  }
+ },
+ {
+  "request": [
+   "POST",
+   "/api/import",
+   {
+    "shared": {
+     "version": 1,
+     "branch": "feature",
+     "threads": [
+      {
+       "id": "<id-30>",
+       "anchor": {
+        "file": "app.py",
+        "side": "new",
+        "startLine": 2,
+        "endLine": 2,
+        "code": "",
+        "snapshot": null,
+        "view": ""
+       },
+       "comments": [
+        {
+         "id": "<id-31>",
+         "body": "Why greet at all?",
+         "time": "<time>",
+         "reviewer": "Ann"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "status": 200,
+  "answer": {
+   "threads": 1,
+   "comments": 1,
+   "reviewers": [
+    "Ann (imported)"
+   ],
+   "closed": 0,
+   "outdated": 0
+  }
+ },
+ {
+  "request": [
+   "GET",
+   "/api/mode",
+   null
+  ],
+  "status": 200,
+  "answer": {
+   "mode": "batched",
+   "held": [
+    "<id-30>"
+   ]
+  }
+ },
+ {
+  "request": [
+   "POST",
+   "/api/import",
+   {
+    "shared": {
+     "version": 1,
+     "branch": "feature",
+     "threads": [
+      {
+       "id": "<id-30>",
+       "anchor": {
+        "file": "app.py",
+        "side": "new",
+        "startLine": 2,
+        "endLine": 2,
+        "code": "",
+        "snapshot": null,
+        "view": ""
+       },
+       "comments": [
+        {
+         "id": "<id-31>",
+         "body": "Why greet at all?",
+         "time": "<time>",
+         "reviewer": "Ann"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "status": 200,
+  "answer": {
+   "threads": 0,
+   "comments": 0,
+   "reviewers": [],
+   "closed": 0,
+   "outdated": 0
+  }
+ },
+ {
+  "request": [
+   "GET",
+   "/api/import",
+   null
+  ],
+  "status": 405,
+  "answer": {
+   "error": "method not allowed"
   }
  },
  {

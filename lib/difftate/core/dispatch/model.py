@@ -14,7 +14,7 @@ writes the progress notes from them, through the Review.
 from __future__ import annotations
 
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Callable, Collection, Dict, FrozenSet, List, Optional, Sequence, Set, Union
 
 from ..review.model import ListedThread, Thread
@@ -183,8 +183,13 @@ def waiting(listed: Sequence[ListedThread]) -> List[Thread]:
 
 def not_held(listed: Sequence[ListedThread]) -> List[Thread]:
     """The threads a run's prompt may show: a held one is left out in full,
-    its earlier conversation too, until the reviewer submits it."""
-    return [t.thread for t in listed if t.state != "held"]
+    its earlier conversation too, until the reviewer submits it. So is an
+    imported comment that wasn't submitted, on a resolved or dismissed thread
+    (ADR 0013), and a thread with nothing else."""
+    shown = [t.thread if not t.unsubmitted else
+             replace(t.thread, comments=tuple(c for c in t.thread.comments if c.id not in t.unsubmitted))
+             for t in listed if t.state != "held"]
+    return [t for t in shown if t.comments]
 
 
 def queued(listed: Sequence[ListedThread]) -> List[Thread]:

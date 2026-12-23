@@ -30,6 +30,7 @@ from .options import USAGE, Exit, interval_of, parse
 STOPPING_S = 30
 # How often `difftate log` looks for new lines
 LOG_POLL_S = 0.2
+NOT_RUNNING = "No difftate is running: run `difftate` in a terminal"
 
 
 def with_folder(path, folder, base=""):
@@ -42,10 +43,16 @@ def said(answer, status):
     return (answer.get("error") if isinstance(answer, dict) else None) or status
 
 
-def ask(wiring, method, path, payload=None):
-    """The review API's answer: (status, JSON); raises Exit when it can't be asked."""
+def count(n, one, many=None):
+    """<n> and its noun: "1 reply", "2 replies"."""
+    return f"{n} {one if n == 1 else many or one + 's'}"
+
+
+def ask(wiring, method, path, payload=None, **kwargs):
+    """The review API's answer: (status, JSON); raises Exit when it can't be asked.
+    <kwargs>: timeout, in seconds, when it may take longer than most."""
     try:
-        return wiring.ask_running_watcher(wiring.difftate_home, method, path, payload)
+        return wiring.ask_running_watcher(wiring.difftate_home, method, path, payload, **kwargs)
     except (OSError, ValueError, KeyError) as e:
         raise Exit(1, f"Error: difftate is running, but it didn't answer ({e})")
 

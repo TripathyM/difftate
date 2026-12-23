@@ -114,13 +114,15 @@ console.log(JSON.stringify({show}));""")
         # A name alone could pose as the other role (#326)
         first = a_thread()["comments"][0]
         reply = dict(first, author="agent", kind="reply")
-        named = [first, dict(reply, id="c2", by="security-pass", via="session")]
+        named = [first, dict(reply, id="c2", by="security-pass", via="session"),
+                 dict(first, id="c3", by="Ann (imported)")]
         unnamed = [dict(first, by=None), dict(reply, id="c2", by=None)]
 
         shown = [[(c["who"], c["agent"]) for c in self.card(a_thread(comments=comments))["comments"]]
                  for comments in (named, unnamed)]
 
-        self.assertEqual(shown, [[("reviewer Test", False), ("agent security-pass", True)],
+        self.assertEqual(shown, [[("reviewer Test", False), ("agent security-pass", True),
+                                  ("reviewer Ann (imported)", False)],
                                  [("Reviewer", False), ("Coding agent", True)]])
 
     def test_a_note_of_many_lines_shows_its_first_and_unfolds_the_rest(self):

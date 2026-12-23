@@ -111,6 +111,36 @@ dt-export ~/work/app # the review of that folder, from anywhere: the reply comma
 
 The session replies with `dt-reply <thread> "<answer>"` (the export's command, with `--folder <folder>` when you gave one). Outside a run, `dt-reply` finds the watcher the same way, naming its folder, and posts the answer through the review API: it shows as the coding agent's reply, with no progress note, and the thread becomes `replied`. It may reply to any thread of the review, open, resolved or dismissed, and changes no thread status. `<thread>` is the 8 characters the export shows, or the whole id; an id that isn't in the review is refused. With no running difftate it says so and exits 1, posting nothing: `dt-reply` never writes the review itself. Inside a run (`DT_RUN_DIR` set) it works as before, through the run's folder, and never reaches the review API.
 
+## Share with another reviewer
+
+To give your comments to another reviewer of the same branch, who has their own difftate, write the review's open threads to a file and send it however you like ([ADR 0013](docs/adr/0013-a-review-is-shared-as-a-file.md)):
+
+```sh
+difftate share ~/greeting-review.json # the review of the folder you are in, live or batched
+```
+
+The file is JSON: a format version, the branch, and each open thread (general ones too) with its id, its anchor (file, side, lines, the view it was written in, the code, and git's id for that version of the file) and the reviewers' comments, a reviewing agent's too, each with its id, text, time and reviewer name. Resolved and dismissed threads, replies, notes and commit messages are left out, and so are difftate's folder paths. The command prints how many threads it wrote, and how many threads, replies and notes it left out.
+
+**Comment text goes in as written**, with the code the comments are on: a path, a name or a secret someone put in a comment is in the file. Read it before you send it.
+
+Sharing changes no thread. It asks the one watcher, so it must be running; with none, it says "No difftate is running: run `difftate` in a terminal", exits 1 and writes nothing. It never writes over a file that is already there. It refuses a review an import would refuse, and says why: a thread on a file outside the repository, or more than 4 MiB of open threads. Write the file outside the repository: inside, it is a new file in the changeset. Inside a run (`DT_RUN_DIR` set) it is refused, as `dt-export` is. The same data is `GET /api/share`.
+
+### Import what another reviewer shared
+
+To add their threads to your own review of the same branch:
+
+```sh
+difftate import ~/greeting-review.json # into the review of the folder you are in, which must be batched
+```
+
+**Read the imported comments before you submit.** Someone else wrote them, and a submit sends them to your coding agent, which edits files. Everything imported is held and no run starts, but a plain submit, or a change to live, sends the held imported threads with your own; to send only one, submit that thread alone. In a live review nothing is held, so opening a thread again there sends its imported comments. Each reviewer name ends with "(imported)", in the viewers and in the coding agent's prompt: it is what the file says, not proof of who wrote it.
+
+The command prints how many comments and new threads it added, and from whom. Only what your review doesn't have yet is added, by id: importing the same file again adds nothing, and a newer file adds its new threads and comments. An open thread that gets a comment is held again. No thread status and no reply changes, so a comment on a thread you resolved is added there and the thread stays resolved. No run sees that comment until you open the thread and submit it: a submit of your other threads doesn't send it. The same goes for a comment imported while a run works on its thread, which is held once the run ends.
+
+Your checkout need not be at their commit. A thread moves to its code's lines when your repository has the version of the file they reviewed; otherwise the shared code is compared with the same lines. When it differs, or the file is gone, the thread is outdated from the start and shows the shared code.
+
+It refuses, with the reason and with nothing imported: a live review (change it to batched in a viewer first), a file for another branch, one with a newer format version, one it can't read in full or whose ids clash with your review's, and one larger than 4 MiB. Like `difftate share`, it needs the watcher running, and is refused inside a run. The same call is `POST /api/import`.
+
 ## The agent list
 
 The coding agents that can reply are listed in one file on the machine, `~/.difftate/agents.toml` (`$DIFFTATE_HOME/agents.toml`): each entry a name, the coding agent (`tool`: `claude` or `opencode`), the command (`cmd`: a program on `PATH`, or its full path, not a shell alias or function), the environment it needs (`env`, optional) and a model (`model`, optional: the coding agent's own default when empty). `tool` and `cmd` are required. **There is no default coding agent:** with no `agents.toml`, `difftate` says so and opens the review, where you can read and comment, but each run is refused, naming the file to write. A list with one agent needs no `default` line; a list with two or more does. The [install](INSTALL.md#5-the-agent-list) asks which agents reply and writes the file.
@@ -222,7 +252,7 @@ The plugin only adds: it maps no key that is mapped already (it says which optio
 | `lib/difftate/core/dispatch/` | Dispatch: the loop, one run at a time, the queued and progress notes, the prompt (`prompt.py`) |
 | `lib/difftate/adapters/outbound/coding_agents/` | Claude Code and OpenCode: command line, model, sandbox settings, and the reader of each one's JSON event stream. `reply_channel/` is the run's folder that `dt-reply` writes to |
 | `lib/difftate/adapters/outbound/terminal/` | The watcher log's lines for Dispatch |
-| `lib/difftate/adapters/inbound/review_api/` | The [review API](#review-api) (`server.py`, the thread format in `json_format.py`) and, in `web/`, difftate's own browser viewer, which reads and writes the review through it |
+| `lib/difftate/adapters/inbound/review_api/` | The [review API](#review-api) (`server.py`, the thread format in `json_format.py`, the shared file's format in `shared_file.py`) and, in `web/`, difftate's own browser viewer, which reads and writes the review through it |
 | `lib/difftate/adapters/outbound/` | The other driven adapters: `local_store/` and `memory_store/` keep the review, `history_files/` records the review history, `git/` reads the code |
 | `tests/` | Watcher tests: a temporary repository, the real watcher, a fake coding agent. See [Tests](#tests) |
 | `lua/difftate/`, `plugin/difftate.lua` | The Neovim viewer: a lazy.nvim plugin. See [Review in Neovim](#review-in-neovim) |
@@ -284,7 +314,7 @@ The watcher prints `Model: <name> (from the agent list)` (or `Model: CLI default
 
 ### Command line (`difftate --help`)
 
-`difftate [<view>] [--base <branch>] [--open browser|nvim|both|none]` and `--cwd` (a folder of the repository); `difftate --guide` (the [viewer guide](docs/viewer-guide.md)); `difftate agent [<name>]`; `difftate stop`; `difftate status`. Who replies is the agent list's, not an option. `difftate-watch.py --help` lists the watcher process's own flag, which `difftate` passes it.
+`difftate [<view>] [--base <branch>] [--open browser|nvim|both|none]` and `--cwd` (a folder of the repository); `difftate --guide` (the [viewer guide](docs/viewer-guide.md)); `difftate agent [<name>]`; `difftate share <file>` and `difftate import <file>` ([share](#share-with-another-reviewer)); `difftate stop`; `difftate status`. Who replies is the agent list's, not an option. `difftate-watch.py --help` lists the watcher process's own flag, which `difftate` passes it.
 
 ### Internal env vars (set by the watcher, don't set yourself)
 
@@ -372,11 +402,13 @@ The watcher (the latest Python, nothing else) serves the **review API** on `127.
 | `GET /api/agent` | Who replies in this review: `agent` (its name), `source` (`review` for an override, else `repository` or `machine`) and `names` (the machine's agent list) |
 | `PUT /api/agent` | Choose the agent for this review: `agent` (a name on the list, or `null`/`""` to clear it). Answers as `GET /api/agent`; 400, naming the list, for a name that isn't on it. A run in flight keeps its agent |
 | `GET /api/export?thread=<id>&reply_folder=<folder>` | The [export](#export) of the review as `text/plain`; with a `reply_folder`, its reply command names that folder; with a `thread` (its id or its first 8 characters), only that thread (404 when the review has none, 400 when blank). Writes no event |
+| `GET /api/share` | The review's open threads for [another reviewer](#share-with-another-reviewer): `shared`, the content of the file `difftate share` writes, and `leftOut`, the number of `resolved` and `dismissed` threads, `replies` and `notes` left out of it. Writes no event. 409 for threads an import would refuse |
+| `POST /api/import` | Add a [shared file](#import-what-another-reviewer-shared) to a batched review: `shared` (its content). The threads and comments the review doesn't have yet are added, held. Answers the numbers of `threads` (new ones) and `comments` added, the `reviewers` they are from, how many comments are on a thread that isn't open (`closed`) and how many new threads are `outdated`. Refused, with nothing added: a file that isn't as `GET /api/share` gives it, or has a newer format (400); a live review, another branch's file, or ids that clash (409); more than 4 MiB (413; any other request, 1 MiB) |
 | `POST /api/launch` | A link to the browser viewer on the review, with a single-use launch code: `url` |
 | `POST /api/stop` | Stop the watcher (it answers first). `difftate stop` sends this. A run in flight ends failed "(the watcher stopped)". Names no folder |
 | `POST /api/submit` | Submit a batched review: its held threads go to the coding agent as one run (queued while a run is busy). Answers as `PUT /api/mode`; `submitted: []` when nothing was held, and no run starts. With `thread` (a thread's full id), only that held thread is submitted: the review stays batched and the others stay `held`. Refused, with nothing submitted: a thread that isn't held (409), one the review doesn't have (404), a null or blank `thread` (400) |
 
-Opening a thread, setting its status, changing the review mode, choosing the agent and submitting take an optional `author`, which must be `reviewer`: anyone else gets 403. That enforces the review's rules for difftate's own callers; it isn't a security check (the token is).
+Opening a thread, setting its status, changing the review mode, choosing the agent, importing and submitting take an optional `author`, which must be `reviewer`: anyone else gets 403. That enforces the review's rules for difftate's own callers; it isn't a security check (the token is).
 
 Opening a thread, adding a comment and setting the thread status also take an optional `reviewer`: the **reviewer name**, which says which reviewer wrote the comment or changed the status (one line of text, at most 100 characters). Give each reviewing agent its own name, such as `security-bot`. Without one, the name is the repository's `git config user.name`, so your own viewers need nothing. The name is what the caller says: any token holder can give any name. Each comment comes back with its `by` (`null` for a note, or a comment or reply with no name): a reply's `by` is its **agent name** (a run's agent in the agent list, or the `dt-export --name` of a session), and its `via` says whether it came from a `run` or a `session`. Show `by` after `author`, never alone. Each thread with `statusBy`, the name of its last status change. The prompt shows the coding agent each comment's reviewer name, and the review history keeps it. Threads come back in difftate's own format:
 

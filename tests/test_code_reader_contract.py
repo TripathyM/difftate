@@ -21,7 +21,7 @@ sys.path.insert(0, os.path.join(ROOT, "tests"))
 
 from core_fakes import FakeClock, FakeCode  # noqa: E402
 from difftate.adapters.outbound.git import GitCodeReader, repository, diff_hashes as diff_hashes_of, forget_kept_snapshots  # noqa: E402
-from difftate.core.changes.model import FileInView, Hunk  # noqa: E402
+from difftate.core.changes.model import FileInView, Hunk, LinesOfFile  # noqa: E402
 from difftate.core.review.model import NotFound  # noqa: E402
 
 BASE = "def greet(name):\n    return 'hi ' + name\n"
@@ -153,6 +153,16 @@ class CodeReaderContract:
         self.assertEqual(self.code.code_on_lines(self.now(), 2, 3), "line_2 = 2\nline_3 = 3")
         self.assertIsNone(self.code.code_on_lines(self.now(), 20, 21))
 
+    def test_the_code_on_the_lines_of_many_files_at_once(self):
+        long, app = self.now(), self.now(FileInView("app.py", "old"))
+        first, second, past_the_end = LinesOfFile(long, 2, 3), LinesOfFile(long, 20, 20), LinesOfFile(long, 20, 21)
+        other, lost, no_id = LinesOfFile(app, 1, 1), LinesOfFile(LOST, 1, 1), LinesOfFile("--help", 1, 1)
+
+        self.assertEqual(self.code.code_on_lines_of([first, lost, second, other, no_id, past_the_end]), {
+            first: "line_2 = 2\nline_3 = 3", second: "line_20 = 20", past_the_end: None,
+            other: "def greet(name):", lost: None, no_id: None})
+        self.assertEqual(self.code.code_on_lines_of([]), {})
+
     # ── The checked-out branch ───────────────────────────────────────────────
     def test_the_reviews_branch_is_checked_out_until_another_one_is(self):
         self.assertTrue(self.code.on_branch())
@@ -199,6 +209,10 @@ class CodeReaderContract:
         self.assertEqual(self.code.code_on_lines(versions["app.py"].old, 2, 2), "    return 'hi ' + name")
         self.assertEqual(self.code.code_on_lines(versions["long.py"].new, 20, 20), "line_20 = 20")
         self.assertIsNone(versions["long.py"].old, "a new file has no old side")
+
+    def test_a_view_is_all_changes_staged_unstaged_or_a_commit_here(self):
+        self.assertEqual([v for v in ("", "staged", "unstaged", "HEAD", "no-such-commit", "--help")
+                          if self.code.has_view(v)], ["", "staged", "unstaged", "HEAD"])
 
     def test_a_view_that_names_no_commit_is_not_found(self):
         with self.assertRaises(NotFound):
@@ -327,6 +341,29 @@ class InAGitRepository:
 
 
 class TheGitAdapter(InAGitRepository, CodeReaderContract, unittest.TestCase):
+    def test_a_folder_where_the_file_was_and_a_file_where_its_folder_was_mean_it_is_gone(self):
+        os.makedirs(os.path.join(self.repo, "folder"))
+        folder, inside_a_file = FileInView("folder", "new"), FileInView("long.py/old.py", "new")
+
+        self.assertEqual(self.code.versions([folder, inside_a_file]), {folder: None, inside_a_file: None})
+
+    def test_the_code_on_many_lines_is_read_with_one_git_process(self):
+        places, popen, started = [LinesOfFile(self.now(), n, n) for n in range(1, 21)], subprocess.Popen, []
+
+        def counting(*args, **kwargs):
+            started.append(args)
+            return popen(*args, **kwargs)
+        with mock.patch("subprocess.Popen", counting):
+            self.assertEqual(len(self.code.code_on_lines_of(places)), 20)
+
+        self.assertEqual(len(started), 1)
+
+    def test_the_code_on_lines_reads_a_commit_as_no_file_and_the_next_file_all_the_same(self):
+        self.write("crlf.py", "a = 1\r\nb = 2\r\n")
+        commit, crlf = LinesOfFile(self.output("rev-parse", "HEAD"), 1, 1), LinesOfFile(self.now(FileInView("crlf.py", "new")), 2, 2)
+
+        self.assertEqual(self.code.code_on_lines_of([commit, crlf]), {commit: None, crlf: "b = 2"})
+
     def test_the_review_path_is_read_at_the_top_of_the_checked_out_folder(self):
         os.makedirs(os.path.join(self.repo, "sub"))
         self.write("sub/review-path.md", "## 1 `long.py`\n")

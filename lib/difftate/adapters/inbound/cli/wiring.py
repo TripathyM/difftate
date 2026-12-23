@@ -40,7 +40,7 @@ class Wiring:
     difftate_folder(cwd): the checked-out folder <cwd> is in, as (the
         repository's difftate folder, shared by its worktrees: the reviews; its
         top folder), or None outside one.
-    running_watcher(home), ask_running_watcher(home, method, path, payload):
+    running_watcher(home), ask_running_watcher(home, method, path, payload, timeout):
         the one watcher serving the review API from <home>: its pid, or None;
         and a call to it: (status, JSON or text).
     start_watcher(args): start the watcher in the background with its options
