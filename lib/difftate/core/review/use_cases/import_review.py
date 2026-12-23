@@ -14,7 +14,7 @@ from typing import Dict, List, Optional, Sequence, Tuple, Union
 from ...changes.model import (OUTDATED, FileInView, Moved, Outdated, moved_or_outdated, moved_or_outdated_by_code,
                               same_code)
 from ...changes.ports import ForReadingTheCode
-from ..model import (Anchor, CommentAdded, CouldNotRead, NotesInProgress, Placed, Review, Thread, ThreadOpened,
+from ..model import (Anchor, CommentAdded, Conflict, CouldNotRead, NotesInProgress, Placed, Review, Thread, ThreadOpened,
                      ThreadOutdated, lasting)
 from ..ports import ForKeepingTheReview, ForRecordingReviewHistory
 
@@ -34,12 +34,16 @@ class ImportedReview:
 
 
 def import_review(store: ForKeepingTheReview, notes: NotesInProgress, code: ForReadingTheCode,
-                  history: ForRecordingReviewHistory, author: str, shared: Sequence[Thread]) -> ImportedReview:
-    """<author> adds the <shared> threads and comments the review doesn't have
-    yet. Raises NotAllowed for anyone but a reviewer, Conflict for a live
+                  history: ForRecordingReviewHistory, branch: str, author: str, of: str,
+                  shared: Sequence[Thread]) -> ImportedReview:
+    """<author> adds the <shared> threads and comments, of a file for the branch
+    <of>, that this review of <branch> doesn't have yet. Raises NotAllowed for
+    anyone but a reviewer, Conflict for a file of another branch, for a live
     review, for one whose branch isn't checked out and for ids that clash with
     this review's, and CouldNotRead when the code can't be read or the import
     can't be kept; nothing is added then."""
+    if of != branch:
+        raise Conflict(f"the file is for the branch {of!r}, and this review is of {branch!r}")
     review = Review.from_events(store.load() + notes.events())
     here = {t.id for t in review.threads()}
     on_branch = code.on_branch()
@@ -68,7 +72,10 @@ def _placed(code: ForReadingTheCode, anchors: Dict[str, Anchor]) -> Dict[str, Pl
     """Where each thread ({its id: its shared anchor}) goes in this checkout.
 
     A thread is looked for in its view, then in all changes: HEAD~1 may be
-    another commit here, and the sharer's staged changes are only theirs."""
+    another commit here, and the sharer's staged changes are only theirs. A
+    view this checkout doesn't have is read as all changes."""
+    here = {view: view if code.has_view(view) else "" for view in {a.view for a in anchors.values()}}
+    anchors = {tid: replace(a, view=here[a.view]) for tid, a in anchors.items()}
     sides = {tid: [FileInView(a.file, a.side, view) for view in dict.fromkeys((a.view, ""))]
              for tid, a in anchors.items()}
     now = code.versions(list(dict.fromkeys(f for files in sides.values() for f in files)))

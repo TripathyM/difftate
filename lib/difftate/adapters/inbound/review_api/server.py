@@ -104,7 +104,8 @@ watcher serves. Naming another base switches the folder's review to it.
                                         file `difftate share` writes, whose format is in shared_file.py),
                                         "leftOut": {"resolved", "dismissed" (threads), "replies",
                                         "notes" (in the open threads)}}, each a count. It writes no
-                                        event
+                                        event. 409, naming the thread, for one an import would refuse (its
+                                        file is outside the repository), or threads over an import's limit
   POST  /api/import                     add another reviewer's shared file to the review: {"shared" (the
                                         file's content, as /api/share gives it), "author" (default
                                         reviewer)}. It adds the threads and comments the review doesn't
@@ -220,10 +221,9 @@ from ....core.review.model import AUTHOR_OF, CODING_AGENT, DIFFTATE, REVIEWER, S
 from .json_format import (NOTE_KINDS, BadRequest, agent_json, anchor_from_json, changeset_json, comment_json, done_json,
                           fields, imported_json, mode_json, need, need_agent, need_bool, need_kind, need_mode, need_status, need_text,
                           a_name, a_thread_to_submit, review_path_json, submitted_json, thread_json)
-from .shared_file import shared_file_json, shared_threads
+from .shared_file import MAX_IMPORT, read_shared_file, shared_file_json
 
 MAX_BODY = 1 << 20
-MAX_IMPORT = 4 << 20  # a shared file holds a whole review's open threads, with their code
 _HERE = os.path.dirname(os.path.abspath(__file__))
 # The browser viewer's files: (path on disk, Content-Type).
 PAGE_FILES = {
@@ -602,18 +602,8 @@ def _handler(folders, token, login, default_reviewer, page_url, on_stop):
                             "replies": shared.replies, "notes": shared.notes}}
 
     def post_import(s, q, p):
-        views = {}  # each view the file names: as this checkout knows it
-
-        def view_here(given):
-            if given not in views:
-                try:
-                    views[given] = s.shown.check(given)
-                except NotFound:  # a commit this checkout doesn't have: look in all changes
-                    views[given] = ""
-            return views[given]
-
-        shared = shared_threads(need(p, "shared"), s.review.about["branch"], view_here)
-        return imported_json(s.review.import_review(fields(p).get("author", "reviewer"), shared))
+        of, shared = read_shared_file(need(p, "shared"))
+        return imported_json(s.review.import_review(fields(p).get("author", "reviewer"), of, shared))
 
     def post_submit(s, q, p):
         return submitted_json(s.review.submit(fields(p).get("author", "reviewer"), a_thread_to_submit(p)))

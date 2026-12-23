@@ -121,7 +121,7 @@ def bind_review(store, code, history, about):
         submit=one_at_a_time(submit, store, notes, history),
         export=one_at_a_time(export_review, store, notes, code, reply_command),
         share=one_at_a_time(share_review, store, notes),
-        import_review=one_at_a_time(import_review, store, notes, code, history),
+        import_review=one_at_a_time(import_review, store, notes, code, history, about["branch"]),
         changeset=functools.partial(changeset, code),
         checked_out=functools.partial(checked_out, code),
         # For running the loop (Dispatch)

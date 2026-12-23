@@ -67,6 +67,11 @@ class ForReadingTheCode(Protocol):
         ...
 
     # ── The changeset ────────────────────────────────────────────────────────
+    def has_view(self, view: str) -> bool:
+        """Whether <view> is a view here: "" (all changes), staged, unstaged, or
+        a commit this checkout has."""
+        ...
+
     def changeset(self, view: str) -> Changeset:
         """The review's changeset in <view> ("" for all changes), with the
         versions it shows of each file: each one it names can be read later

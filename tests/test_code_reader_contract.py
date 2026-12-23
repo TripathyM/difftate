@@ -200,6 +200,10 @@ class CodeReaderContract:
         self.assertEqual(self.code.code_on_lines(versions["long.py"].new, 20, 20), "line_20 = 20")
         self.assertIsNone(versions["long.py"].old, "a new file has no old side")
 
+    def test_a_view_is_all_changes_staged_unstaged_or_a_commit_here(self):
+        self.assertEqual([v for v in ("", "staged", "unstaged", "HEAD", "no-such-commit", "--help")
+                          if self.code.has_view(v)], ["", "staged", "unstaged", "HEAD"])
+
     def test_a_view_that_names_no_commit_is_not_found(self):
         with self.assertRaises(NotFound):
             self.code.changeset("no-such-commit")

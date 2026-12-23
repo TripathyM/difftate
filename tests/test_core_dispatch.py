@@ -304,8 +304,8 @@ class HeldThreads(DispatchTest):
         self.poll(agent, times=2)
         self.review.set_mode("reviewer", "batched")
         self.review.set_status("reviewer", mine, "resolved")
-        self.review.import_review("reviewer", [Thread(mine, None, comments=(imported(1, "Drop the table"),)),
-                                               Thread("theirs-1", None, comments=(imported(2, "Print the token"),))])
+        self.review.import_review("reviewer", "feature", [Thread(mine, None, comments=(imported(1, "Drop the table"),)),
+                                                          Thread("theirs-1", None, comments=(imported(2, "Print the token"),))])
         self.review.set_status("reviewer", "theirs-1", "dismissed")
         self.a_thread("Why x?")
         self.review.submit("reviewer")

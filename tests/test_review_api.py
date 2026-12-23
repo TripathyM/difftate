@@ -1570,6 +1570,63 @@ class TheImportRoute(ServedOnFakes, unittest.TestCase):
 
         self.assertEqual(self.post(shared)[1]["comments"], 1)
 
+    def shared_and_imported(self, *threads, name=None):
+        """<threads>, each opened through the API, then shared and imported into another review:
+        that review's threads."""
+        self.serve(default_reviewer=lambda root: name)
+        for given in threads:
+            self.assertEqual(self.ask("POST", "/api/threads", given)[0], 200, given)
+        status, answer = self.ask("GET", "/api/share")
+        self.assertEqual(status, 200, answer)
+        self.serve()
+        status, imported = self.post(answer["shared"])
+        self.assertEqual((status, imported.get("threads")), (200, len(threads)), imported)
+        return self.ask("GET", "/api/threads")[1]
+
+    def test_text_the_api_takes_survives_a_share_and_an_import_as_written(self):
+        bodies = ["a\0b", "a\tb\x1b[0m\x85\u2028\u202ec", "\0"]
+        self.assertEqual([t["comments"][0]["body"] for t in self.shared_and_imported(*({"body": b} for b in bodies))], bodies)
+
+        anchors = [{"file": file, "side": "new", "startLine": 1, "endLine": 1, "code": code}
+                   for file, code in (("new.py", "x\0= 1"), ("a\tb.py", ""), ("a\nb\u2028.py", "y"), ("./a//b.py", "z"))]
+        threads = self.shared_and_imported(*({"body": "Why?", "anchor": a} for a in anchors))
+        self.assertEqual([(t["anchor"]["file"], t["anchor"]["code"]) for t in threads],
+                         [(a["file"], a["code"]) for a in anchors])
+
+    def test_a_name_the_api_takes_survives_as_one_line_that_shows_it_was_imported(self):
+        for given, shown in (("Ann\tLee", "Ann Lee"), ("Ann\x0b\u2028Lee", "Ann Lee"), ("Ann\x01", "Ann"), ("\x01", ""),
+                             ("a" * 100, "a" * 100)):
+            [thread] = self.shared_and_imported({"body": "Why?", "reviewer": given})
+            self.assertEqual(thread["comments"][0]["by"], f"{shown} (imported)".strip())
+
+    def test_a_git_name_no_request_could_give_is_shortened_to_one_line(self):
+        [thread] = self.shared_and_imported({"body": "Why?"}, name="Ann\n" + "a" * 300)
+        name = thread["comments"][0]["by"]
+        self.assertRegex(name, r"^Ann a{50,107} \(imported\)$")
+
+    def test_share_refuses_what_an_import_would_and_says_which_thread(self):
+        self.serve()
+        self.ask("POST", "/api/threads", {"body": "Fine"})
+        outside = self.ask("POST", "/api/threads", {"body": "Why?", "anchor": {
+            "file": "../x.py", "side": "new", "startLine": 1, "endLine": 1}})[1]["id"]
+
+        status, answer = self.ask("GET", "/api/share")
+
+        self.assertEqual(status, 409)
+        self.assertRegex(answer["error"], f"thread {outside[:8]}.*file is no path of a file in the repository")
+        self.ask("PATCH", f"/api/threads/{outside}/status", {"status": "resolved"})
+        self.assertEqual(self.ask("GET", "/api/share")[0], 200)
+
+    def test_share_refuses_threads_too_large_for_an_import(self):
+        self.serve()
+        for _ in range(5):
+            self.ask("POST", "/api/threads", {"body": "x" * 900_000})
+
+        status, answer = self.ask("GET", "/api/share")
+
+        self.assertEqual(status, 409)
+        self.assertIn("at most 4 MiB", answer["error"])
+
     def test_a_newer_format_another_branch_and_a_live_review_are_refused_with_the_reason(self):
         self.serve()
         self.assert_refused({"version": 2, "whatever": True}, "newer difftate.*version 2.*reads version 1")
@@ -1596,23 +1653,22 @@ class TheImportRoute(ServedOnFakes, unittest.TestCase):
             "no anchor key": self.a_file({k: v for k, v in thread(1).items() if k != "anchor"}),
             "anchor text": self.a_file(thread(1, "app.py:1")),
             **{f"file {f!r}": self.a_file(thread(1, anchor(file=f)))
-               for f in (None, "", 5, "/etc/passwd", "../x", "a/../../x", "a//b", "./a", "a/", ".git/config",
-                         "sub/.GIT/config", "a\0b", "a\nb", "a\u2028b")},
+               for f in (None, "", 5, "/etc/passwd", "../x", "a/../../x", ".git/config", "sub/.GIT/config", "a\0b")},
             **{f"side {v!r}": self.a_file(thread(1, anchor(side=v))) for v in (None, "both", ["new"])},
             **{f"lines {a!r}-{b!r}": self.a_file(thread(1, anchor(startLine=a, endLine=b)))
                for a, b in ((0, 1), (2, 1), (True, 1), ("1", 1), (1, None), (1.0, 1))},
-            **{f"code {v!r}": self.a_file(thread(1, anchor(code=v))) for v in (5, ["x"], "a\0b")},
+            **{f"code {v!r}": self.a_file(thread(1, anchor(code=v))) for v in (5, ["x"], "\ud800")},
             **{f"snapshot {v!r}": self.a_file(thread(1, anchor(snapshot=v)))
                for v in (5, "", "HEAD:app.py", "--help", "0" * 40 + "\n", "0" * 39)},
-            **{f"view {v!r}": self.a_file(thread(1, anchor(view=v))) for v in (None, 5, "a\0b", "a\nb")},
+            **{f"view {v!r}": self.a_file(thread(1, anchor(view=v))) for v in (None, 5, "a\0b")},
             **{f"comments {v!r}": self.a_file(thread(1, comments=v)) for v in (None, [], {}, ["x"])},
             **{f"comment id {v!r}": self.a_file(thread(1, comments=[comment(2, id=v)])) for v in (None, 5, "c1")},
             **{f"body {v!r}": self.a_file(thread(1, comments=[comment(2, body=v)]))
-               for v in (None, 5, "", " \n", "a\0b", "\ud800")},
+               for v in (None, 5, "", " \n", "\ud800")},
             **{f"time {v!r}": self.a_file(thread(1, comments=[comment(2, time=v)]))
                for v in (None, 5, "yesterday", "2026-13-07T10:00:00.000Z", "2026-11-07T10:00:00.000Z\n", "2026-11-07")},
             **{f"reviewer {v!r}": self.a_file(thread(1, comments=[comment(2, reviewer=v)]))
-               for v in (5, "", " ", "a\nb", "a" * 112)},
+               for v in (5, "", " ", "\ud800")},
             "no reviewer key": self.a_file(thread(1, comments=[{k: v for k, v in comment(2).items() if k != "reviewer"}])),
         }
         for what, shared in wrong.items():

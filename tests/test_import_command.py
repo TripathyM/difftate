@@ -148,6 +148,22 @@ class TheImportCommand(Harness, unittest.TestCase):
         self.assertEqual(self.api("GET", "/api/threads"), before)
         self.assertEqual(len(before), 1)
 
+    def test_odd_text_the_sharers_difftate_took_reaches_the_coding_agent_too(self):
+        """A NUL can be in a comment and in code, not in a command's argument, which the prompt is."""
+        self.batched()
+        self.ann_writes(f"def greet(name):\n{CODE}  # \0\n")
+        tid = self.ann_says("Odd\0text", code=f"{CODE}  # \0", reviewer="Ann\tLee")
+        self.ann_shares()
+        self.assertEqual(self.do_import()[0], 0)
+        [comment] = self.thread(tid)["comments"]
+        self.assertEqual((comment["body"], comment["by"]), ("Odd\0text", "Ann Lee (imported)"))
+
+        self.release_agent()
+        self.api("POST", "/api/submit", {})
+
+        wait_for("the reply", lambda: self.state(tid) == "replied")
+        self.assertIn("reviewer Ann Lee (imported) (new): Odd\ufffdtext", self.prompts()[0])
+
     # ── Where a thread goes ──────────────────────────────────────────────────
     def test_it_moves_to_its_codes_lines_where_this_checkout_has_the_reviewed_version(self):
         self.batched()

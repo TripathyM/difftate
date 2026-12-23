@@ -36,7 +36,7 @@ from dataclasses import replace
 from typing import Callable, Collection, NamedTuple, Dict, FrozenSet, Iterable, List, Optional, Sequence, Set, Tuple
 
 from ....core.changes.model import Changeset, FileInView, Hunk, Snapshot, Versions
-from ....core.review.model import CouldNotRead
+from ....core.review.model import CouldNotRead, NotFound
 from . import repository
 from .diff_hashes import blob_ids, diff_hashes, paths
 
@@ -267,6 +267,13 @@ class GitCodeReader:
             return None
         except OSError as e:
             raise CouldNotRead(f"could not read {REVIEW_PATH}: {e.strerror or e}")
+
+    def has_view(self, view: str) -> bool:
+        try:
+            repository.need_view(self.cwd, view)
+        except NotFound:
+            return False
+        return True
 
     def changeset(self, view: str) -> Changeset:
         started = time.time_ns()

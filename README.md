@@ -123,7 +123,7 @@ The file is JSON: a format version, the branch, and each open thread (general on
 
 **Comment text goes in as written**, with the code the comments are on: a path, a name or a secret someone put in a comment is in the file. Read it before you send it.
 
-Sharing changes no thread. It asks the one watcher, so it must be running; with none, it says "No difftate is running: run `difftate` in a terminal", exits 1 and writes nothing. It never writes over a file that is already there. Write the file outside the repository: inside, it is a new file in the changeset. Inside a run (`DT_RUN_DIR` set) it is refused, as `dt-export` is. The same data is `GET /api/share`.
+Sharing changes no thread. It asks the one watcher, so it must be running; with none, it says "No difftate is running: run `difftate` in a terminal", exits 1 and writes nothing. It never writes over a file that is already there. It refuses a review an import would refuse, and says why: a thread on a file outside the repository, or more than 4 MiB of open threads. Write the file outside the repository: inside, it is a new file in the changeset. Inside a run (`DT_RUN_DIR` set) it is refused, as `dt-export` is. The same data is `GET /api/share`.
 
 ### Import what another reviewer shared
 

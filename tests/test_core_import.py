@@ -49,8 +49,8 @@ class ImportTest(unittest.TestCase):
         self.code = FakeCode({"app.py": APP}, base={"app.py": "def greet(name):\n    return 'hi ' + name\n"})
         set_mode(self.store, self.notes, self.history, "reviewer", "batched")
 
-    def do_import(self, *threads, author="reviewer"):
-        return import_review(self.store, self.notes, self.code, self.history, author, threads)
+    def do_import(self, *threads, author="reviewer", of="feature"):
+        return import_review(self.store, self.notes, self.code, self.history, "feature", author, of, threads)
 
     def an_own_thread(self, anchor=None):
         return open_thread(self.store, self.notes, self.code, self.history, "reviewer", "Is this ready?",
@@ -324,6 +324,14 @@ class WhereAThreadGoes(ImportTest):
 
         self.assertEqual((thread.outdated, thread.anchor.view), (False, ""))
 
+    def test_a_view_this_checkout_does_not_have_is_read_as_all_changes(self):
+        placed, outdated = on_app(snapshot=self.version_of(APP), view="HEAD~3"), on_app(code="gone", view="HEAD~3")
+
+        self.do_import(a_thread("t1", anchor=placed), a_thread("t2", anchor=outdated))
+
+        self.assertEqual([(t.thread.outdated, t.thread.anchor.view) for t in self.listed().values()],
+                         [(False, ""), (True, "")])
+
     def test_a_general_thread_has_no_place(self):
         thread = self.place(None)
 
@@ -357,6 +365,9 @@ class WhatIsRefused(ImportTest):
         set_mode(self.store, self.notes, self.history, "reviewer", "live")
 
         self.assert_refused(Conflict, "the review is live.*batched")
+
+    def test_a_file_for_another_branch(self):
+        self.assert_refused(Conflict, "for the branch 'other', and this review is of 'feature'", of="other")
 
     def test_anyone_but_a_reviewer(self):
         self.assert_refused(NotAllowed, "only a reviewer imports", author="agent")

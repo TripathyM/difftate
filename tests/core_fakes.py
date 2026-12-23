@@ -112,8 +112,11 @@ class FakeCode:
     def review_path_text(self):
         return self.review_path
 
+    def has_view(self, view):
+        return view in ("", "staged", "unstaged", "HEAD", self.commit)
+
     def changeset(self, view):
-        if view not in ("", "staged", "unstaged", "HEAD", self.commit):
+        if not self.has_view(view):
             raise NotFound(f"no view '{view}'")
         diff = "".join(f"diff --git a/{f} b/{f}\n" + "".join(difflib.unified_diff(
             (self.base.get(f) or "").splitlines(True), (self._text(f, "new", view) or "").splitlines(True),
@@ -177,6 +180,9 @@ class UnreadableCode:
 
     def commit_messages(self):
         raise CouldNotRead("could not read the commits")
+
+    def has_view(self, view):
+        return view == ""
 
     def changeset(self, view):
         raise CouldNotRead("could not read the changeset")
