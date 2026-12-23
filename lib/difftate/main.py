@@ -43,6 +43,7 @@ from .core.review.use_cases.list_viewed import list_viewed
 from .core.review.use_cases.mark_viewed import mark_viewed
 from .core.review.use_cases.move_with_code import move_with_code
 from .core.review.use_cases.open_thread import open_thread
+from .core.review.use_cases.place_shared import place_shared
 from .core.review.use_cases.read_agent_override import read_agent_override
 from .core.review.use_cases.read_done import read_done
 from .core.review.use_cases.read_mode import read_mode
@@ -100,6 +101,13 @@ def bind_review(store, code, history, about):
                 return bound(*args, **kwargs)
         return call
 
+    add_imported = one_at_a_time(import_review, store, notes, code, history)
+
+    def import_shared(author, of, shared):
+        """Placing a large file's threads takes git seconds, and keeps nothing:
+        the review answers meanwhile. Only adding them waits its turn."""
+        return add_imported(author, shared, place_shared(store, code, about["branch"], of, shared))
+
     return SimpleNamespace(
         about=about,
         # For reviewing (the review API)
@@ -121,7 +129,7 @@ def bind_review(store, code, history, about):
         submit=one_at_a_time(submit, store, notes, history),
         export=one_at_a_time(export_review, store, notes, code, reply_command),
         share=one_at_a_time(share_review, store, notes),
-        import_review=one_at_a_time(import_review, store, notes, code, history, about["branch"]),
+        import_review=import_shared,
         changeset=functools.partial(changeset, code),
         checked_out=functools.partial(checked_out, code),
         # For running the loop (Dispatch)

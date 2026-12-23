@@ -403,7 +403,7 @@ class NotesInProgress:
                     self._written[event.comment.id] = event
 
 
-def _need_branch(on_branch: bool) -> None:
+def need_branch(on_branch: bool) -> None:
     """While another branch is checked out (the watcher moves to its review
     after the run in progress), the files on disk aren't this review's: nothing
     that reads them changes the review."""
@@ -557,7 +557,7 @@ class Review:
         first comment, written by the reviewer named <by>. <snapshot> is the
         anchor's file now, from the code reader: needed with an anchor.
         <on_branch>: whether the review's branch is checked out (see
-        _need_branch).
+        need_branch).
 
         <shown> is the version of the file the viewer showed, when it said
         which (the anchor's snapshot_id) and it isn't the file now; <since> is
@@ -565,7 +565,7 @@ class Review:
         moved_or_outdated)."""
         if author != REVIEWER:
             raise NotAllowed("only a reviewer opens a thread")
-        _need_branch(on_branch)
+        need_branch(on_branch)
         thread_id, time = _new_id(), _now()
         outdated, moved_since = False, None
         if anchor is not None:
@@ -637,14 +637,14 @@ class Review:
         if self._mode != BATCHED:
             raise Conflict("the review is live, so imported comments would go to the coding agent at once: "
                            "change it to batched first")
-        _need_branch(on_branch)
+        need_branch(on_branch)
         self._need_own_ids(shared)
         events: List[Event] = []
         for thread in shared:
             here = self._threads.get(thread.id)
             if here is None:
-                place = placed.get(thread.id)
-                events.append(ThreadOpened(thread.id, place.anchor if place else None, _now()))
+                anchor = None if thread.anchor is None else placed[thread.id].anchor
+                events.append(ThreadOpened(thread.id, anchor, _now()))
             known = {c.id for c in here.comments} if here else set()
             events += [CommentAdded(thread.id, replace(c, by=imported_name(c.by), imported=True))
                        for c in thread.comments if c.id not in known]
@@ -739,7 +739,7 @@ class Review:
         """The reviewer viewed <file> as its diff is now (or unmarked it,
         <viewed> False). <diff_hashes>: {file: the hash of its diff in the
         changeset now}, from the code reader."""
-        _need_branch(on_branch)
+        need_branch(on_branch)
         if viewed and file not in diff_hashes:
             raise NotFound(f"{file} is not in the changeset")
         event = FileViewed(file, diff_hashes[file] if viewed else None, _now())
@@ -781,12 +781,12 @@ class Review:
         """<author> marks the review Done at <head>, the commit the branch is
         at. Rule 5: only a reviewer does. A review already Done at <head> is
         left as it is; one Done at an older commit is cleared first. Raises
-        Conflict while another branch is checked out (_need_branch), and
+        Conflict while another branch is checked out (need_branch), and
         CouldNotRead with no <head>: there is no commit to be Done at. A new
         mark keeps <review_path>, the text of the review path as it is now."""
         if author != REVIEWER:
             raise NotAllowed("only a reviewer marks a review Done")
-        _need_branch(on_branch)
+        need_branch(on_branch)
         if head is None:
             raise CouldNotRead("could not read the commit the review's branch is at")
         events = self.clear_done(head)

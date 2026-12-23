@@ -118,6 +118,13 @@ class FileInView(NamedTuple):
     view: str = ""
 
 
+class LinesOfFile(NamedTuple):
+    """The lines <start_line>..<end_line> of the file <file_id>."""
+    file_id: str
+    start_line: int
+    end_line: int
+
+
 class Hunk(NamedTuple):
     """One change in a diff with no context lines. A count of 0 means lines
     added after (old) or removed after (new) the start line."""

@@ -8,6 +8,7 @@ goes, and of what is refused.
 """
 import os
 import sys
+import threading
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -25,10 +26,12 @@ from difftate.core.review.use_cases.import_review import import_review  # noqa: 
 from difftate.core.review.use_cases.list_threads import list_threads  # noqa: E402
 from difftate.core.review.use_cases.move_with_code import move_with_code  # noqa: E402
 from difftate.core.review.use_cases.open_thread import open_thread  # noqa: E402
+from difftate.core.review.use_cases.place_shared import place_shared  # noqa: E402
 from difftate.core.review.use_cases.set_mode import set_mode  # noqa: E402
 from difftate.core.review.use_cases.set_status import set_status  # noqa: E402
 from difftate.core.review.use_cases.start_run import start_run  # noqa: E402
 from difftate.core.review.use_cases.submit import submit  # noqa: E402
+from difftate.main import bind_review  # noqa: E402
 
 TIME = "2026-11-07T10:00:00.000Z"
 APP = "def greet(name):\n    return f'hello {name}'\n"
@@ -50,7 +53,8 @@ class ImportTest(unittest.TestCase):
         set_mode(self.store, self.notes, self.history, "reviewer", "batched")
 
     def do_import(self, *threads, author="reviewer", of="feature"):
-        return import_review(self.store, self.notes, self.code, self.history, "feature", author, of, threads)
+        return import_review(self.store, self.notes, self.code, self.history, author, threads,
+                             place_shared(self.store, self.code, "feature", of, threads))
 
     def an_own_thread(self, anchor=None):
         return open_thread(self.store, self.notes, self.code, self.history, "reviewer", "Is this ready?",
@@ -351,6 +355,33 @@ class WhereAThreadGoes(ImportTest):
             self.do_import(a_thread("t0"), a_thread("t1", anchor=on_app()))
 
         self.assertEqual(self.listed(), {})
+
+
+class WhileTheCodeIsRead(ImportTest):
+    def test_the_review_answers_and_takes_a_comment_and_the_import_adds_to_it(self):
+        """A large file takes git seconds to place: the review isn't locked meanwhile."""
+        reading, go_on, versions = threading.Event(), threading.Event(), self.code.versions
+
+        def slow_versions(files):
+            reading.set()
+            self.assertTrue(go_on.wait(10))
+            return versions(files)
+        self.code.versions = slow_versions
+        review = bind_review(self.store, self.code, self.history, {"id": "r", "branch": "feature", "base": "main"})
+        importing = threading.Thread(target=review.import_review, daemon=True,
+                                     args=("reviewer", "feature", [a_thread("t1", anchor=on_app())]))
+        importing.start()
+        self.assertTrue(reading.wait(10))
+
+        done = []
+        mine = threading.Thread(target=lambda: done.append(review.open_thread("reviewer", "Mine")), daemon=True)
+        mine.start()
+        mine.join(5)
+        self.assertEqual(len(done), 1, "it doesn't wait for the import")
+        go_on.set()
+        importing.join(10)
+
+        self.assertEqual([t.thread.comments[0].body for t in review.list_threads()], ["Mine", "Why?"])
 
 
 class WhatIsRefused(ImportTest):

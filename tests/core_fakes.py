@@ -97,6 +97,9 @@ class FakeCode:
         lines = self._kept.get(file_id, "").splitlines()
         return "\n".join(lines[start_line - 1:end_line]) if end_line <= len(lines) else None
 
+    def code_on_lines_of(self, places):
+        return {place: self.code_on_lines(*place) for place in places}
+
     def on_branch(self):
         return self.checked_out
 
@@ -168,6 +171,9 @@ class UnreadableCode:
 
     def code_on_lines(self, file_id, start_line, end_line):
         return None
+
+    def code_on_lines_of(self, places):
+        return dict.fromkeys(places)
 
     def on_branch(self):
         return True

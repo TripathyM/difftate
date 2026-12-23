@@ -21,7 +21,7 @@ sys.path.insert(0, os.path.join(ROOT, "tests"))
 
 from core_fakes import FakeClock, FakeCode  # noqa: E402
 from difftate.adapters.outbound.git import GitCodeReader, repository, diff_hashes as diff_hashes_of, forget_kept_snapshots  # noqa: E402
-from difftate.core.changes.model import FileInView, Hunk  # noqa: E402
+from difftate.core.changes.model import FileInView, Hunk, LinesOfFile  # noqa: E402
 from difftate.core.review.model import NotFound  # noqa: E402
 
 BASE = "def greet(name):\n    return 'hi ' + name\n"
@@ -152,6 +152,16 @@ class CodeReaderContract:
     def test_the_code_on_some_lines_of_a_file(self):
         self.assertEqual(self.code.code_on_lines(self.now(), 2, 3), "line_2 = 2\nline_3 = 3")
         self.assertIsNone(self.code.code_on_lines(self.now(), 20, 21))
+
+    def test_the_code_on_the_lines_of_many_files_at_once(self):
+        long, app = self.now(), self.now(FileInView("app.py", "old"))
+        first, second, past_the_end = LinesOfFile(long, 2, 3), LinesOfFile(long, 20, 20), LinesOfFile(long, 20, 21)
+        other, lost, no_id = LinesOfFile(app, 1, 1), LinesOfFile(LOST, 1, 1), LinesOfFile("--help", 1, 1)
+
+        self.assertEqual(self.code.code_on_lines_of([first, lost, second, other, no_id, past_the_end]), {
+            first: "line_2 = 2\nline_3 = 3", second: "line_20 = 20", past_the_end: None,
+            other: "def greet(name):", lost: None, no_id: None})
+        self.assertEqual(self.code.code_on_lines_of([]), {})
 
     # ── The checked-out branch ───────────────────────────────────────────────
     def test_the_reviews_branch_is_checked_out_until_another_one_is(self):
@@ -336,6 +346,23 @@ class TheGitAdapter(InAGitRepository, CodeReaderContract, unittest.TestCase):
         folder, inside_a_file = FileInView("folder", "new"), FileInView("long.py/old.py", "new")
 
         self.assertEqual(self.code.versions([folder, inside_a_file]), {folder: None, inside_a_file: None})
+
+    def test_the_code_on_many_lines_is_read_with_one_git_process(self):
+        places, popen, started = [LinesOfFile(self.now(), n, n) for n in range(1, 21)], subprocess.Popen, []
+
+        def counting(*args, **kwargs):
+            started.append(args)
+            return popen(*args, **kwargs)
+        with mock.patch("subprocess.Popen", counting):
+            self.assertEqual(len(self.code.code_on_lines_of(places)), 20)
+
+        self.assertEqual(len(started), 1)
+
+    def test_the_code_on_lines_reads_a_commit_as_no_file_and_the_next_file_all_the_same(self):
+        self.write("crlf.py", "a = 1\r\nb = 2\r\n")
+        commit, crlf = LinesOfFile(self.output("rev-parse", "HEAD"), 1, 1), LinesOfFile(self.now(FileInView("crlf.py", "new")), 2, 2)
+
+        self.assertEqual(self.code.code_on_lines_of([commit, crlf]), {commit: None, crlf: "b = 2"})
 
     def test_the_review_path_is_read_at_the_top_of_the_checked_out_folder(self):
         os.makedirs(os.path.join(self.repo, "sub"))

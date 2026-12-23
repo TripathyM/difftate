@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from typing import Collection, Dict, List, Optional, Protocol, Sequence
 
-from .model import Changeset, FileInView, Hunk, Snapshot
+from .model import Changeset, FileInView, Hunk, LinesOfFile, Snapshot
 
 
 class ForReadingTheCode(Protocol):
@@ -47,6 +47,11 @@ class ForReadingTheCode(Protocol):
     def code_on_lines(self, file_id: str, start_line: int, end_line: int) -> Optional[str]:
         """The code on lines <start_line>..<end_line> of a file; None when it
         has no such lines (or there is no such file)."""
+        ...
+
+    def code_on_lines_of(self, places: Collection[LinesOfFile]) -> Dict[LinesOfFile, Optional[str]]:
+        """The same for many <places> at once, each file read once: {each of
+        them: its code, or None}."""
         ...
 
     # ── The checked-out branch ───────────────────────────────────────────────
