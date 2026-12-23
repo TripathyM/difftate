@@ -700,7 +700,7 @@ class TheReviewKeys(NeovimHarness, unittest.TestCase):
             "toggle": "<leader>gR", "expand": "<leader>gE", "thread": "<leader>gT", "comment": "<leader>gC", "add_comment": "<leader>gA",
             "resolve": "<leader>gS", "reopen": "<leader>gO", "general": "<leader>gG",
             "threads": "<leader>gP", "files": "<leader>gF", "next": "<leader>gN", "previous": "<leader>gB",
-            "mode": "<leader>gM", "agent": "<leader>gH", "submit": "<leader>gU", "done": "<leader>gD", "export": "<leader>gX", "viewed": "<leader>gV", "views": "<leader>gW",
+            "mode": "<leader>gM", "agent": "<leader>gH", "submit": "<leader>gU", "submit_thread": "<leader>gI", "done": "<leader>gD", "export": "<leader>gX", "viewed": "<leader>gV", "views": "<leader>gW",
             "browser": "<leader>gY", "side_by_side": "<leader>gZ", "files_sidebar": "<leader>gQ",
             "file_threads": "<leader>gL"}})
 
@@ -713,7 +713,7 @@ class TheReviewKeys(NeovimHarness, unittest.TestCase):
 
         self.assertEqual(after["options"], before["options"])
         self.assertEqual(set(after["keys"]) - set(before["keys"]), {"n  rr", "n  re", "n  rt", "n  rc", "x  rc", "n  ra", "n  rR", "n  rO", "n  rG",
-                                                                 "n  rs", "n  rT", "n  rf", "n ]r", "n [r", "n  rM", "n  rA", "n  rS", "n  rD", "n  ry", "n  rv", "n  rV",
+                                                                 "n  rs", "n  rT", "n  rf", "n ]r", "n [r", "n  rM", "n  rA", "n  rS", "n  rg", "n  rD", "n  ry", "n  rv", "n  rV",
                                                                  "n  rB", "n  rd", "n  rF"})
         self.assertEqual({k: v for k, v in after["keys"].items() if k in before["keys"]}, before["keys"])
 
@@ -2734,6 +2734,106 @@ class ReviewModeAndSubmit(NeovimHarness, unittest.TestCase):
         self.assertEqual(self.mode(), {"mode": "live", "held": []})
         self.no_run_started()
 
+    # Submit one thread -------------------------------------------------------
+
+    def test_leader_rg_submits_the_held_thread_on_the_line_alone_and_the_others_stay_held(self):
+        nvim = self.a_review_with_threads(3)  # the first and the third on line 1, the second on line 2
+        first, second, third = self.held
+        wait_for("the note", lambda: nvim.status() == self.batched_note(3))
+        nvim.command("2")
+        nvim.command("messages clear")
+
+        nvim.keys("<leader>rg")
+
+        wait_for("the message", lambda: any(line.endswith("Submitted 1 held thread") for line in nvim.messages().splitlines()))
+        self.assertEqual(self.mode(), {"mode": "batched", "held": [first, third]})
+        wait_for("the note", lambda: nvim.status() == self.batched_note(2))
+        wait_for("its run", lambda: len(self.prompts()) == 1)
+        self.assertIn("Held thread 1", self.prompts()[0])
+        self.assertNotIn("Held thread 0", self.prompts()[0])
+        wait_for("the thread no longer held", lambda: [
+            "held until you submit" in "\n".join(t["lines"]) for t in nvim.threads()] == [True, True, False])
+        self.release_agent()
+
+    def test_with_several_held_threads_on_the_line_leader_rg_asks_which_to_submit(self):
+        nvim = self.a_review_with_threads(3, before=FAKE_SELECT)
+        first, second, third = self.held
+        nvim.command("1")
+
+        nvim.keys("<leader>rg")
+
+        wait_for("the choice", lambda: nvim.menu())
+        self.assertEqual(nvim.menu()["title"], "Which thread?")
+        self.assertEqual(len(nvim.menu()["lines"]), 2, "the two on this line")
+        self.assertEqual(self.mode()["held"], self.held, "nothing is submitted before the choice")
+        nvim.pick(2)
+        wait_for("the submit", lambda: self.mode()["held"] == [first, second])
+        nvim.keys("<leader>rg")  # one held thread is left on the line: no choice
+        wait_for("the other", lambda: self.mode()["held"] == [second])
+        self.release_agent()
+
+    def test_leader_rg_in_the_read_float_submits_the_general_thread_it_shows(self):
+        nvim = self.a_review_with_threads(1, before=FAKE_SELECT)
+        general = self.api("POST", "/api/threads", {"anchor": None, "body": "Overall", "view": ""})["id"]
+        nvim.keys("<leader>rs")
+        wait_for("the picker", lambda: nvim.menu())
+        nvim.pick([n for n, line in enumerate(nvim.menu()["lines"], 1) if "Overall" in line][0])
+        wait_for("the float", lambda: nvim.float_lines())
+
+        nvim.keys("<leader>rg")
+
+        wait_for("the submit", lambda: general not in self.mode()["held"])
+        self.assertEqual(self.mode()["held"], self.held)
+        self.release_agent()
+
+    def test_leader_rg_with_no_thread_on_the_line_or_one_not_held_says_so_and_submits_nothing(self):
+        nvim = self.a_review_with_threads(1)  # on line 1
+        nvim.command("2")
+        nvim.command("messages clear")
+
+        nvim.keys("<leader>rg")
+
+        wait_for("the message", lambda: "No thread on this line" in nvim.messages())
+        self.a_thread("Settled", line=2)
+        settled = self.mode()["held"][-1]
+        self.api("PATCH", f"/api/threads/{settled}/status", {"status": "resolved"})
+        self.drawn(nvim, [1, 2])
+        nvim.keys("<leader>rg")
+        wait_for("the message", lambda: "No held thread here: nothing to submit" in nvim.messages())
+        self.assertEqual(self.mode(), {"mode": "batched", "held": self.held})
+        self.no_run_started()
+
+    def test_leader_rg_in_a_live_review_says_it_is_not_batched(self):
+        nvim = self.an_open_review()
+        self.a_thread("Live", line=1)
+        self.drawn(nvim, [1])
+        nvim.command("1")
+        nvim.command("messages clear")
+
+        nvim.keys("<leader>rg")
+
+        wait_for("the message", lambda: "Not a batched review: nothing to submit" in nvim.messages())
+        self.release_agent()
+
+    def test_leader_rg_on_a_thread_another_viewer_submitted_since_the_last_poll_submits_nothing(self):
+        self.commit()
+        self.start_watcher()
+        self.batched()
+        gone, kept = self.a_thread("Submitted elsewhere", line=1), self.a_thread("Still held", line=2)
+        nvim = self.nvim(opts={"poll_ms": 600000})
+        nvim.command("DifftateOpen")
+        self.drawn(nvim, [1, 2])
+        self.api("POST", "/api/submit", {"thread": gone})
+        self.assertIn("held until you submit", nvim.threads()[0]["lines"][0], "still drawn as held")
+        nvim.command("1")
+        nvim.command("messages clear")
+
+        nvim.keys("<leader>rg")
+
+        wait_for("the message", lambda: "No held thread here: nothing to submit" in nvim.messages())
+        self.assertEqual(self.mode()["held"], [kept])
+        self.release_agent()
+
     # Held --------------------------------------------------------------------
 
     def test_a_comment_in_a_batched_review_is_held_inline_and_in_the_threads_picker(self):
@@ -2831,9 +2931,11 @@ class ReviewModeAndSubmit(NeovimHarness, unittest.TestCase):
 
         nvim.keys("<leader>rM")
         nvim.keys("<leader>rS")
+        nvim.keys("<leader>rg")
 
-        wait_for("both messages", lambda: "No review is open: open it to switch the review mode" in nvim.messages()
-                 and "No review is open: open it to submit" in nvim.messages())
+        wait_for("the messages", lambda: "No review is open: open it to switch the review mode" in nvim.messages()
+                 and "No review is open: open it to submit\n" in nvim.messages() + "\n"
+                 and "No review is open: open it to submit a thread" in nvim.messages())
         self.assertEqual(self.mode(), {"mode": "live", "held": []})
 
     def test_a_stopped_watcher_is_said_for_each_key(self):
@@ -2909,30 +3011,39 @@ class ReviewModeAndSubmit(NeovimHarness, unittest.TestCase):
     # The keys ----------------------------------------------------------------
 
     def test_the_keys_come_from_opts_keys_and_false_maps_none(self):
-        nvim = self.nvim(opts={"poll_ms": 200, "keys": {"mode": "<leader>rm", "submit": "<leader>ru"}})
+        nvim = self.nvim(opts={"poll_ms": 200, "keys": {"mode": "<leader>rm", "submit": "<leader>ru", "submit_thread": "<leader>ro"}})
         self.assertEqual(nvim.lua("return vim.fn.maparg('<leader>rM', 'n')"), "")
         self.assertEqual(nvim.lua("return vim.fn.maparg('<leader>rS', 'n')"), "")
         self.assertNotEqual(nvim.lua("return vim.fn.maparg('<leader>rm', 'n')"), "")
         self.assertNotEqual(nvim.lua("return vim.fn.maparg('<leader>ru', 'n')"), "")
-        unmapped = self.nvim(opts={"keys": {"mode": False, "submit": False}})
+        self.assertEqual(nvim.lua("return vim.fn.maparg('<leader>rg', 'n')"), "")
+        self.assertNotEqual(nvim.lua("return vim.fn.maparg('<leader>ro', 'n')"), "")
+        unmapped = self.nvim(opts={"keys": {"mode": False, "submit": False, "submit_thread": False}})
+        self.assertEqual(unmapped.lua("return vim.fn.maparg('<leader>rg', 'n')"), "")
         self.assertEqual(unmapped.lua("return vim.fn.maparg('<leader>rM', 'n')"), "")
         self.assertEqual(unmapped.lua("return vim.fn.maparg('<leader>rS', 'n')"), "")
 
     def test_a_key_another_plugin_mapped_stays_its_and_it_says_which_option_to_change(self):
         nvim = self.nvim(before="vim.keymap.set('n', '<leader>rM', '<cmd>echo \"mine\"<cr>', { desc = 'Mine' });"
-                                "vim.keymap.set('n', '<leader>rS', '<cmd>echo \"also\"<cr>', { desc = 'Also' })")
+                                "vim.keymap.set('n', '<leader>rS', '<cmd>echo \"also\"<cr>', { desc = 'Also' });"
+                                "vim.keymap.set('n', '<leader>rg', '<cmd>echo \"grep\"<cr>', { desc = 'Grep' })")
 
         self.assertEqual(nvim.lua("return vim.fn.maparg('<leader>rM', 'n')"), '<Cmd>echo "mine"<CR>')
         self.assertEqual(nvim.lua("return vim.fn.maparg('<leader>rS', 'n')"), '<Cmd>echo "also"<CR>')
         self.assertIn("<leader>rM is already mapped (Mine): set opts.keys.mode to another key", nvim.messages())
         self.assertIn("<leader>rS is already mapped (Also): set opts.keys.submit to another key", nvim.messages())
+        self.assertEqual(nvim.lua("return vim.fn.maparg('<leader>rg', 'n')"), '<Cmd>echo "grep"<CR>')
+        self.assertIn("<leader>rg is already mapped (Grep): set opts.keys.submit_thread to another key", nvim.messages())
 
     def test_the_mode_and_submit_keys_change_no_option_or_key_of_the_reviewers_window_or_buffer(self):
-        nvim = self.a_review_with_threads(2)
+        nvim = self.a_review_with_threads(3)
         window = nvim.lua("return vim.api.nvim_get_current_win()")
         before = nvim.lua(f"return T.snapshot({window})")
 
-        nvim.keys("<leader>rS")  # submits the two
+        nvim.command("2")
+        nvim.keys("<leader>rg")  # submits the one on the line
+        wait_for("the submit", lambda: len(self.mode()["held"]) == 2)
+        nvim.keys("<leader>rS")  # submits the other two
         wait_for("the submit", lambda: self.mode()["held"] == [])
         nvim.keys("<leader>rS")  # nothing held
         wait_for("the message", lambda: "Nothing is held" in nvim.messages())
