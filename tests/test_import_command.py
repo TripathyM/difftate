@@ -115,7 +115,8 @@ class TheImportCommand(Harness, unittest.TestCase):
         code, out = self.do_import()
 
         self.assertEqual((code, out), (0, "Imported 1 comment from Ann (imported): no new thread\n"
-                                          f"{HELD}1 comment is on a resolved or dismissed thread, which stays so.\n"))
+                                          f"{HELD}1 comment is on a resolved or dismissed thread, which stays so. "
+                                          "To send it, open that thread, then submit it.\n"))
         thread = self.thread(tid)
         self.assertEqual((thread["status"], [c["body"] for c in thread["comments"]]),
                          ("resolved", ["Why an f-string?", "Still there"]))

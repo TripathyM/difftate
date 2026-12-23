@@ -22,6 +22,8 @@ same events give the same bytes as the old LocalStore
 name has "by" too, after "author" or "status"; a line with none has no "by",
 as no line had before reviewer names. A reply line that says where it came
 from has "via" after "by" (or "author"), as no line had before agent names.
+A comment that came from a shared file has "imported": true after them; any
+other has no "imported".
 """
 from __future__ import annotations
 
@@ -44,7 +46,7 @@ def _anchor(line: Optional[Dict[str, Any]]) -> Optional[Anchor]:
 
 def _comment(line: Dict[str, Any]) -> Comment:
     return Comment(line["id"], line["author"], line["kind"], line["body"], line["time"], line["seq"],
-                   line.get("by"), line.get("via"))
+                   line.get("by"), line.get("via"), line.get("imported") is True)
 
 
 def event_from_line(line: Dict[str, Any]) -> Event:
@@ -111,7 +113,8 @@ def _names(by: Optional[str], via: Optional[str] = None) -> Dict[str, Any]:
 
 
 def _comment_line(kind: str, thread_id: str, comment: Comment) -> Dict[str, Any]:
-    return {"id": comment.id, "author": comment.author, **_names(comment.by, comment.via), "kind": comment.kind,
+    return {"id": comment.id, "author": comment.author, **_names(comment.by, comment.via),
+            **({"imported": True} if comment.imported else {}), "kind": comment.kind,
             "body": comment.body, "time": comment.time, "seq": comment.seq, "type": kind, "thread": thread_id}
 
 

@@ -21,7 +21,7 @@ def list_threads(store: ForKeepingTheReview, notes: NotesInProgress, code: ForRe
     While another branch is checked out, the code on disk is that branch's:
     no thread with an anchor is placed in it, whatever the view."""
     review = Review.from_events(store.load() + notes.events())
-    listed = [ListedThread(t, review.state(t.id)) for t in review.threads(status)]
+    listed = [ListedThread(t, review.state(t.id), unsubmitted=review.unsubmitted(t.id)) for t in review.threads(status)]
     if not code.on_branch():
         return [t._replace(in_view=False) if t.thread.anchor else t for t in listed]
     if view is None:

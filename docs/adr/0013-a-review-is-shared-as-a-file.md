@@ -22,5 +22,6 @@ Decided while grilling (2026-12-23); specs #382 and #383. The number skips 0012,
 - The file keeps each thread's and comment's id. Importing again adds only what is missing, and replies can come back later on the same ids.
 - The file has a format version. Import refuses a newer one, a file for another branch and a file it can't read in full; nothing is imported then.
 - The file needs no copy of the reviewed files. A snapshot's id is git's own id for the content, so a checkout that has that version can move the thread to its lines. One that doesn't compares the shared code with the same lines; when they differ, the thread is outdated from the start.
-- A plain Submit, or a change to live, sends imported threads with the reviewer's own.
+- A plain Submit, or a change to live, sends the held imported threads with the reviewer's own.
+- A submit covers an imported comment only when it names the comment's thread. One on a resolved or dismissed thread, or on one a run has, isn't held at that moment, so a submit of other threads leaves it, and no run's prompt shows it. The reviewer's own comments there go with a plain submit, as before. In a live review nothing is held: opening such a thread again sends the comment.
 - The file holds code and the comments as written. It holds no folder paths of difftate's, but a comment may quote one.

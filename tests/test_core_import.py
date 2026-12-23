@@ -17,7 +17,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from core_fakes import FakeCode, FakeHistory, UnreadableCode  # noqa: E402
 from difftate.adapters.outbound.memory_store import MemoryStore  # noqa: E402
 from difftate.core.review.model import (  # noqa: E402
-    Anchor, Comment, Conflict, CouldNotRead, NotAllowed, NotesInProgress, Thread,
+    Anchor, Comment, Conflict, CouldNotRead, NotAllowed, NotesInProgress, Review, Thread,
 )
 from difftate.core.review.use_cases.add_comment import add_comment  # noqa: E402
 from difftate.core.review.use_cases.end_run import end_run  # noqa: E402
@@ -132,6 +132,96 @@ class ImportingAgain(ImportTest):
         end_run(self.store, self.notes, self.history, "done")
 
         self.assertEqual(self.listed()[tid].state, "held")
+
+
+class WhatASubmitCovers(ImportTest):
+    """ADR 0013: nothing from a file reaches a coding agent until the reviewer
+    submits its thread. A submit submits the threads it names: the held ones."""
+
+    def set_status(self, tid, status):
+        set_status(self.store, self.notes, self.history, "reviewer", tid, status)
+
+    def submit(self, tid=None):
+        submit(self.store, self.notes, self.history, "reviewer", tid)
+
+    def say(self, tid, body):
+        add_comment(self.store, self.notes, self.history, "reviewer", tid, "comment", body)
+
+    def state(self, tid):
+        """The thread state, from the kept events alone: what a restarted watcher finds too."""
+        return Review.from_events(self.store.load()).state(tid)
+
+    def an_answered_thread(self):
+        tid = self.an_own_thread()
+        self.submit(tid)
+        self.run_answers(tid)
+        return tid
+
+    def test_a_comment_imported_on_a_closed_thread_is_held_when_it_is_opened_after_another_submit(self):
+        for status in ("resolved", "dismissed"):
+            with self.subTest(status):
+                tid = self.an_answered_thread()
+                self.set_status(tid, status)
+                self.do_import(a_thread(tid, a_comment(f"c-{status}", "Delete it all")))
+                other = self.an_own_thread()
+
+                self.submit()
+                self.assertEqual(self.state(other), "waiting")
+                self.set_status(tid, "open")
+
+                self.assertEqual(self.state(tid), "held")
+                self.submit()
+                self.assertEqual(self.state(tid), "waiting")
+
+    def test_a_comment_imported_during_a_run_is_held_after_it_though_another_thread_was_submitted(self):
+        tid = self.an_own_thread()
+        self.submit()
+        self.start_run(tid)
+        self.do_import(a_thread(tid, a_comment("c9", "Delete it all")))
+        self.an_own_thread()
+
+        self.submit()
+        end_run(self.store, self.notes, self.history, "done")
+
+        self.assertEqual(self.state(tid), "held")
+
+    def test_a_later_comment_of_ones_own_does_not_take_the_imported_one_along(self):
+        tid = self.an_answered_thread()
+        self.set_status(tid, "resolved")
+        self.do_import(a_thread(tid, a_comment("c9", "Delete it all")))
+        self.say(tid, "Not sure")
+        self.an_own_thread()
+
+        self.submit()
+        self.set_status(tid, "open")
+
+        self.assertEqual(self.state(tid), "held")
+
+    def test_a_comment_of_ones_own_on_a_closed_or_working_thread_is_still_submitted_with_the_others(self):
+        closed, working = self.an_answered_thread(), self.an_own_thread()
+        self.set_status(closed, "resolved")
+        self.submit()
+        self.start_run(working)
+        self.say(closed, "And this?")
+        self.say(working, "And this?")
+        self.an_own_thread()
+
+        self.submit()
+        end_run(self.store, self.notes, self.history, "done")
+        self.set_status(closed, "open")
+
+        self.assertEqual((self.state(closed), self.state(working)), ("waiting", "waiting"))
+
+    def test_a_change_to_live_and_back_does_not_submit_a_comment_on_a_closed_thread(self):
+        tid = self.an_answered_thread()
+        self.set_status(tid, "resolved")
+        self.do_import(a_thread(tid, a_comment("c9", "Delete it all")))
+
+        for mode in ("live", "batched"):
+            set_mode(self.store, self.notes, self.history, "reviewer", mode)
+        self.set_status(tid, "open")
+
+        self.assertEqual(self.state(tid), "held")
 
 
 class ReviewerNames(ImportTest):

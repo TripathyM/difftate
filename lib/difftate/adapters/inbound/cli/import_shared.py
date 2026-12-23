@@ -25,7 +25,8 @@ yet is added, so you can import a newer file from them later. Each reviewer name
 
 The review must be batched: what is imported is held, and no run starts.
 Read the imported comments before you submit: a submit sends them to your coding agent,
-which edits files.
+which edits files. One on a resolved or dismissed thread goes only when you open that thread
+and submit it.
 
 The watcher must be running (`difftate` in a terminal starts it)."""
 
@@ -69,7 +70,7 @@ def _import(path, wiring):
     print("All are held: read them before you submit. None goes to the coding agent until then.")
     if answer["closed"]:
         print(f"{count(answer['closed'], 'comment is', 'comments are')} on a resolved or dismissed thread, "
-              "which stays so.")
+              "which stays so. To send it, open that thread, then submit it.")
     if answer["outdated"]:
         print("1 new thread is outdated: its code isn't in this checkout." if answer["outdated"] == 1 else
               f"{answer['outdated']} new threads are outdated: their code isn't in this checkout.")

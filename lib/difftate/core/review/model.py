@@ -25,6 +25,7 @@ The rules:
      thread.
   8. Only a reviewer imports a shared review, and only into a batched one:
      what is imported is held, and its reviewer names say it was imported.
+     Only a submit that names its thread submits an imported comment.
 A thread moves with its code, or is outdated, only as difftate finds it
 (move_with_code). A file stays viewed until its diff in the changeset
 changes. While another branch is checked out, nothing that reads the code
@@ -35,7 +36,7 @@ from __future__ import annotations
 import datetime
 import uuid
 from dataclasses import dataclass, replace
-from typing import Collection, Dict, List, Mapping, NamedTuple, Optional, Sequence, Set, Tuple, Union
+from typing import Collection, Dict, FrozenSet, List, Mapping, NamedTuple, Optional, Sequence, Set, Tuple, Union
 
 from ..changes.model import Moved, Outdated, Snapshot, same_code
 
@@ -98,7 +99,7 @@ class Comment:
     name ("security-bot") or a reply's agent name ("opus"). None for a note,
     and for a comment or reply with no name. <via> is where a reply came from:
     "run" or "session" (VIA); None for a comment, a note, or a reply from
-    before agent names."""
+    before agent names. <imported>: the comment came from a shared file."""
     id: str
     author: str
     kind: str
@@ -107,6 +108,7 @@ class Comment:
     seq: int
     by: Optional[str] = None
     via: Optional[str] = None
+    imported: bool = False
 
 
 @dataclass(frozen=True)
@@ -156,10 +158,12 @@ class ListedThread(NamedTuple):
     """A thread as a viewer lists it, with its thread state (None unless it is
     open). In a view, its anchor's lines are where its code is in that view.
     <in_view> False: the view doesn't show its code, so it is listed but not
-    placed on a line, and keeps the lines of the view it was written in."""
+    placed on a line, and keeps the lines of the view it was written in.
+    <unsubmitted>: see Review.unsubmitted."""
     thread: Thread
     state: Optional[str]
     in_view: bool = True
+    unsubmitted: FrozenSet[str] = frozenset()
 
 
 @dataclass(frozen=True)
@@ -444,7 +448,7 @@ class Review:
         self._mode = LIVE  # a review with no mode event is live
         self._agent = ""  # the agent chosen for this review: "" for none
         self._submitted_at = 0  # the last comment's place in the review at the latest submit of all threads
-        self._submitted_alone: Dict[str, int] = {}  # thread id: the same, when it was last submitted alone
+        self._submitted_by_name: Dict[str, int] = {}  # thread id: the same, at the latest submit that named it
         self._answered: Set[str] = set()  # ids of comments a reply on their held thread answered
 
     @classmethod
@@ -493,7 +497,7 @@ class Review:
         or dismissed one).
 
           held      the review is batched, and it has a reviewer's comment that
-                    no run has been sent yet, written since its latest submit:
+                    no run has been sent yet and no submit covers (_submitted):
                     it waits for the reviewer to submit
           waiting   it has a reviewer's comment that no run has been sent yet
           queued    waiting while a run handles other threads
@@ -521,12 +525,29 @@ class Review:
 
     def _held(self, thread: Thread, unsent: List[str]) -> bool:
         """Whether the thread, with the <unsent> comments, is held: the review
-        is batched, and its newest comment no run was sent came after the
-        latest submit, of all the held threads or of this one alone."""
-        if self._mode != BATCHED or not unsent:
-            return False
-        newest = next(c for c in reversed(thread.comments) if c.id == unsent[-1])
-        return newest.seq > max(self._submitted_at, self._submitted_alone.get(thread.id, 0))
+        is batched, and one of those was not submitted."""
+        return self._mode == BATCHED and any(c.id in unsent and not self._submitted(thread, c)
+                                             for c in thread.comments)
+
+    def _submitted(self, thread: Thread, comment: Comment) -> bool:
+        """Whether a submit since <comment> was added covers it. A submit of all
+        the held threads covers every comment of the reviewer's own, on a
+        thread that was working or closed then too. An imported one needs a
+        submit that names its thread (rule 8): the reviewer may not have seen
+        a comment on a thread that wasn't held."""
+        by_name = self._submitted_by_name.get(thread.id, 0)
+        return comment.seq <= (by_name if comment.imported else max(by_name, self._submitted_at))
+
+    def unsubmitted(self, thread_id: str) -> FrozenSet[str]:
+        """The ids of the imported comments on a resolved or dismissed thread
+        that no submit covers: no run may see them, as context either. (An open
+        thread with one is held, unless the review is live or a run has it.)"""
+        thread = self.thread(thread_id)
+        if thread.status == "open" or not any(c.imported for c in thread.comments):
+            return frozenset()
+        unsent = self.unsent(thread_id)
+        return frozenset(c.id for c in thread.comments
+                         if c.imported and c.id in unsent and not self._submitted(thread, c))
 
     def open_thread(self, author: str, body: str, anchor: Optional[Anchor] = None,
                     snapshot: Optional[Snapshot] = None, on_branch: bool = True,
@@ -625,7 +646,7 @@ class Review:
                 place = placed.get(thread.id)
                 events.append(ThreadOpened(thread.id, place.anchor if place else None, _now()))
             known = {c.id for c in here.comments} if here else set()
-            events += [CommentAdded(thread.id, replace(c, by=imported_name(c.by)))
+            events += [CommentAdded(thread.id, replace(c, by=imported_name(c.by), imported=True))
                        for c in thread.comments if c.id not in known]
         for n, event in enumerate(events):
             if isinstance(event, CommentAdded):  # each its own place, after every comment here
@@ -952,11 +973,10 @@ class Review:
         elif isinstance(event, AgentOverridden):
             self._agent = event.agent
         elif isinstance(event, ReviewSubmitted):
-            if event.alone:
-                self._submitted_alone.update({tid: self._seq for tid in event.threads})
-            else:
-                # Not only <threads>: a comment on a thread that was working or
-                # resolved then is submitted too
+            self._submitted_by_name.update({tid: self._seq for tid in event.threads})
+            if not event.alone:
+                # Not only <threads>: the reviewer's own comment on a thread that
+                # was working or resolved then is submitted too (_submitted)
                 self._submitted_at = self._seq
         elif isinstance(event, ModeChanged):
             self._mode = event.mode
