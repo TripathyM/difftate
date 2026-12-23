@@ -34,7 +34,7 @@ No `api.json`, or no answer on its port, means no watcher runs. Then show the re
 
 - Bodies are JSON objects (`Content-Type: application/json`). Answers are JSON, except the export (text).
 - Text that people and agents write is Markdown: every comment, reply and note `body`, and the review path's questions, answers, section text and side file text. Render it as untrusted: no raw HTML, no scripts, no links that run commands.
-- An error is `{"error": "<message>"}` with 400 (a bad request), 401 (the token), 403 (a role that may not do this), 404 (no such thread, note or file), 409 (not now: another branch is checked out, or the thread to submit isn't held) or 502 (git could not be read). Show the message to the reviewer as it is.
+- An error is `{"error": "<message>"}` with 400 (a bad request), 401 (the token), 403 (a role that may not do this), 404 (no such thread, note or file), 409 (not now: another branch is checked out, the thread to submit isn't held, the review can't take this import, or an import couldn't take this share), 413 (a body over 1 MiB; 4 MiB for an import) or 502 (git could not be read). Show the message to the reviewer as it is.
 - The review API only grows: difftate updates add calls and fields, and never rename or remove one. Ignore fields you don't know, and keep working when a list has a value you don't know.
 - Nothing is pushed to a viewer. Poll: the bundled viewers ask again every second or two (`GET /api/review`, `GET /api/threads`, and whatever else they show).
 - `author` (in several bodies) is the role, and must be `"reviewer"`, the default: leave it out. A viewer always writes as the reviewer.
@@ -274,6 +274,21 @@ A thread, as every call returns it:
 - Draw an AC thread's `box` on its media where the media is shown (a box on the thumbnail), and show its marked picture with the thread's comments.
 - The viewer reads `desk-check.md` and its media through these calls only, and never writes them. Media need the token like every call: a browser page fetches them and shows what it got.
 
+### 3.11 Share
+
+**What it is.** **Sharing** gives a review's open threads to another reviewer of the same branch, as a file: the reviewers' comments with their reviewer names, and the code they are on. Replies, notes, resolved and dismissed threads, and threads on the desk check with their marked pictures are left out. It is not an export, which is for an agent session. **Importing** adds such a file to a reviewer's own batched review: only the threads and comments it doesn't have yet, held until the reviewer submits them.
+
+**Calls.**
+
+- `GET /api/share` sends nothing. Returns `{"shared", "leftOut"}`. `shared` is the whole content of the file, as JSON: `{"version", "branch", "threads"}`. `leftOut` counts what isn't in it: `{"resolved", "dismissed", "deskCheck", "replies", "notes"}` (threads, then the replies and notes of the open threads in it). What an import would refuse gets 409, with the reason: a thread on a file outside the repository (the error names it), or more than 4 MiB of open threads.
+- `POST /api/import` sends `{"shared"}`, the content of such a file, and adds it to a batched review. Returns `{"threads", "comments", "reviewers", "closed", "outdated"}`: the numbers of new threads and of comments added (0 when the review has them all), the reviewer names they are from, how many of the comments are on a resolved or dismissed thread, and how many of the new threads are outdated. A file that can't be read in full, or of a newer format, gets 400; a live review, a file for another branch, and ids that clash get 409; one larger than 4 MiB gets 413. Nothing is added then.
+
+**Rules.**
+
+- Write `shared` to the file unchanged: another difftate reads it. `difftate share <file>` does this in a terminal, so a viewer need not offer it.
+- Comments are in it as written: let the reviewer choose where the file goes. Sharing changes no thread.
+- `difftate import <file>` imports in a terminal, so a viewer need not offer it either. Every viewer shows what was imported: the threads are `held`, and each comment's `by` ends with "(imported)". Show the name whole: it tells the reviewer to read the comment before they submit it. A comment imported on a resolved or dismissed thread, or on one a run works on, is not sent by a submit of other threads: its thread is `held` once it is open again, or its run ends. An imported thread's anchor has a null `commit`, and its `snapshot` may be null.
+
 ### Calls that are not a capability
 
 - `POST /api/launch` sends `{}`. Returns `{"url"}`: a link that opens the browser viewer on the folder's review, with a single-use code. Your viewer can offer "open in the browser" with it.
@@ -307,8 +322,9 @@ Open your editor in the demo's repository with that `DIFFTATE_HOME`, and check e
 - **The coding agent that replies**: the agent list names one agent, `demo`, whose command does nothing. A submitted run starts and ends with no reply, so its threads become `failed` with a progress note.
 - **Export**: the export lists the five threads and the two commit messages.
 - **Time per file**: focus went to `greet.py`, `languages.py`, `test_greet.py` and `README.md`, then none. `GET /api/feedback` is recorded, against the path's estimate of 15 minutes, with `languages.py` under stop 1; each file has 0 minutes, as the demo reported them all at once.
+- **Share**: `GET /api/share` gives the four open threads, with one comment each, and leaves out one resolved thread and one reply. To see an import, run `difftate share <file>` in the demo's repository, with a file outside the demo. Then run `difftate demo` again, which makes a fresh one, and `difftate import <file>` in its repository: four new threads, `held`, from "Demo reviewer (imported)", one of them outdated. Run both with the demo's `DIFFTATE_HOME`.
 
-What the demo doesn't show: no file is **not on the path** (the review path names every changed file), no general thread, no dismissed thread, no `waitingForRun`, no warning, and no agent override. Make them yourself if your viewer shows them: for `waitingForRun`, set the mode to live (`PUT /api/mode`), post a comment, and at once `git checkout main` in the demo repository; it lasts until the demo's run ends, about 2 seconds; a general thread or a dismissed one through the API; a new file in the demo's repository that the review path doesn't name; for a warning, name a file twice in the demo's `review-path.md`.
+What the demo doesn't show: no file is **not on the path** (the review path names every changed file), no general thread, no dismissed thread, no `waitingForRun`, no warning, no imported comment, and no agent override. Make them yourself if your viewer shows them: for `waitingForRun`, set the mode to live (`PUT /api/mode`), post a comment, and at once `git checkout main` in the demo repository; it lasts until the demo's run ends, about 2 seconds; a general thread or a dismissed one through the API; a new file in the demo's repository that the review path doesn't name; for a warning, name a file twice in the demo's `review-path.md`.
 
 ## 6. Working examples
 

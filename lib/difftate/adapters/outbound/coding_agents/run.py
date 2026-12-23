@@ -26,7 +26,8 @@ class ProcessRun:
         for news in first:
             self._news.put(news)
         try:
-            self.proc = subprocess.Popen(list(argv), cwd=cwd, env=env, stdin=subprocess.DEVNULL,
+            # The prompt is an argument, which can't hold a NUL; a comment or code can
+            self.proc = subprocess.Popen([a.replace("\0", "\ufffd") for a in argv], cwd=cwd, env=env, stdin=subprocess.DEVNULL,
                                          stdout=subprocess.PIPE, start_new_session=True)
         except OSError as e:
             channel.remove()

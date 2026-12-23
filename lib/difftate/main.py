@@ -38,11 +38,13 @@ from .core.review.use_cases.clear_done import clear_done
 from .core.review.use_cases.edit_note import edit_note
 from .core.review.use_cases.end_run import end_run
 from .core.review.use_cases.export_review import export_review
+from .core.review.use_cases.import_review import import_review
 from .core.review.use_cases.list_threads import list_threads
 from .core.review.use_cases.list_viewed import list_viewed
 from .core.review.use_cases.mark_viewed import mark_viewed
 from .core.review.use_cases.move_with_code import move_with_code
 from .core.review.use_cases.open_thread import open_thread
+from .core.review.use_cases.place_shared import place_shared
 from .core.review.use_cases.read_marked_picture import read_marked_picture
 from .core.review.use_cases.read_agent_override import read_agent_override
 from .core.review.use_cases.read_done import read_done
@@ -59,6 +61,7 @@ from .core.review.use_cases.set_agent_override import set_agent_override
 from .core.review.use_cases.set_done import set_done
 from .core.review.use_cases.set_mode import set_mode
 from .core.review.use_cases.set_status import set_status
+from .core.review.use_cases.share_review import share_review
 from .core.review.use_cases.start_run import start_run
 from .core.review.use_cases.submit import submit
 
@@ -106,6 +109,13 @@ def bind_review(store, code, history, about, pictures=None):
                 return bound(*args, **kwargs)
         return call
 
+    add_imported = one_at_a_time(import_review, store, notes, code, history)
+
+    def import_shared(author, of, shared):
+        """Placing a large file's threads takes git seconds, and keeps nothing:
+        the review answers meanwhile. Only adding them waits its turn."""
+        return add_imported(author, shared, place_shared(store, code, about["branch"], of, shared))
+
     return SimpleNamespace(
         about=about,
         # For reviewing (the review API)
@@ -131,6 +141,8 @@ def bind_review(store, code, history, about, pictures=None):
         read_agent_override=functools.partial(read_agent_override, store),
         submit=one_at_a_time(submit, store, notes, history),
         export=one_at_a_time(export_review, store, notes, code, reply_command, pictures=pictures),
+        share=one_at_a_time(share_review, store, notes),
+        import_review=import_shared,
         changeset=functools.partial(changeset, code),
         checked_out=functools.partial(checked_out, code),
         # For running the loop (Dispatch)
@@ -376,8 +388,8 @@ def main(argv):
 
 
 def difftate_main(argv):
-    """bin/difftate: `status` reads a review's Done state; `feedback` prints where the reviewer's time went; `agent` says or sets who replies; `demo` makes the
-    demo review; `--guide` prints the viewer guide; anything else opens
+    """bin/difftate: `status` reads a review's Done state; `feedback` prints where the reviewer's time went; `agent` says or sets who replies; `share` writes
+    the review's open threads to a file, and `import` adds such a file to the review; `demo` makes the demo review; `--guide` prints the viewer guide; anything else opens
     the folder's review (starting the watcher if none runs) or stops the watcher."""
     if argv[:1] == ["status"]:
         return cli.run_status(argv[1:], wiring())
@@ -385,6 +397,10 @@ def difftate_main(argv):
         return cli.run_feedback(argv[1:], wiring())
     if argv[:1] == ["agent"]:
         return cli.run_agent(argv[1:], wiring())
+    if argv[:1] == ["share"]:
+        return cli.run_share(argv[1:], wiring())
+    if argv[:1] == ["import"]:
+        return cli.run_import(argv[1:], wiring())
     if argv[:1] == ["demo"]:
         return cli.run_demo(argv[1:], wiring())
     if argv[:1] == ["--guide"]:

@@ -27,16 +27,18 @@ push` sends only refs/heads and refs/tags, never this ref.
 """
 from __future__ import annotations
 
+import io
 import os
 import re
 import stat
 import subprocess
+import tempfile
 import time
 from dataclasses import replace
-from typing import BinaryIO, Callable, Collection, NamedTuple, Dict, FrozenSet, Iterable, List, Optional, Sequence, Set, Tuple
+from typing import BinaryIO, Callable, Collection, NamedTuple, Dict, FrozenSet, Iterable, Iterator, List, Optional, Sequence, Set, Tuple
 
-from ....core.changes.model import Changeset, ChangesSince, FileInView, Hunk, Snapshot, Versions
-from ....core.review.model import CouldNotRead
+from ....core.changes.model import Changeset, ChangesSince, FileInView, Hunk, LinesOfFile, Snapshot, Versions
+from ....core.review.model import CouldNotRead, NotFound
 from . import repository
 from .diff_hashes import blob_ids, diff_hashes, paths
 
@@ -105,10 +107,12 @@ class GitCodeReader:
             return None  # not a file of this repository
         try:
             st = os.stat(path)
-        except FileNotFoundError:
+        except (FileNotFoundError, NotADirectoryError):
             return None
         except OSError as e:
             raise CouldNotRead(str(e))
+        if stat.S_ISDIR(st.st_mode):
+            return None  # a folder is there now, not the file
         key = (st.st_ino, st.st_size, st.st_mtime_ns)
         if self._hashed.get(path, (None,))[0] == key:
             return self._hashed[path][1]
@@ -224,15 +228,44 @@ class GitCodeReader:
         return list(self._diffs[(from_id, to_id)])
 
     def code_on_lines(self, file_id: str, start_line: int, end_line: int) -> Optional[str]:
-        if not BLOB_ID.fullmatch(file_id):
-            return None  # an id a viewer sent that is no blob id
-        code, out = self._run("cat-file", "blob", file_id)
-        if code != 0:
-            return None
-        lines = out.split("\n")
-        if out.endswith("\n"):
-            lines.pop()
-        return "\n".join(lines[start_line - 1:end_line]) if end_line <= len(lines) else None
+        place = LinesOfFile(file_id, start_line, end_line)
+        return self.code_on_lines_of([place])[place]
+
+    def code_on_lines_of(self, places: Collection[LinesOfFile]) -> Dict[LinesOfFile, Optional[str]]:
+        found: Dict[LinesOfFile, Optional[str]] = dict.fromkeys(places)
+        in_file: Dict[str, List[LinesOfFile]] = {}
+        for place in found:
+            if BLOB_ID.fullmatch(place.file_id):  # else an id a viewer sent that is no blob id
+                in_file.setdefault(place.file_id, []).append(place)
+        for file_id, text in self._texts(list(in_file)):
+            lines = text.split("\n")
+            if text.endswith("\n"):
+                lines.pop()
+            for place in in_file[file_id]:
+                if place.end_line <= len(lines):
+                    found[place] = "\n".join(lines[place.start_line - 1:place.end_line])
+        return found
+
+    def _texts(self, blobs: Sequence[str]) -> Iterator[Tuple[str, str]]:
+        """Each of <blobs> that git has, with its text: one git process for all,
+        one text in memory at a time."""
+        if not blobs:
+            return
+        with tempfile.TemporaryFile() as asked:  # not a pipe: git answers before it has read them all
+            asked.write("".join(f"{b}\n" for b in blobs).encode())
+            asked.seek(0)
+            with subprocess.Popen(["git", "-C", self.top, "cat-file", "--batch"], stdin=asked,
+                                  stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as git:
+                assert git.stdout is not None
+                for blob in blobs:
+                    header = git.stdout.readline().split()  # <id> <type> <size>, or <id> missing
+                    if len(header) != 3:
+                        continue
+                    content = git.stdout.read(int(header[2]))
+                    git.stdout.readline()  # the newline after it
+                    if header[1] == b"blob":
+                        # Any encoding and any line ending, as _run reads git's output
+                        yield blob, io.TextIOWrapper(io.BytesIO(content), errors="replace").read()
 
     def on_branch(self) -> bool:
         return self.checked_out_branch() == self.branch
@@ -303,6 +336,13 @@ class GitCodeReader:
         if diffed != 0 or counted != 0:
             return None
         return ChangesSince(tuple(f for f in files.split("\0") if f), int(commits.strip()))
+
+    def has_view(self, view: str) -> bool:
+        try:
+            repository.need_view(self.cwd, view)
+        except NotFound:
+            return False
+        return True
 
     def changeset(self, view: str) -> Changeset:
         started = time.time_ns()

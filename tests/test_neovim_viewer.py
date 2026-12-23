@@ -794,6 +794,26 @@ class ThreadsUnderTheirLines(NeovimHarness, unittest.TestCase):
             "│   Renamed."]}])
         self.assertEqual(nvim.signs(), [(1, "●")])
 
+    def test_an_imported_thread_says_so_in_its_reviewers_name(self):
+        self.commit()
+        self.start_watcher()
+        self.batched()
+        code = self.read("app.py").split("\n")[1]
+        self.api("POST", "/api/import", {"shared": {"version": 1, "branch": "feature", "threads": [
+            {"id": "aaaaaaaa-0000-4000-8000-000000000001",
+             "anchor": {"file": "app.py", "side": "new", "startLine": 2, "endLine": 2, "code": code,
+                        "snapshot": None, "view": ""},
+             "comments": [{"id": "aaaaaaaa-0000-4000-8000-000000000002", "body": "Why an f-string?",
+                           "time": "2026-11-07T10:00:00.000Z", "reviewer": "Ann"}]}]}})
+        nvim = self.nvim()
+
+        nvim.command("DifftateOpen")
+
+        self.assertEqual(self.drawn(nvim), [{"row": 2, "above": False, "lines": [
+            "│ ● open · held until you submit",
+            "│ reviewer Ann (imported)",
+            "│   Why an f-string?"]}])
+
 
 LONG = ("The greeting would read better with the name first, and a short comment above explains why the "
         "f-string replaced the concatenation: callers who search for it find the reason at once.")

@@ -109,6 +109,9 @@ class FakeCode:
         lines = self._kept.get(file_id, "").splitlines()
         return "\n".join(lines[start_line - 1:end_line]) if end_line <= len(lines) else None
 
+    def code_on_lines_of(self, places):
+        return {place: self.code_on_lines(*place) for place in places}
+
     def on_branch(self):
         return self.checked_out
 
@@ -136,8 +139,11 @@ class FakeCode:
     def changes_since(self, commit):
         return self.since.get(commit)
 
+    def has_view(self, view):
+        return view in ("", "staged", "unstaged", "HEAD", self.commit)
+
     def changeset(self, view):
-        if view not in ("", "staged", "unstaged", "HEAD", self.commit):
+        if not self.has_view(view):
             raise NotFound(f"no view '{view}'")
         diff = "".join(f"diff --git a/{f} b/{f}\n" + "".join(difflib.unified_diff(
             (self.base.get(f) or "").splitlines(True), (self._text(f, "new", view) or "").splitlines(True),
@@ -190,6 +196,9 @@ class UnreadableCode:
     def code_on_lines(self, file_id, start_line, end_line):
         return None
 
+    def code_on_lines_of(self, places):
+        return dict.fromkeys(places)
+
     def on_branch(self):
         return True
 
@@ -201,6 +210,9 @@ class UnreadableCode:
 
     def commit_messages(self):
         raise CouldNotRead("could not read the commits")
+
+    def has_view(self, view):
+        return view == ""
 
     def changeset(self, view):
         raise CouldNotRead("could not read the changeset")

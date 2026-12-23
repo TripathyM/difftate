@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from typing import BinaryIO, Collection, Dict, List, Optional, Protocol, Sequence
 
-from .model import Changeset, ChangesSince, FileInView, Hunk, Snapshot
+from .model import Changeset, ChangesSince, FileInView, Hunk, LinesOfFile, Snapshot
 
 
 class ForReadingTheCode(Protocol):
@@ -49,6 +49,11 @@ class ForReadingTheCode(Protocol):
         has no such lines (or there is no such file)."""
         ...
 
+    def code_on_lines_of(self, places: Collection[LinesOfFile]) -> Dict[LinesOfFile, Optional[str]]:
+        """The same for many <places> at once, each file read once: {each of
+        them: its code, or None}."""
+        ...
+
     # ── The checked-out branch ───────────────────────────────────────────────
     def on_branch(self) -> bool:
         """Whether the review's branch is checked out now. When it isn't, the
@@ -67,6 +72,11 @@ class ForReadingTheCode(Protocol):
         ...
 
     # ── The changeset ────────────────────────────────────────────────────────
+    def has_view(self, view: str) -> bool:
+        """Whether <view> is a view here: "" (all changes), staged, unstaged, or
+        a commit this checkout has."""
+        ...
+
     def changeset(self, view: str) -> Changeset:
         """The review's changeset in <view> ("" for all changes), with the
         versions it shows of each file: each one it names can be read later

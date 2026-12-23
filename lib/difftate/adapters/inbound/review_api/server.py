@@ -87,7 +87,7 @@ watcher serves. Naming another base switches the folder's review to it.
                                         numbers kept, and "skipped" and "not_on_the_path" are the
                                         view's files only (?view= is all changes)
   GET   /api/desk-check                     the desk check (desk-check.md, read at each request):
-                                        docs/viewer-guide.md, 3.9 Desk check
+                                        docs/viewer-guide.md, 3.10 Desk check
   GET   /api/desk-check/media?path=<path>   a picture or video desk-check.md names now (a Thumbnail: or
                                         a link in a proof), exactly as it names it: png, jpg, gif,
                                         webm or mp4, by name and by first bytes, a regular file
@@ -125,6 +125,22 @@ watcher serves. Naming another base switches the folder's review to it.
                                         (its id, or its first 8 characters) it holds that thread alone,
                                         and the rest the same: 404 for none in the review, 400 for a
                                         blank one. It writes no event
+  GET   /api/share                      the review's open threads for another reviewer: {"shared" (the
+                                        file `difftate share` writes, whose format is in shared_file.py),
+                                        "leftOut": {"resolved", "dismissed", "deskCheck" (threads), "replies",
+                                        "notes" (in the open threads)}}, each a count. It writes no
+                                        event. 409, naming the thread, for one an import would refuse (its
+                                        file is outside the repository), or threads over an import's limit
+  POST  /api/import                     add another reviewer's shared file to the review: {"shared" (the
+                                        file's content, as /api/share gives it), "author" (default
+                                        reviewer)}. It adds the threads and comments the review doesn't
+                                        have yet, held, and answers {"threads", "comments" (the numbers
+                                        added), "reviewers" (whose they are, each ending "(imported)"),
+                                        "closed" (comments on a thread that isn't open), "outdated" (new
+                                        threads whose code isn't here)}. Refused, adding nothing: a file
+                                        that isn't as share writes it, or of a newer format (400), and a
+                                        live review, another branch's file, or ids that clash (409). The
+                                        body may be 4 MiB; any other request's 1 MiB
   POST  /api/launch                     a link to difftate's own page on the folder's review, with a
                                         new single-use launch code: {"url"}
   POST  /api/stop                       stop the watcher, after answering {"stopping": true}. Names
@@ -235,14 +251,16 @@ import urllib.request
 from collections import namedtuple
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from typing import Callable, NamedTuple
 
 from ....core.review.claims import BadClaims
 from ....core.review.review_path import BadReviewPath
 from ....core.review.use_cases.read_claims_media import ClaimMedia
 from ....core.review.model import AUTHOR_OF, CODING_AGENT, DIFFTATE, REVIEWER, SESSION, Conflict, CouldNotRead, NotAllowed, NotFound
 from .json_format import (NOTE_KINDS, BadRequest, agent_json, anchor_from_json, claim_anchor_from_json, changeset_json, comment_json, done_json,
-                          fields, mode_json, need, need_agent, need_bool, need_kind, need_mode, need_status, need_text,
+                          fields, imported_json, mode_json, need, need_agent, need_bool, need_kind, need_mode, need_status, need_text,
                           a_name, a_thread_to_submit, claims_json, feedback_json, picture_from_json, review_path_json, submitted_json, thread_json)
+from .shared_file import MAX_IMPORT, read_shared_file, shared_file_json
 
 MAX_BODY = 1 << 20
 PICTURE_BODY = 8 << 20  # opening a thread may carry a marked picture: 5 MB, in base64
@@ -292,6 +310,17 @@ class PlainText(str):
 MEDIA_TYPES = {"png": "image/png", "jpg": "image/jpeg", "gif": "image/gif", "webm": "video/webm", "mp4": "video/mp4"}
 
 
+class Route(NamedTuple):
+    """One route: <path> is a pattern, and <answer>(what is served, query,
+    payload, *the ids in the path) gives the JSON answer. <about_folder>:
+    whether the request names a folder. <limit>: the bytes its body may have."""
+    method: str
+    path: str
+    answer: Callable
+    about_folder: bool = True
+    limit: int = MAX_BODY
+
+
 def token_file(folder):
     """Where the review API keeps its token, in the watcher's <folder>."""
     return os.path.join(folder, "token")
@@ -335,9 +364,10 @@ def _answer(response):
     return json.loads(data or b"null")
 
 
-def ask_running_watcher(home, method, path, payload=None):
+def ask_running_watcher(home, method, path, payload=None, timeout=30):
     """Call the review API of the watcher serving from <home>, as a viewer
-    would: (status, the JSON answer, or the text of a text/plain one)."""
+    would, waiting at most <timeout> seconds for it: (status, the JSON answer,
+    or the text of a text/plain one)."""
     with open(os.path.join(home, "api.json")) as f:
         port = int(json.load(f)["port"])
     with open(os.path.join(home, "token")) as f:
@@ -346,7 +376,7 @@ def ask_running_watcher(home, method, path, payload=None):
                                  data=None if payload is None else json.dumps(payload).encode(),
                                  headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
     try:
-        with urllib.request.urlopen(req, timeout=30) as r:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
             return r.status, _answer(r)
     except urllib.error.HTTPError as e:
         with e:
@@ -430,7 +460,7 @@ class ReviewApi:
     edit_note, set_status, mark_viewed, list_viewed, report_focus, read_feedback, read_review_path, review_path_problem (None, or why
     review-path.md can't be used: a warning), read_claims, set_done, read_done,
     set_mode, read_mode, set_agent_override, read_agent_override, submit,
-    export, changeset and checked_out), shown (a ShownView), root (the
+    export, share, import_review, changeset and checked_out), shown (a ShownView), root (the
     folder's top), who_replies() (who replies: see agent_json) and check_agent(name)
     (raises the core's NotFound for a name not on the list). It raises the core's NotFound for a
     folder it won't serve, or a base that isn't one.
@@ -653,6 +683,16 @@ def _handler(folders, token, login, default_reviewer, page_url, on_stop):
         name = a_name({k: v[0] for k, v in q.items()}, None, key="reply_name")
         return PlainText(s.review.export(folder, thread, name))
 
+    def get_share(s, q, p):
+        shared = s.review.share()
+        return {"shared": shared_file_json(shared, s.review.about["branch"]),
+                "leftOut": {"resolved": shared.resolved, "dismissed": shared.dismissed, "deskCheck": shared.desk_check,
+                            "replies": shared.replies, "notes": shared.notes}}
+
+    def post_import(s, q, p):
+        of, shared = read_shared_file(need(p, "shared"))
+        return imported_json(s.review.import_review(fields(p).get("author", "reviewer"), of, shared))
+
     def post_submit(s, q, p):
         return submitted_json(s.review.submit(fields(p).get("author", "reviewer"), a_thread_to_submit(p)))
 
@@ -665,37 +705,37 @@ def _handler(folders, token, login, default_reviewer, page_url, on_stop):
 
     stopping = []
 
-    # (method, path, handler, whether it is about a folder)
-    routes = [
-        ("GET", r"/api/review", get_review, True),
-        ("GET", r"/api/view", lambda s, q, p: {"view": s.shown.current()}, True),
-        ("PUT", r"/api/view", switch_view, True),
-        ("GET", r"/api/changeset", get_changeset, True),
-        ("GET", r"/api/threads", get_threads, True),
-        ("POST", r"/api/threads", post_thread, True),
-        ("POST", r"/api/threads/([^/]+)/comments", post_comment, True),
-        ("GET", r"/api/threads/([^/]+)/picture", get_picture, True),
-        ("PATCH", r"/api/notes/([^/]+)", patch_note, True),
-        ("PATCH", r"/api/threads/([^/]+)/status", patch_status, True),
-        ("GET", r"/api/viewed", lambda s, q, p: {"files": s.review.list_viewed()}, True),
-        ("PUT", r"/api/viewed", put_viewed, True),
-        ("PUT", r"/api/focus", put_focus, True),
-        ("GET", r"/api/feedback", lambda s, q, p: feedback_json(s.review.read_feedback(), s.review.about), True),
-        ("GET", r"/api/review-path", get_review_path, True),
-        ("GET", r"/api/desk-check", get_claims, True),
-        ("GET", r"/api/desk-check/media", get_claims_media, True),
-        ("GET", r"/api/done", lambda s, q, p: done_json(s.review.read_done()), True),
-        ("PUT", r"/api/done", put_done, True),
-        ("GET", r"/api/mode", lambda s, q, p: mode_json(s.review.read_mode()), True),
-        ("PUT", r"/api/mode", put_mode, True),
-        ("GET", r"/api/agent", lambda s, q, p: agent_json(s.who_replies()), True),
-        ("PUT", r"/api/agent", put_agent, True),
-        ("POST", r"/api/submit", post_submit, True),
-        ("GET", r"/api/export", get_export, True),
-        ("POST", r"/api/launch", post_launch, True),
+    routes = [Route(*route) for route in (
+        ("GET", r"/api/review", get_review),
+        ("GET", r"/api/view", lambda s, q, p: {"view": s.shown.current()}),
+        ("PUT", r"/api/view", switch_view),
+        ("GET", r"/api/changeset", get_changeset),
+        ("GET", r"/api/threads", get_threads),
+        ("POST", r"/api/threads", post_thread, True, PICTURE_BODY),
+        ("POST", r"/api/threads/([^/]+)/comments", post_comment),
+        ("GET", r"/api/threads/([^/]+)/picture", get_picture),
+        ("PATCH", r"/api/notes/([^/]+)", patch_note),
+        ("PATCH", r"/api/threads/([^/]+)/status", patch_status),
+        ("GET", r"/api/viewed", lambda s, q, p: {"files": s.review.list_viewed()}),
+        ("PUT", r"/api/viewed", put_viewed),
+        ("PUT", r"/api/focus", put_focus),
+        ("GET", r"/api/feedback", lambda s, q, p: feedback_json(s.review.read_feedback(), s.review.about)),
+        ("GET", r"/api/review-path", get_review_path),
+        ("GET", r"/api/desk-check", get_claims),
+        ("GET", r"/api/desk-check/media", get_claims_media),
+        ("GET", r"/api/done", lambda s, q, p: done_json(s.review.read_done())),
+        ("PUT", r"/api/done", put_done),
+        ("GET", r"/api/mode", lambda s, q, p: mode_json(s.review.read_mode())),
+        ("PUT", r"/api/mode", put_mode),
+        ("GET", r"/api/agent", lambda s, q, p: agent_json(s.who_replies())),
+        ("PUT", r"/api/agent", put_agent),
+        ("POST", r"/api/submit", post_submit),
+        ("GET", r"/api/export", get_export),
+        ("GET", r"/api/share", get_share),
+        ("POST", r"/api/import", post_import, True, MAX_IMPORT),
+        ("POST", r"/api/launch", post_launch),
         ("POST", r"/api/stop", post_stop, False),
-    ]
-    routes = [(m, re.compile(f"^{path}$"), fn, about) for m, path, fn, about in routes]
+    )]
 
     def served(q):
         """What the watcher serves for the folder (and base) the request names;
@@ -788,28 +828,30 @@ def _handler(folders, token, login, default_reviewer, page_url, on_stop):
             given = (self.headers.get("Authorization") or "").encode()
             if not hmac.compare_digest(given, expected) and not self._from_page():
                 return self._send(401, {"error": "missing or wrong token"})
-            matches = [(m, rx.match(url.path), fn, about) for m, rx, fn, about in routes]
-            matches = [(m, match, fn, about) for m, match, fn, about in matches if match]
-            if not matches:
+            here = [r for r in routes if re.fullmatch(r.path, url.path)]
+            if not here:
                 return self._send(404, {"error": "not found"})
-            for method, match, fn, about in matches:
-                if method == self.command:
-                    break
-            else:
+            route = next((r for r in here if r.method == self.command), None)
+            if route is None:
                 return self._send(405, {"error": "method not allowed"})
             try:
                 length = int(self.headers.get("Content-Length") or 0)
             except ValueError:
                 return self._send(400, {"error": "bad Content-Length"})
-            if length > (PICTURE_BODY if fn is post_thread else MAX_BODY):
-                return self._send(413, {"error": "request too large"})
+            if length > route.limit:
+                self._send(413, {"error": f"request too large: at most {route.limit >> 20} MiB"})
+                # Then read it all, keeping none: a client still sending would see a broken pipe, not the answer
+                while length > 0 and (skipped := self.rfile.read(min(length, 1 << 16))):
+                    length -= len(skipped)
+                return None
             try:
                 payload = json.loads(self.rfile.read(length) or b"null") if length else None
-            except ValueError:
+            except (ValueError, RecursionError):
                 return self._send(400, {"error": "bad JSON"})
             try:
                 query = urllib.parse.parse_qs(url.query, keep_blank_values=True)
-                result = fn(served(query) if about else None, query, payload, *match.groups())
+                named = re.fullmatch(route.path, url.path).groups()
+                result = route.answer(served(query) if route.about_folder else None, query, payload, *named)
             except BadRequest as e:
                 return self._send(400, {"error": str(e)})
             except tuple(STATUS_OF) as e:
@@ -825,5 +867,5 @@ def _handler(folders, token, login, default_reviewer, page_url, on_stop):
 
         do_GET = do_POST = do_PATCH = do_PUT = _handle
 
-    Handler.routes = [(method, path) for method, path, _, _ in routes]
+    Handler.routes = [(r.method, re.compile(f"^{r.path}$")) for r in routes]
     return Handler

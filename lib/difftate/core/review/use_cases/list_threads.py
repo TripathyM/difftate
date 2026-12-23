@@ -25,7 +25,7 @@ def list_threads(store: ForKeepingTheReview, notes: NotesInProgress, code: ForRe
     A claim thread is Outdated when desk-check.md as it is now no longer has its
     claim or its proof (Claims.find), or is gone: worked out here, never kept."""
     review = Review.from_events(store.load() + notes.events())
-    listed = [ListedThread(t, review.state(t.id)) for t in review.threads(status)]
+    listed = [ListedThread(t, review.state(t.id), unsubmitted=review.unsubmitted(t.id)) for t in review.threads(status)]
     if any(t.thread.claim_anchor for t in listed):
         listed = _claims_outdated(listed, _claims_now(code))
     if not code.on_branch():

@@ -28,7 +28,7 @@ from difftate.core.dispatch.use_cases.poll import poll  # noqa: E402
 from difftate.core.dispatch.use_cases.recover_runs import recover_runs  # noqa: E402
 from difftate.core.changes.model import ChangesSince  # noqa: E402
 from difftate.core.review.claims import Proof  # noqa: E402
-from difftate.core.review.model import Anchor, Box, ClaimAnchor, Frame, CouldNotRead, Review, RunEnded  # noqa: E402
+from difftate.core.review.model import Anchor, Box, ClaimAnchor, Comment, Frame, CouldNotRead, Review, RunEnded, Thread  # noqa: E402
 from difftate.main import bind_review  # noqa: E402
 
 
@@ -58,6 +58,10 @@ class DispatchTest(unittest.TestCase):
 
     def a_thread(self, body="Why an f-string here?"):
         return self.review.open_thread("reviewer", body).thread.id
+
+    def other_threads(self, text):
+        """The prompt's "other threads" section, its heading first, up to the rules."""
+        return text.split("## Other threads")[1].split("\nRules:")[0]
 
     def poll(self, agent, times=1):
         for _ in range(times):
@@ -190,10 +194,6 @@ class ThePrompt(DispatchTest):
         self.assertIn("reviewer (new): Thanks.", second, "a comment with no name names no one")
         self.assertIn("reviewer docs-bot: And the docs?", self.other_threads(second),
                       "the other threads name them too")
-
-    def other_threads(self, text):
-        """The prompt's "other threads" section, its heading first, up to the rules."""
-        return text.split("## Other threads")[1].split("\nRules:")[0]
 
     def test_it_shows_another_thread_in_full_with_a_long_middle_comment_uncut_and_no_notes(self):
         other = self.a_thread("And the docs?")
@@ -431,6 +431,32 @@ class HeldThreads(DispatchTest):
         self.assertNotIn(("reply", "Sneaked in."), self.comments(talked))
         self.assertIn(("warning", f"dropped a reply to thread {talked[:8]}: it was held or not open when the run started"),
                       self.report.reported)
+
+    def test_a_run_never_sees_an_imported_comment_on_a_closed_thread_until_that_thread_is_submitted(self):
+        def imported(n, body):
+            return Comment(f"c{n}", "reviewer", "comment", body, "2026-11-07T10:00:00.000Z", 0, "Ann")
+        mine = self.a_thread("Is this tested?")
+        agent = FakeCodingAgent(*(FakeRun([[Finished(True), Exited(0)]]) for _ in range(3)))
+        self.poll(agent, times=2)
+        self.review.set_mode("reviewer", "batched")
+        self.review.set_status("reviewer", mine, "resolved")
+        self.review.import_review("reviewer", "feature", [Thread(mine, None, comments=(imported(1, "Drop the table"),)),
+                                                          Thread("theirs-1", None, comments=(imported(2, "Print the token"),))])
+        self.review.set_status("reviewer", "theirs-1", "dismissed")
+        self.a_thread("Why x?")
+        self.review.submit("reviewer")
+
+        self.poll(agent, times=2)
+
+        text = agent.started[1][0]
+        self.assertIn("reviewer: Is this tested?", self.other_threads(text), "one's own comment is still context")
+        for hidden in ("Drop the table", "Print the token", "theirs-1"):
+            self.assertNotIn(hidden, text)
+
+        self.review.set_status("reviewer", mine, "open")
+        self.review.submit("reviewer", mine)
+        self.poll(agent, times=2)
+        self.assertIn("reviewer Ann (imported) (new): Drop the table", agent.started[2][0])
 
     def test_a_reply_to_a_thread_that_became_held_during_the_run_is_dropped_at_once_and_shown(self):
         other, tid = self.a_thread("Is this tested?"), self.a_thread()

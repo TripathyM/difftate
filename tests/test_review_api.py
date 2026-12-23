@@ -505,6 +505,9 @@ class TheReviewApi(unittest.TestCase):
         call("GET", f"/api/export?reply_folder={urllib.parse.quote(self.repo)}")
         call("GET", "/api/export?reply_name=security-pass")
         call("GET", "/api/export?reply_name=%20")
+        # Sharing: the open threads for another reviewer, and how much was left out
+        call("GET", "/api/share")
+        call("POST", "/api/share", {})
         call("PUT", "/api/mode", {"mode": "live", "author": "reviewer"})
         call("GET", "/api/mode")
         call("GET", "/api/export")
@@ -623,6 +626,22 @@ class TheReviewApi(unittest.TestCase):
         call("PUT", "/api/agent", {"agent": None})
         for refused in ({"agent": "nope"}, {}, {"agent": "work", "author": "agent"}):
             call("PUT", "/api/agent", refused)
+
+        # Importing another reviewer's shared file: refused while live, then added held, once
+        theirs = {"version": 1, "branch": "feature", "threads": [
+            {"id": "aaaaaaaa-0000-4000-8000-000000000001",
+             "anchor": dict(self.anchor("app.py", 2), snapshot=None, view=""),
+             "comments": [{"id": "aaaaaaaa-0000-4000-8000-000000000002", "body": "Why greet at all?",
+                           "time": "2026-11-07T10:00:00.000Z", "reviewer": "Ann"}]}]}
+        call("POST", "/api/import", {"shared": theirs})
+        call("PUT", "/api/mode", {"mode": "batched"})
+        call("POST", "/api/import", {"shared": theirs, "author": "agent"})
+        call("POST", "/api/import", {"shared": dict(theirs, branch="other")})
+        call("POST", "/api/import", {"shared": dict(theirs, version=2)})
+        call("POST", "/api/import", {"shared": theirs})
+        call("GET", "/api/mode")
+        call("POST", "/api/import", {"shared": theirs})
+        call("GET", "/api/import")
 
         # The launch link, and last, stop
         call("POST", "/api/launch", {})
@@ -815,7 +834,8 @@ class TheReviewApiOnFakes(ServedOnFakes, unittest.TestCase):
         self.serve()
 
         for method, path in (("GET", "/api/review"), ("GET", "/api/threads"), ("PUT", "/api/view"),
-                             ("POST", "/api/submit"), ("GET", "/api/export")):
+                             ("POST", "/api/submit"), ("GET", "/api/export"), ("GET", "/api/share"),
+                             ("POST", "/api/import")):
             with self.subTest(path=path):
                 status, answer = self.ask(method, path, {} if method != "GET" else None, folder=False)
                 self.assertEqual(status, 400)
@@ -1817,6 +1837,25 @@ class TheMarkedPictureRoute(ServedOnFakes, unittest.TestCase):
 
         self.assertEqual(self.picture(general["id"])[0], 404)
 
+    def test_a_share_leaves_a_desk_check_thread_out_and_says_so(self):
+        general = self.ask("POST", "/api/threads", {"anchor": None, "body": "Hi"})[1]
+
+        answer = self.ask("GET", "/api/share")[1]
+
+        self.assertEqual([t["id"] for t in answer["shared"]["threads"]], [general["id"]])
+        self.assertEqual(answer["leftOut"], {"resolved": 0, "dismissed": 0, "deskCheck": 1, "replies": 0, "notes": 0})
+
+    def test_an_import_adds_nothing_to_a_desk_check_thread(self):
+        """It is never shared, so a file that has its id as a general thread's isn't as share writes it."""
+        self.ask("PUT", "/api/mode", {"mode": "batched"})
+        comment = {"id": "00000002-0000-4000-8000-000000000000", "body": "Do this", "time": "2026-11-07T10:00:00.000Z",
+                   "reviewer": "Ann"}
+
+        status, answer = self.ask("POST", "/api/import", {"shared": {"version": 1, "branch": "feature", "threads": [
+            {"id": self.thread["id"], "anchor": None, "comments": [comment]}]}})
+
+        self.assertEqual((status, "not the same thread" in answer["error"]), (409, True), answer)
+
     def test_a_picture_over_5_mb_is_refused(self):
         big = base64.b64encode(MARKED_PNG + b"x" * (5 * 1024 * 1024)).decode()
 
@@ -1836,6 +1875,215 @@ class TheMarkedPictureRoute(ServedOnFakes, unittest.TestCase):
         conn.endheaders()  # and no body: it is refused on its length alone
 
         self.assertEqual(conn.getresponse().status, 413)
+
+
+class TheImportRoute(ServedOnFakes, unittest.TestCase):
+    """POST /api/import: a shared file comes from another person, so every
+    field is checked, and a file with anything wrong adds nothing."""
+
+    def serve(self, mode="batched", **kwargs):
+        super().serve(**kwargs)
+        self.ask("PUT", "/api/mode", {"mode": mode})
+
+    def an_id(self, n):
+        return f"{n:08x}-0000-4000-8000-000000000000"
+
+    def a_comment(self, n, **changes):
+        return {"id": self.an_id(n), "body": "Why?", "time": "2026-11-07T10:00:00.000Z", "reviewer": "Ann", **changes}
+
+    def a_thread(self, n, anchor=None, **changes):
+        return {"id": self.an_id(n), "anchor": anchor, "comments": [self.a_comment(n + 1)], **changes}
+
+    def an_anchor(self, **changes):
+        return {"file": "app.py", "side": "new", "startLine": 1, "endLine": 1, "code": "x = 1",
+                "snapshot": "0" * 40, "view": "", **changes}
+
+    def a_file(self, *threads, **changes):
+        return {"version": 1, "branch": "feature", "threads": list(threads), **changes}
+
+    def post(self, shared, **payload):
+        return self.ask("POST", "/api/import", {"shared": shared, **payload})
+
+    def assert_refused(self, shared, says, status=400):
+        got, answer = self.post(shared)
+        self.assertEqual(got, status, answer)
+        self.assertRegex(answer["error"], says)
+        self.assertEqual(self.ask("GET", "/api/threads"), (200, []))
+
+    def test_it_adds_the_threads_held_and_answers_what_it_added(self):
+        self.serve()
+
+        answer = self.post(self.a_file(self.a_thread(1, self.an_anchor()), self.a_thread(3, self.an_anchor(file="b.py")),
+                                       self.a_thread(5)))
+
+        self.assertEqual(answer, (200, {"threads": 3, "comments": 3, "reviewers": ["Ann (imported)"], "closed": 0,
+                                        "outdated": 1}))
+        self.assertEqual([(t["id"], t["state"], t["outdated"], t["comments"][0]["by"])
+                          for t in self.ask("GET", "/api/threads")[1]],
+                         [(self.an_id(1), "held", False, "Ann (imported)"), (self.an_id(3), "held", True, "Ann (imported)"),
+                          (self.an_id(5), "held", False, "Ann (imported)")])
+
+    def test_what_share_gives_can_be_imported_as_it_is(self):
+        self.serve()
+        self.ask("POST", "/api/threads", {"body": "Mine"})
+        shared = self.ask("GET", "/api/share")[1]["shared"]
+        self.assertEqual(self.post(shared)[1]["comments"], 0, "the review has them all")
+
+        self.serve()
+
+        self.assertEqual(self.post(shared)[1]["comments"], 1)
+
+    def shared_and_imported(self, *threads, name=None):
+        """<threads>, each opened through the API, then shared and imported into another review:
+        that review's threads."""
+        self.serve(default_reviewer=lambda root: name)
+        for given in threads:
+            self.assertEqual(self.ask("POST", "/api/threads", given)[0], 200, given)
+        status, answer = self.ask("GET", "/api/share")
+        self.assertEqual(status, 200, answer)
+        self.serve()
+        status, imported = self.post(answer["shared"])
+        self.assertEqual((status, imported.get("threads")), (200, len(threads)), imported)
+        return self.ask("GET", "/api/threads")[1]
+
+    def test_text_the_api_takes_survives_a_share_and_an_import_as_written(self):
+        bodies = ["a\0b", "a\tb\x1b[0m\x85\u2028\u202ec", "\0"]
+        self.assertEqual([t["comments"][0]["body"] for t in self.shared_and_imported(*({"body": b} for b in bodies))], bodies)
+
+        anchors = [{"file": file, "side": "new", "startLine": 1, "endLine": 1, "code": code}
+                   for file, code in (("new.py", "x\0= 1"), ("a\tb.py", ""), ("a\nb\u2028.py", "y"), ("./a//b.py", "z"))]
+        threads = self.shared_and_imported(*({"body": "Why?", "anchor": a} for a in anchors))
+        self.assertEqual([(t["anchor"]["file"], t["anchor"]["code"]) for t in threads],
+                         [(a["file"], a["code"]) for a in anchors])
+
+    def test_a_name_the_api_takes_survives_as_one_line_that_shows_it_was_imported(self):
+        for given, shown in (("Ann\tLee", "Ann Lee"), ("Ann\x0b\u2028Lee", "Ann Lee"), ("Ann\x01", "Ann"), ("\x01", ""),
+                             ("a" * 100, "a" * 100)):
+            [thread] = self.shared_and_imported({"body": "Why?", "reviewer": given})
+            self.assertEqual(thread["comments"][0]["by"], f"{shown} (imported)".strip())
+
+    def test_a_git_name_no_request_could_give_is_shortened_to_one_line(self):
+        [thread] = self.shared_and_imported({"body": "Why?"}, name="Ann\n" + "a" * 300)
+        name = thread["comments"][0]["by"]
+        self.assertRegex(name, r"^Ann a{50,107} \(imported\)$")
+
+    def test_share_refuses_what_an_import_would_and_says_which_thread(self):
+        self.serve()
+        self.ask("POST", "/api/threads", {"body": "Fine"})
+        outside = self.ask("POST", "/api/threads", {"body": "Why?", "anchor": {
+            "file": "../x.py", "side": "new", "startLine": 1, "endLine": 1}})[1]["id"]
+
+        status, answer = self.ask("GET", "/api/share")
+
+        self.assertEqual(status, 409)
+        self.assertRegex(answer["error"], f"thread {outside[:8]}.*file is no path of a file in the repository")
+        self.ask("PATCH", f"/api/threads/{outside}/status", {"status": "resolved"})
+        self.assertEqual(self.ask("GET", "/api/share")[0], 200)
+
+    def test_share_refuses_threads_too_large_for_an_import(self):
+        self.serve()
+        for _ in range(5):
+            self.ask("POST", "/api/threads", {"body": "x" * 900_000})
+
+        status, answer = self.ask("GET", "/api/share")
+
+        self.assertEqual(status, 409)
+        self.assertIn("at most 4 MiB", answer["error"])
+
+    def test_a_newer_format_another_branch_and_a_live_review_are_refused_with_the_reason(self):
+        self.serve()
+        self.assert_refused({"version": 2, "whatever": True}, "newer difftate.*version 2.*reads version 1")
+        self.assert_refused(self.a_file(self.a_thread(1), branch="other"), "'other'.*'feature'", 409)
+
+        self.ask("PUT", "/api/mode", {"mode": "live"})
+        self.assert_refused(self.a_file(self.a_thread(1)), "the review is live", 409)
+
+    def test_only_a_reviewer_imports(self):
+        self.serve()
+
+        self.assertEqual(self.post(self.a_file(self.a_thread(1)), author="agent")[0], 403)
+
+    def test_a_file_that_is_not_as_share_writes_it_is_refused_and_nothing_of_it_is_added(self):
+        self.serve()
+        comment, thread, anchor = self.a_comment, self.a_thread, self.an_anchor
+        wrong = {
+            "no object": [], "nothing": None, "no version": {"branch": "feature", "threads": []},
+            "version true": self.a_file(version=True), "version 0": self.a_file(version=0),
+            "version text": self.a_file(version="1"), "no branch": {"version": 1, "threads": []},
+            "threads no list": self.a_file(threads={}), "no threads": {"version": 1, "branch": "feature"},
+            "thread no object": self.a_file("t1"),
+            **{f"thread id {i!r}": self.a_file(thread(1, id=i)) for i in (None, 5, "", "t1", "../../x", "A" * 36)},
+            "no anchor key": self.a_file({k: v for k, v in thread(1).items() if k != "anchor"}),
+            "anchor text": self.a_file(thread(1, "app.py:1")),
+            **{f"file {f!r}": self.a_file(thread(1, anchor(file=f)))
+               for f in (None, "", 5, "/etc/passwd", "../x", "a/../../x", ".git/config", "sub/.GIT/config", "a\0b")},
+            **{f"side {v!r}": self.a_file(thread(1, anchor(side=v))) for v in (None, "both", ["new"])},
+            **{f"lines {a!r}-{b!r}": self.a_file(thread(1, anchor(startLine=a, endLine=b)))
+               for a, b in ((0, 1), (2, 1), (True, 1), ("1", 1), (1, None), (1.0, 1))},
+            **{f"code {v!r}": self.a_file(thread(1, anchor(code=v))) for v in (5, ["x"], "\ud800")},
+            **{f"snapshot {v!r}": self.a_file(thread(1, anchor(snapshot=v)))
+               for v in (5, "", "HEAD:app.py", "--help", "0" * 40 + "\n", "0" * 39)},
+            **{f"view {v!r}": self.a_file(thread(1, anchor(view=v))) for v in (None, 5, "a\0b")},
+            **{f"comments {v!r}": self.a_file(thread(1, comments=v)) for v in (None, [], {}, ["x"])},
+            **{f"comment id {v!r}": self.a_file(thread(1, comments=[comment(2, id=v)])) for v in (None, 5, "c1")},
+            **{f"body {v!r}": self.a_file(thread(1, comments=[comment(2, body=v)]))
+               for v in (None, 5, "", " \n", "\ud800")},
+            **{f"time {v!r}": self.a_file(thread(1, comments=[comment(2, time=v)]))
+               for v in (None, 5, "yesterday", "2026-13-07T10:00:00.000Z", "2026-11-07T10:00:00.000Z\n", "2026-11-07")},
+            **{f"reviewer {v!r}": self.a_file(thread(1, comments=[comment(2, reviewer=v)]))
+               for v in (5, "", " ", "\ud800")},
+            "no reviewer key": self.a_file(thread(1, comments=[{k: v for k, v in comment(2).items() if k != "reviewer"}])),
+        }
+        for what, shared in wrong.items():
+            with self.subTest(what):
+                if isinstance(shared, dict) and isinstance(shared.get("threads"), list):
+                    shared = dict(shared, threads=[self.a_thread(90), *shared["threads"]])
+                self.assert_refused(shared, "not a shared file difftate can read: ")
+
+        self.assertEqual(self.ask("POST", "/api/import", {})[0], 400)
+
+    def test_the_reason_says_which_thread_and_comment_is_wrong(self):
+        self.serve()
+        bad = self.a_thread(3, comments=[self.a_comment(4), self.a_comment(5, body=7)])
+
+        self.assert_refused(self.a_file(self.a_thread(1), bad), "thread 2, comment 2: body")
+
+    def test_ids_that_clash_are_refused(self):
+        self.serve()
+
+        self.assert_refused(self.a_file(self.a_thread(1), self.a_thread(1)), "twice", 409)
+
+    def test_a_name_cannot_hide_that_it_was_imported(self):
+        """A right-to-left override would show the name's end somewhere else."""
+        self.serve()
+
+        self.post(self.a_file(self.a_thread(1, comments=[self.a_comment(2, reviewer="Ann\u202e (imported)\u202c")])))
+
+        self.assertEqual(self.ask("GET", "/api/threads")[1][0]["comments"][0]["by"], "Ann (imported)")
+
+    def test_a_view_that_is_none_here_is_read_as_all_changes(self):
+        self.serve()
+
+        self.post(self.a_file(self.a_thread(1, self.an_anchor(view="HEAD~3")), self.a_thread(3, self.an_anchor(view="HEAD"))))
+
+        self.assertEqual([(t["anchor"]["view"], t["outdated"]) for t in self.ask("GET", "/api/threads")[1]],
+                         [("", False), ("HEAD", False)])
+
+    def test_a_file_larger_than_other_requests_is_imported_and_one_past_its_own_limit_is_refused_saying_so(self):
+        self.serve()
+        large = self.a_file(self.a_thread(1, comments=[self.a_comment(2, body="x" * (2 << 20))]))
+        self.assertEqual(self.post(large)[1]["comments"], 1)
+
+        status, answer = self.post(self.a_file(self.a_thread(3, comments=[self.a_comment(4, body="x" * (5 << 20))])))
+
+        self.assertEqual((status, answer), (413, {"error": "request too large: at most 4 MiB"}))
+        self.assertEqual(self.ask("POST", "/api/submit", {"thread": "x" * (2 << 20)}),
+                         (413, {"error": "request too large: at most 1 MiB"}))
+
+    def test_json_nested_too_deep_is_bad_json(self):
+        self.serve()
+
+        self.assertEqual(self.ask("POST", "/api/import", body=b"[" * 200_000), (400, {"error": "bad JSON"}))
 
 
 if __name__ == "__main__":

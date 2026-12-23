@@ -160,7 +160,7 @@ A reviewer writes a review's open threads to a file for another reviewer of the 
 _Avoid_: export (that is for an agent session), publish, sync
 
 **Import**:
-A reviewer adds the threads and comments of a shared file to their own batched review. Only what the review doesn't have yet is added, and nothing already there changes. An open thread that gets an imported comment is held. A thread whose code isn't in this checkout is outdated from the start. The reviewer name of an imported comment ends with "(imported)": the name is what the file says, not proof of who wrote it.
+A reviewer adds the threads and comments of a shared file to their own batched review. Only what the review doesn't have yet is added, and nothing already there changes. An open thread that gets an imported comment is held. While the review is batched, no run sees an imported comment until a submit names its thread. A thread whose code isn't in this checkout is outdated from the start. The reviewer name of an imported comment ends with "(imported)": the name is what the file says, not proof of who wrote it.
 _Avoid_: load, merge, sync
 
 ### Review path

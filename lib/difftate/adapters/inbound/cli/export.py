@@ -22,9 +22,7 @@ import os
 import sys
 import urllib.parse
 
-from .difftate import with_folder
-
-NOT_RUNNING = "No difftate is running: run `difftate` in a terminal"
+from .difftate import NOT_RUNNING, with_folder
 
 USAGE = """dt-export — Print the export of a review, for an agent session you start.
 

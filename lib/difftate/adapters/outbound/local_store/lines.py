@@ -29,6 +29,8 @@ name has "by" too, after "author", "status" or a focus's "file"; a line with
 none has no "by", as no line had before reviewer names. A reply line that says
 where it came from has "via" after "by" (or "author"), as no line had before
 agent names.
+A comment that came from a shared file has "imported": true after them; any
+other has no "imported".
 """
 from __future__ import annotations
 
@@ -62,7 +64,7 @@ def _claim_anchor(line: Optional[Dict[str, Any]]) -> Optional[ClaimAnchor]:
 
 def _comment(line: Dict[str, Any]) -> Comment:
     return Comment(line["id"], line["author"], line["kind"], line["body"], line["time"], line["seq"],
-                   line.get("by"), line.get("via"))
+                   line.get("by"), line.get("via"), line.get("imported") is True)
 
 
 def event_from_line(line: Dict[str, Any]) -> Event:
@@ -110,7 +112,7 @@ def read_events(text: str) -> List[Event]:
     """The events in an events.jsonl file's text, oldest first. A line that
     holds no event (cut short, say) is skipped, as local.py skipped it."""
     events = []
-    for raw in text.splitlines():
+    for raw in text.split("\n"):  # only a newline ends a line: a comment may hold U+2028, say
         try:
             events.append(event_from_line(json.loads(raw)))
         except (ValueError, KeyError, TypeError, AttributeError):
@@ -147,7 +149,8 @@ def _names(by: Optional[str], via: Optional[str] = None) -> Dict[str, Any]:
 
 
 def _comment_line(kind: str, thread_id: str, comment: Comment) -> Dict[str, Any]:
-    return {"id": comment.id, "author": comment.author, **_names(comment.by, comment.via), "kind": comment.kind,
+    return {"id": comment.id, "author": comment.author, **_names(comment.by, comment.via),
+            **({"imported": True} if comment.imported else {}), "kind": comment.kind,
             "body": comment.body, "time": comment.time, "seq": comment.seq, "type": kind, "thread": thread_id}
 
 
