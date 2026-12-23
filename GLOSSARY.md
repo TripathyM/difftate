@@ -37,7 +37,7 @@ The review mode in which comments are held until the reviewer submits the review
 _Avoid_: draft, pending
 
 **Submit**:
-The reviewer sends a batched review's held threads to the coding agent, as one run. Changing a review from batched to live submits it too.
+The reviewer sends a batched review's held threads to the coding agent, as one run: all of them, or one thread alone, which leaves the others held. Changing a review from batched to live submits them all.
 _Avoid_: publish, send, finish
 
 **Done**:
@@ -84,7 +84,7 @@ Open, resolved or dismissed. Only a reviewer changes it.
 _Avoid_: state (that is where the thread stands in the loop)
 
 **Thread state**:
-Where an open thread stands in the loop: **held** (it has a reviewer's comment that waits for the reviewer to submit a batched review), **waiting** (it has a reviewer's comment that no run has been sent yet), **queued** (waiting while a run handles other threads), **working** (a run has it), **replied** (the coding agent spoke last) or **failed** (its run ended with no reply to it).
+Where an open thread stands in the loop: **held** (it has a reviewer's comment that waits for the reviewer to submit a batched review; no run sees the thread until then), **waiting** (it has a reviewer's comment that no run has been sent yet), **queued** (waiting while a run handles other threads), **working** (a run has it), **replied** (the coding agent spoke last) or **failed** (its run ended with no reply to it).
 _Avoid_: pending, status
 
 ### Changes
@@ -141,7 +141,17 @@ _Avoid_: session (alone), conversation
 
 **Export**:
 A copy of a review for an agent session that the reviewer starts: its commit messages, every thread in full with its thread status and thread state, which threads need an answer (open ones no reply answers yet), and how to reply. It says nothing about what to do: the reviewer says that in the session. An export can hold one thread alone (the intro, the commit messages, that thread in full and how to reply), for a session about that thread. Exporting changes no thread.
-_Avoid_: handoff, dump, snapshot
+_Avoid_: handoff, dump, snapshot, share (that is for another reviewer)
+
+### Sharing
+
+**Share**:
+A reviewer writes a review's open threads to a file for another reviewer of the same branch: the reviewers' comments with their reviewer names, and the code they are on. Replies and notes are left out. Sharing changes no thread.
+_Avoid_: export (that is for an agent session), publish, sync
+
+**Import**:
+A reviewer adds the threads and comments of a shared file to their own batched review. Only what the review doesn't have yet is added, and nothing already there changes. An open thread that gets an imported comment is held. A thread whose code isn't in this checkout is outdated from the start. The reviewer name of an imported comment ends with "(imported)": the name is what the file says, not proof of who wrote it.
+_Avoid_: load, merge, sync
 
 ### Review path
 
