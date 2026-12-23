@@ -30,6 +30,7 @@ from .options import USAGE, Exit, interval_of, parse
 STOPPING_S = 30
 # How often `difftate log` looks for new lines
 LOG_POLL_S = 0.2
+NOT_RUNNING = "No difftate is running: run `difftate` in a terminal"
 
 
 def with_folder(path, folder, base=""):
@@ -40,6 +41,11 @@ def with_folder(path, folder, base=""):
 
 def said(answer, status):
     return (answer.get("error") if isinstance(answer, dict) else None) or status
+
+
+def count(n, one, many=None):
+    """<n> and its noun: "1 reply", "2 replies"."""
+    return f"{n} {one if n == 1 else many or one + 's'}"
 
 
 def ask(wiring, method, path, payload=None, **kwargs):

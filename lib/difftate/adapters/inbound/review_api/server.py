@@ -215,6 +215,7 @@ import urllib.request
 from collections import namedtuple
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from typing import Callable, NamedTuple
 
 from ....core.review.review_path import BadReviewPath
 from ....core.review.model import AUTHOR_OF, CODING_AGENT, DIFFTATE, REVIEWER, SESSION, Conflict, CouldNotRead, NotAllowed, NotFound
@@ -257,6 +258,17 @@ PAGE_HEADERS = {
 
 class PlainText(str):
     """An answer that is text, not JSON (the export)."""
+
+
+class Route(NamedTuple):
+    """One route: <path> is a pattern, and <answer>(what is served, query,
+    payload, *the ids in the path) gives the JSON answer. <about_folder>:
+    whether the request names a folder. <limit>: the bytes its body may have."""
+    method: str
+    path: str
+    answer: Callable
+    about_folder: bool = True
+    limit: int = MAX_BODY
 
 
 def token_file(folder):
@@ -617,34 +629,32 @@ def _handler(folders, token, login, default_reviewer, page_url, on_stop):
 
     stopping = []
 
-    # (method, path, handler, whether it is about a folder)
-    routes = [
-        ("GET", r"/api/review", get_review, True),
-        ("GET", r"/api/view", lambda s, q, p: {"view": s.shown.current()}, True),
-        ("PUT", r"/api/view", switch_view, True),
-        ("GET", r"/api/changeset", get_changeset, True),
-        ("GET", r"/api/threads", get_threads, True),
-        ("POST", r"/api/threads", post_thread, True),
-        ("POST", r"/api/threads/([^/]+)/comments", post_comment, True),
-        ("PATCH", r"/api/notes/([^/]+)", patch_note, True),
-        ("PATCH", r"/api/threads/([^/]+)/status", patch_status, True),
-        ("GET", r"/api/viewed", lambda s, q, p: {"files": s.review.list_viewed()}, True),
-        ("PUT", r"/api/viewed", put_viewed, True),
-        ("GET", r"/api/review-path", get_review_path, True),
-        ("GET", r"/api/done", lambda s, q, p: done_json(s.review.read_done()), True),
-        ("PUT", r"/api/done", put_done, True),
-        ("GET", r"/api/mode", lambda s, q, p: mode_json(s.review.read_mode()), True),
-        ("PUT", r"/api/mode", put_mode, True),
-        ("GET", r"/api/agent", lambda s, q, p: agent_json(s.who_replies()), True),
-        ("PUT", r"/api/agent", put_agent, True),
-        ("POST", r"/api/submit", post_submit, True),
-        ("GET", r"/api/export", get_export, True),
-        ("GET", r"/api/share", get_share, True),
-        ("POST", r"/api/import", post_import, True),
-        ("POST", r"/api/launch", post_launch, True),
+    routes = [Route(*route) for route in (
+        ("GET", r"/api/review", get_review),
+        ("GET", r"/api/view", lambda s, q, p: {"view": s.shown.current()}),
+        ("PUT", r"/api/view", switch_view),
+        ("GET", r"/api/changeset", get_changeset),
+        ("GET", r"/api/threads", get_threads),
+        ("POST", r"/api/threads", post_thread),
+        ("POST", r"/api/threads/([^/]+)/comments", post_comment),
+        ("PATCH", r"/api/notes/([^/]+)", patch_note),
+        ("PATCH", r"/api/threads/([^/]+)/status", patch_status),
+        ("GET", r"/api/viewed", lambda s, q, p: {"files": s.review.list_viewed()}),
+        ("PUT", r"/api/viewed", put_viewed),
+        ("GET", r"/api/review-path", get_review_path),
+        ("GET", r"/api/done", lambda s, q, p: done_json(s.review.read_done())),
+        ("PUT", r"/api/done", put_done),
+        ("GET", r"/api/mode", lambda s, q, p: mode_json(s.review.read_mode())),
+        ("PUT", r"/api/mode", put_mode),
+        ("GET", r"/api/agent", lambda s, q, p: agent_json(s.who_replies())),
+        ("PUT", r"/api/agent", put_agent),
+        ("POST", r"/api/submit", post_submit),
+        ("GET", r"/api/export", get_export),
+        ("GET", r"/api/share", get_share),
+        ("POST", r"/api/import", post_import, True, MAX_IMPORT),
+        ("POST", r"/api/launch", post_launch),
         ("POST", r"/api/stop", post_stop, False),
-    ]
-    routes = [(m, re.compile(f"^{path}$"), fn, about) for m, path, fn, about in routes]
+    )]
 
     def served(q):
         """What the watcher serves for the folder (and base) the request names;
@@ -725,32 +735,29 @@ def _handler(folders, token, login, default_reviewer, page_url, on_stop):
             given = (self.headers.get("Authorization") or "").encode()
             if not hmac.compare_digest(given, expected) and not self._from_page():
                 return self._send(401, {"error": "missing or wrong token"})
-            matches = [(m, rx.match(url.path), fn, about) for m, rx, fn, about in routes]
-            matches = [(m, match, fn, about) for m, match, fn, about in matches if match]
-            if not matches:
+            here = [r for r in routes if re.fullmatch(r.path, url.path)]
+            if not here:
                 return self._send(404, {"error": "not found"})
-            for method, match, fn, about in matches:
-                if method == self.command:
-                    break
-            else:
+            route = next((r for r in here if r.method == self.command), None)
+            if route is None:
                 return self._send(405, {"error": "method not allowed"})
             try:
                 length = int(self.headers.get("Content-Length") or 0)
             except ValueError:
                 return self._send(400, {"error": "bad Content-Length"})
-            limit = MAX_IMPORT if fn is post_import else MAX_BODY
-            if length > limit:
+            if length > route.limit:
                 # Read it all, keeping none: a client still sending would see a broken pipe, not the answer
                 while length > 0 and (skipped := self.rfile.read(min(length, 1 << 16))):
                     length -= len(skipped)
-                return self._send(413, {"error": f"request too large: at most {limit >> 20} MiB"})
+                return self._send(413, {"error": f"request too large: at most {route.limit >> 20} MiB"})
             try:
                 payload = json.loads(self.rfile.read(length) or b"null") if length else None
             except (ValueError, RecursionError):
                 return self._send(400, {"error": "bad JSON"})
             try:
                 query = urllib.parse.parse_qs(url.query, keep_blank_values=True)
-                result = fn(served(query) if about else None, query, payload, *match.groups())
+                named = re.fullmatch(route.path, url.path).groups()
+                result = route.answer(served(query) if route.about_folder else None, query, payload, *named)
             except BadRequest as e:
                 return self._send(400, {"error": str(e)})
             except tuple(STATUS_OF) as e:
@@ -764,5 +771,5 @@ def _handler(folders, token, login, default_reviewer, page_url, on_stop):
 
         do_GET = do_POST = do_PATCH = do_PUT = _handle
 
-    Handler.routes = [(method, path) for method, path, _, _ in routes]
+    Handler.routes = [(r.method, re.compile(f"^{r.path}$")) for r in routes]
     return Handler

@@ -12,7 +12,8 @@ has the held threads, and difftate gives no run a held one.
 import json
 import os
 
-from .difftate import ask, said, with_folder
+from .difftate import ask, count, said, with_folder
+from .file_command import run_file_command
 from .options import Exit
 
 USAGE = """Usage:
@@ -29,31 +30,12 @@ The watcher must be running (`difftate` in a terminal starts it)."""
 def run_share(argv, wiring, env=None):
     """Run `difftate share` as <argv> says (wiring.Wiring); the exit code.
     <env> defaults to the process's own."""
-    try:
-        if argv[:1] in (["--help"], ["-h"]):
-            raise Exit(0, USAGE)
-        flags = [a for a in argv if a.startswith("-")]
-        if flags:
-            raise Exit(1, f"Unknown flag: {flags[0]}\n{USAGE}")
-        if len(argv) != 1 or not argv[0]:
-            raise Exit(1, f"Error: share needs one file to write\n{USAGE}")
-        if (os.environ if env is None else env).get("DT_RUN_DIR"):
-            raise Exit(1, "Error: a run can't share the review: the file would have its held threads too")
-        return _share(argv[0], wiring)
-    except Exit as e:
-        if e.message:
-            print(e.message)
-        return e.code
+    return run_file_command(_share, argv, wiring, env, USAGE, needs="share needs one file to write",
+                            in_a_run="a run can't share the review: the file would have its held threads too")
 
 
-def _share(path, wiring):
-    cwd = os.getcwd()
-    found = wiring.difftate_folder(cwd)
-    if found is None:
-        raise Exit(1, f"Error: {cwd} is not a checked-out folder of a git repository")
-    if not wiring.running_watcher(wiring.difftate_home):
-        raise Exit(1, "No difftate is running: run `difftate` in a terminal")
-    status, answer = ask(wiring, "GET", with_folder("/api/share", found.root))
+def _share(path, root, wiring):
+    status, answer = ask(wiring, "GET", with_folder("/api/share", root))
     if status != 200:
         raise Exit(1, f"Error: difftate could not share the review: {said(answer, status)}")
     shared, left_out = answer["shared"], answer["leftOut"]
@@ -81,7 +63,3 @@ def _write(path, text):
     except OSError as e:
         os.remove(path)
         raise Exit(1, f"Error: could not write {path}: {e.strerror}")
-
-
-def count(n, one, many=None):
-    return f"{n} {one if n == 1 else many or one + 's'}"

@@ -200,6 +200,12 @@ class TheDemoReview(DemoHarness, unittest.TestCase):
         with open(os.path.join(self.demo_repo, anchor["file"])) as f:
             return "\n".join(f.read().split("\n")[anchor["startLine"] - 1:anchor["endLine"]])
 
+    def test_a_share_of_it_is_as_the_viewer_guide_says(self):
+        answer = self.api("GET", "/api/share")
+
+        self.assertEqual([len(t["comments"]) for t in answer["shared"]["threads"]], [1, 1, 1, 1])
+        self.assertEqual(answer["leftOut"], {"resolved": 1, "dismissed": 0, "replies": 1, "notes": 0})
+
     def test_it_has_a_thread_on_one_line(self):
         thread = self.thread("One line")
 
