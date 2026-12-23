@@ -22,9 +22,9 @@ DT_EXPORT = os.path.join(ROOT, "bin", "dt-export")
 
 
 class TheExportCommand(Harness, unittest.TestCase):
-    def export(self, *args, cwd=None):
+    def export(self, *args, cwd=None, env=None):
         """The command's result: (exit code, what it printed, what it said on stderr)."""
-        r = subprocess.run([sys.executable, DT_EXPORT, *args], cwd=cwd or self.repo, env=self.env,
+        r = subprocess.run([sys.executable, DT_EXPORT, *args], cwd=cwd or self.repo, env=env or self.env,
                            capture_output=True, text=True, timeout=60)
         return r.returncode, r.stdout, r.stderr
 
@@ -139,6 +139,23 @@ class TheExportCommand(Harness, unittest.TestCase):
 
         self.assertEqual((code, out), (1, ""))
         self.assertIn("is not a git repository", err)
+
+    def test_inside_a_run_it_is_refused_and_prints_no_thread(self):
+        self.a_review_with_a_held_thread()
+
+        for args in ((), ("--name", "opus", self.repo)):
+            code, out, err = self.export(*args, env=dict(self.env, DT_RUN_DIR=self.tmp))
+
+            self.assertEqual((code, out), (1, ""), args)
+            self.assertIn("not for a run", err)
+
+    def test_an_empty_DT_RUN_DIR_counts_as_no_run(self):
+        self.a_review_with_a_held_thread()
+
+        code, out, err = self.export(env=dict(self.env, DT_RUN_DIR=""))
+
+        self.assertEqual((code, err), (0, ""))
+        self.assertIn("Why an f-string?", out)
 
     def test_help_prints_the_usage_and_more_than_one_folder_is_a_usage_error(self):
         code, out, _ = self.export("--help")

@@ -21,7 +21,8 @@ The rules:
   6. Only a reviewer changes the review mode, chooses the agent of the review
      or submits. A review is live, with no agent of its own, until a reviewer
      changes it.
-  7. A run neither sees a held thread nor replies to it.
+  7. A run's reply to a held thread is refused. Dispatch gives no run a held
+     thread.
 A thread moves with its code, or is outdated, only as difftate finds it
 (move_with_code). A file stays viewed until its diff in the changeset
 changes. While another branch is checked out, nothing that reads the code

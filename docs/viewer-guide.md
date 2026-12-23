@@ -149,7 +149,7 @@ A thread, as every call returns it:
 
 ### 3.5 Review mode: live, batched, submit
 
-**What it is.** The **review mode** says how the reviewer's comments go to the coding agent. **Live** (every review starts live): each comment is dispatched as soon as it is written. **Batched**: each comment is held (thread state `held`) until the reviewer **submits** the review; then every held thread goes to the coding agent in one run. The reviewer can also submit one held thread alone: the review stays batched and the others stay held. No run sees a held thread, or can reply to it. Changing a review from batched to live submits it too.
+**What it is.** The **review mode** says how the reviewer's comments go to the coding agent. **Live** (every review starts live): each comment is dispatched as soon as it is written. **Batched**: each comment is held (thread state `held`) until the reviewer **submits** the review; then every held thread goes to the coding agent in one run. The reviewer can also submit one held thread alone: the review stays batched and the others stay held. difftate gives no run a held thread, and refuses a run's reply to one. That is not a lock: difftate doesn't stop a coding agent from reading the review's files, and one with no sandbox can also call the review API. Changing a review from batched to live submits it too.
 
 **Calls.**
 

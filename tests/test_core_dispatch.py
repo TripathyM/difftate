@@ -293,6 +293,8 @@ class HeldThreads(DispatchTest):
         self.assertEqual(reply_to, [sent])
         self.assertEqual((self.state(talked), self.state(new)), ("held", "held"))
         self.assertNotIn(("reply", "Sneaked in."), self.comments(talked))
+        self.assertIn(("warning", f"dropped a reply to thread {talked[:8]}: it was held or not open when the run started"),
+                      self.report.reported)
 
     def test_a_reply_to_a_thread_that_became_held_during_the_run_is_dropped_at_once_and_shown(self):
         other, tid = self.a_thread("Is this tested?"), self.a_thread()
@@ -401,7 +403,7 @@ class ARunWithNoReply(DispatchTest):
 
         self.assertNotIn(("reply", "Sneaky."), self.comments(later))
         self.assertIn(("reply", "Fine."), self.comments(tid))
-        self.assertIn(("warning", f"dropped a reply to thread {later[:8]}: it isn't open in this run"),
+        self.assertIn(("warning", f"dropped a reply to thread {later[:8]}: it was held or not open when the run started"),
                       self.report.reported)
 
 
