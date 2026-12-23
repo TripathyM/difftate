@@ -104,9 +104,12 @@ watcher serves. Naming another base switches the folder's review to it.
                                         new single-use launch code: {"url"}
   POST  /api/stop                       stop the watcher, after answering {"stopping": true}. Names
                                         no folder
-  POST  /api/submit                     submit a batched review: {"author"?}: as PUT /api/mode, with
-                                        the held threads "submitted" ([] when none was held: no
-                                        run starts). They wait for one run, or queue while one is busy
+  POST  /api/submit                     submit a batched review: {"thread"?, "author"?}: as PUT /api/mode,
+                                        with the held threads "submitted" ([] when none was held: no
+                                        run starts). They wait for one run, or queue while one is busy.
+                                        With a "thread" (its full id), only that held thread is submitted,
+                                        and the others stay held: 409 for one that isn't held, 404 for none
+                                        in the review, 400 for a null or blank one; nothing is submitted then
 
 A thread (difftate's thread format):
   {"id",
@@ -201,7 +204,7 @@ from ....core.review.review_path import BadReviewPath
 from ....core.review.model import AUTHOR_OF, CODING_AGENT, DIFFTATE, REVIEWER, SESSION, Conflict, CouldNotRead, NotAllowed, NotFound
 from .json_format import (NOTE_KINDS, BadRequest, agent_json, anchor_from_json, changeset_json, comment_json, done_json,
                           fields, mode_json, need, need_agent, need_bool, need_kind, need_mode, need_status, need_text,
-                          a_name, review_path_json, submitted_json, thread_json)
+                          a_name, a_thread_to_submit, review_path_json, submitted_json, thread_json)
 
 MAX_BODY = 1 << 20
 _HERE = os.path.dirname(os.path.abspath(__file__))
@@ -575,7 +578,7 @@ def _handler(folders, token, login, default_reviewer, page_url, on_stop):
         return PlainText(s.review.export(folder, thread, name))
 
     def post_submit(s, q, p):
-        return submitted_json(s.review.submit(fields(p).get("author", "reviewer")))
+        return submitted_json(s.review.submit(fields(p).get("author", "reviewer"), a_thread_to_submit(p)))
 
     def post_launch(s, q, p):
         return {"url": page_url(s.root)}

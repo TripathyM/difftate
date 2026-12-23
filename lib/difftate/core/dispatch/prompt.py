@@ -1,8 +1,8 @@
 """The prompt for one run: the review's commit messages, the threads it
-answers, every other thread of the review, and the rules. How the review's
-state reads (the commit messages, a thread in full) is the review's, shared
-with an export (core/review/rendering.py); the sections and the rules are the
-run's.
+answers, every other thread of the review that isn't held, and the rules. How
+the review's state reads (the commit messages, a thread in full) is the
+review's, shared with an export (core/review/rendering.py); the sections and
+the rules are the run's.
 
 The other threads are context only, each with its thread status: a question
 in one informs the answer in another, and a resolved or dismissed one holds a
@@ -39,7 +39,8 @@ Summarize briefly what you handled."""
 
 def build(threads: Sequence[Thread], ids: Collection[str], new_ids: Collection[str], reply_command: str,
           commit_messages: Sequence[str]) -> str:
-    """The prompt for a run on the threads <ids>, among all the review's <threads>.
+    """The prompt for a run on the threads <ids>, among the review's <threads>
+    that a run may see (model.not_held).
     <new_ids> holds the ids of the comments the run is sent: no run had them.
     <reply_command> is how the coding agent answers, ready for its shell.
     <commit_messages> are the review's, oldest first."""

@@ -34,7 +34,7 @@ No `api.json`, or no answer on its port, means no watcher runs. Then show the re
 
 - Bodies are JSON objects (`Content-Type: application/json`). Answers are JSON, except the export (text).
 - Text that people and agents write is Markdown: every comment, reply and note `body`, and the review path's questions, answers, section text and side file text. Render it as untrusted: no raw HTML, no scripts, no links that run commands.
-- An error is `{"error": "<message>"}` with 400 (a bad request), 401 (the token), 403 (a role that may not do this), 404 (no such thread, note or file), 409 (another branch is checked out) or 502 (git could not be read). Show the message to the reviewer as it is.
+- An error is `{"error": "<message>"}` with 400 (a bad request), 401 (the token), 403 (a role that may not do this), 404 (no such thread, note or file), 409 (not now: another branch is checked out, or the thread to submit isn't held) or 502 (git could not be read). Show the message to the reviewer as it is.
 - The review API only grows: difftate updates add calls and fields, and never rename or remove one. Ignore fields you don't know, and keep working when a list has a value you don't know.
 - Nothing is pushed to a viewer. Poll: the bundled viewers ask again every second or two (`GET /api/review`, `GET /api/threads`, and whatever else they show).
 - `author` (in several bodies) is the role, and must be `"reviewer"`, the default: leave it out. A viewer always writes as the reviewer.
@@ -149,17 +149,21 @@ A thread, as every call returns it:
 
 ### 3.5 Review mode: live, batched, submit
 
-**What it is.** The **review mode** says how the reviewer's comments go to the coding agent. **Live** (every review starts live): each comment is dispatched as soon as it is written. **Batched**: each comment is held (thread state `held`) until the reviewer **submits** the review; then every held thread goes to the coding agent in one run. Changing a review from batched to live submits it too.
+**What it is.** The **review mode** says how the reviewer's comments go to the coding agent. **Live** (every review starts live): each comment is dispatched as soon as it is written. **Batched**: each comment is held (thread state `held`) until the reviewer **submits** the review; then every held thread goes to the coding agent in one run. The reviewer can also submit one held thread alone: the review stays batched and the others stay held. No run sees a held thread, or can reply to it. Changing a review from batched to live submits it too.
 
 **Calls.**
 
 - `GET /api/mode` sends nothing. Returns `{"mode": "live"|"batched", "held": [thread ids, oldest first]}`.
 - `PUT /api/mode` sends `{"mode": "live"|"batched"}`. Returns `{"mode", "held", "submitted"}`: `submitted` are the ids a change to live submitted (`[]` for none).
 - `POST /api/submit` sends `{}`. Returns `{"mode", "held", "submitted"}`: the held threads it submitted (`[]` when none was held; then no run starts).
+- `POST /api/submit` with `{"thread": "<thread id>"}` submits that held thread alone. Returns the same: `submitted` is that one id, and `held` the ones still held. Refused, with nothing submitted: 409 when the thread isn't held (another viewer submitted it, say), 404 when the review has no such thread, 400 for a `null` or blank `thread`.
 
 **Rules.**
 
 - **A viewer that starts threads in batched mode offers submit.** Without it, held threads never reach the coding agent.
+- Offer to submit one thread only while its thread state is `held`, and ask for no confirmation. A new comment on it makes it held again.
+- While a run is busy, a submitted thread is `queued` and goes in a later run.
+- Leave `thread` out only to submit every held thread: check that you have an id before you send one.
 - Show the mode and how many threads are held, so the reviewer knows comments are waiting.
 - `GET /api/review` carries `mode` and `held` too: one poll is enough.
 

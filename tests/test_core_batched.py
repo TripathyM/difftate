@@ -15,7 +15,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from core_fakes import FakeCode, FakeHistory  # noqa: E402
 from difftate.adapters.outbound.memory_store import MemoryStore  # noqa: E402
-from difftate.core.review.model import ModeChanged, NotAllowed, NotesInProgress, Review, ReviewSubmitted  # noqa: E402
+from difftate.core.review.model import (  # noqa: E402
+    Conflict, ModeChanged, NotAllowed, NotesInProgress, NotFound, Review, ReviewSubmitted,
+)
 from difftate.core.review.use_cases.add_comment import add_comment  # noqa: E402
 from difftate.core.review.use_cases.end_run import end_run  # noqa: E402
 from difftate.core.review.use_cases.list_threads import list_threads  # noqa: E402
@@ -46,8 +48,8 @@ class BatchedTest(unittest.TestCase):
     def change_mode(self, mode="batched"):
         return set_mode(self.store, self.notes, self.history, "reviewer", mode)
 
-    def submit(self, author="reviewer"):
-        return submit(self.store, self.notes, self.history, author)
+    def submit(self, author="reviewer", thread_id=None):
+        return submit(self.store, self.notes, self.history, author, thread_id)
 
     def states(self):
         return {t.thread.id: t.state for t in list_threads(self.store, self.notes, self.code)}
@@ -223,6 +225,82 @@ class ABatchedReview(BatchedTest):
         set_status(self.store, self.notes, self.history, "reviewer", tid, "open")
 
         self.assertEqual(self.states(), {tid: "waiting"})
+
+
+class SubmittingOneThread(BatchedTest):
+    def test_only_that_thread_waits_and_the_others_stay_held_in_a_batched_review(self):
+        self.change_mode()
+        first, second, third = self.a_thread(), self.a_thread("And this?"), self.a_thread("And that?")
+
+        status = self.submit(thread_id=second)
+
+        self.assertEqual(self.states(), {first: "held", second: "waiting", third: "held"})
+        self.assertEqual((status.mode, status.held, status.submitted), ("batched", (first, third), (second,)))
+
+    def test_a_plain_submit_afterwards_sends_the_others(self):
+        self.change_mode()
+        first, second = self.a_thread(), self.a_thread("And this?")
+        self.submit(thread_id=first)
+
+        self.assertEqual(self.submit().submitted, (second,))
+        self.assertEqual(self.states(), {first: "waiting", second: "waiting"})
+
+    def test_a_follow_up_on_a_thread_a_run_works_on_stays_held_even_when_the_other_was_the_only_one_held(self):
+        busy = self.a_thread()
+        self.run_on(busy)
+        self.change_mode()
+        self.comment(busy)
+        tid = self.a_thread("And this?")
+
+        self.submit(thread_id=tid)
+        self.assertEqual(self.states(), {busy: "working", tid: "queued"})
+        self.reply(busy)
+        end_run(self.store, self.notes, self.history, "done")
+
+        self.assertEqual(self.states(), {busy: "held", tid: "waiting"})
+
+    def test_a_new_comment_on_it_makes_it_held_again(self):
+        self.change_mode()
+        tid = self.a_thread()
+        self.submit(thread_id=tid)
+
+        self.comment(tid)
+
+        self.assertEqual(self.states(), {tid: "held"})
+        self.submit(thread_id=tid)
+        self.assertEqual(self.states(), {tid: "waiting"})
+
+    def test_a_thread_that_is_not_held_is_refused_and_nothing_is_kept(self):
+        working, waiting, resolved = self.a_thread(), self.a_thread("And this?"), self.a_thread("And that?")
+        self.run_on(working)
+        self.change_mode()
+        self.submit(thread_id=waiting)
+        set_status(self.store, self.notes, self.history, "reviewer", resolved, "resolved")
+        held = self.a_thread("Held")
+        kept, recorded = self.store.load(), list(self.history.recorded)
+
+        for tid in (working, waiting, resolved):
+            with self.subTest(state=self.states()[tid]):
+                with self.assertRaisesRegex(Conflict, f"thread {tid[:8]} is not held"):
+                    self.submit(thread_id=tid)
+        with self.assertRaises(NotFound):
+            self.submit(thread_id="no-such-thread")
+        with self.assertRaises(NotAllowed):
+            self.submit("agent", thread_id=held)
+
+        self.assertEqual((self.store.load(), self.history.recorded), (kept, recorded))
+        self.assertEqual(self.states()[held], "held")
+
+    def test_a_run_may_not_reply_to_a_held_thread_and_an_agent_session_may(self):
+        self.change_mode()
+        tid = self.a_thread()
+
+        with self.assertRaisesRegex(Conflict, "held"):
+            add_comment(self.store, self.notes, self.history, "agent", tid, "reply", "Yes.", via="run")
+        self.assertEqual(self.states(), {tid: "held"})
+
+        add_comment(self.store, self.notes, self.history, "agent", tid, "reply", "Yes.", via="session")
+        self.assertEqual(self.states(), {tid: "replied"})
 
 
 class TheRules(BatchedTest):

@@ -1852,6 +1852,43 @@ class BatchedReviewTest(Harness, unittest.TestCase):
         wait_for("both replied", lambda: self.state(busy) == self.state(tid) == "replied")
         self.assertEqual(len(self.prompts()), 2)
 
+    def test_one_thread_submitted_alone_goes_in_a_run_that_never_sees_the_held_ones(self):
+        self.release_agent()
+        self.start_watcher()
+        self.change_mode()
+        held = self.open_thread("Why an f-string here?")["id"]
+        sent = self.open_thread("Rename greet to welcome?", line=1)["id"]
+
+        self.assertEqual(self.api("POST", "/api/submit", {"thread": sent}),
+                         {"mode": "batched", "held": [held], "submitted": [sent]})
+
+        wait_for("the replied state", lambda: self.state(sent) == "replied")
+        self.polls()
+        self.assertEqual((self.state(held), self.dispatches()), ("held", 1))
+        [prompt] = self.prompts()
+        self.assertIn(f"Thread {sent[:8]}", prompt)
+        self.assertNotIn(held[:8], prompt)
+        self.assertNotIn("Why an f-string here?", prompt)
+
+    def test_a_thread_submitted_alone_and_the_ones_still_held_survive_a_restart(self):
+        self.start_watcher()
+        busy = self.open_thread("Is this tested?")["id"]
+        wait_for("a working progress note", lambda: self.note(busy, "progress", "Working"))
+        self.change_mode()
+        held = self.open_thread("Why an f-string here?")["id"]
+        sent = self.open_thread("Rename greet to welcome?", line=1)["id"]
+        self.api("POST", "/api/submit", {"thread": sent})
+        self.assertEqual((self.state(sent), self.state(held)), ("queued", "held"))
+
+        self.stop_watcher()
+        self.clear_terminal()
+        self.release_agent()
+        self.start_watcher()
+
+        wait_for("the submitted thread replied", lambda: self.state(sent) == "replied")
+        self.assertEqual(self.api("GET", "/api/mode"), {"mode": "batched", "held": [held]})
+        self.assertEqual(self.state(held), "held")
+
     def test_submit_with_nothing_held_starts_no_run_and_says_so(self):
         self.start_watcher()
         self.change_mode()

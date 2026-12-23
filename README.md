@@ -341,7 +341,7 @@ you: A cache would need invalidation on every write. Shall I add one?
 reviewer: no, keep it simple
 ```
 
-followed by the rules (reply with `dt-reply`, change code only when asked, never resolve). Each run starts a fresh agent session, so the commit messages are how the coding agent knows why code it didn't write is as it is: every commit from the base to the branch (`git log <base>..<branch>`), whatever the view you look at. A review with no commits yet has no such section. "Other threads" are every other thread of the review in full (every comment and reply, uncut, without notes): open, resolved and dismissed, each marked with its thread status, as context only. A question in one thread informs the answer in another ("this also fixes your comment on api.ts"), and a fix, preference or rejected suggestion in a resolved or dismissed thread is not undone or suggested again. The run is sent only the waiting threads. It replies to those, and to another open thread only when what it does in this run also addresses it.
+followed by the rules (reply with `dt-reply`, change code only when asked, never resolve). Each run starts a fresh agent session, so the commit messages are how the coding agent knows why code it didn't write is as it is: every commit from the base to the branch (`git log <base>..<branch>`), whatever the view you look at. A review with no commits yet has no such section. "Other threads" are every other thread of the review that isn't held, in full (every comment and reply, uncut, without notes): open, resolved and dismissed, each marked with its thread status, as context only. A question in one thread informs the answer in another ("this also fixes your comment on api.ts"), and a fix, preference or rejected suggestion in a resolved or dismissed thread is not undone or suggested again. A `held` thread is left out, earlier conversation included, and the run can't reply to it: the coding agent sees nothing of it until you submit it. The run is sent only the waiting threads. It replies to those, and to another open thread only when what it does in this run also addresses it.
 
 Coding agent invocation:
 - Claude: `claude -p … [--model <model>] --settings <run sandbox> --output-format stream-json --verbose < /dev/null`
@@ -374,7 +374,7 @@ The watcher (the latest Python, nothing else) serves the **review API** on `127.
 | `GET /api/export?thread=<id>&reply_folder=<folder>` | The [export](#export) of the review as `text/plain`; with a `reply_folder`, its reply command names that folder; with a `thread` (its id or its first 8 characters), only that thread (404 when the review has none, 400 when blank). Writes no event |
 | `POST /api/launch` | A link to the browser viewer on the review, with a single-use launch code: `url` |
 | `POST /api/stop` | Stop the watcher (it answers first). `difftate stop` sends this. A run in flight ends failed "(the watcher stopped)". Names no folder |
-| `POST /api/submit` | Submit a batched review: its held threads go to the coding agent as one run (queued while a run is busy). Answers as `PUT /api/mode`; `submitted: []` when nothing was held, and no run starts |
+| `POST /api/submit` | Submit a batched review: its held threads go to the coding agent as one run (queued while a run is busy). Answers as `PUT /api/mode`; `submitted: []` when nothing was held, and no run starts. With `thread` (a thread's full id), only that held thread is submitted: the review stays batched and the others stay `held`. Refused, with nothing submitted: a thread that isn't held (409), one the review doesn't have (404), a null or blank `thread` (400) |
 
 Opening a thread, setting its status, changing the review mode, choosing the agent and submitting take an optional `author`, which must be `reviewer`: anyone else gets 403. That enforces the review's rules for difftate's own callers; it isn't a security check (the token is).
 
@@ -393,14 +393,14 @@ The **thread state** of an open thread (`null` otherwise) is the one rule the wa
 
 | State | Meaning |
 |---|---|
-| `held` | The review is batched, and it has a reviewer's comment that no run has been sent yet, written since the last submit: it waits for you to submit |
+| `held` | The review is batched, and it has a reviewer's comment that no run has been sent yet, written since it was last submitted: it waits for you to submit |
 | `waiting` | It has a reviewer's comment that no run has been sent yet |
 | `queued` | Waiting while a run handles other threads |
 | `working` | The run in progress has it |
 | `replied` | The coding agent spoke last, and every reviewer comment was sent to a run |
 | `failed` | Its run ended with no reply to it. Its progress note says "no reply", and it isn't sent again until you comment |
 
-**Review mode.** A review is `live` until you change it: each comment is dispatched as soon as you write it. In a `batched` review, each comment you (or a reviewing agent) write makes its thread `held`, and no run starts until you submit: then every held thread goes to the coding agent in one run. Changing a batched review to live submits it. Changing a live one to batched leaves a run in progress alone, and holds every other thread with a comment no run has been sent yet. A reply on a held thread makes it `replied`, so a later submit doesn't send it. The mode, each change and each submit are kept in the review, so they survive a restart, and in the review history.
+**Review mode.** A review is `live` until you change it: each comment is dispatched as soon as you write it. In a `batched` review, each comment you (or a reviewing agent) write makes its thread `held`, and no run starts until you submit: then every held thread goes to the coding agent in one run. You can also submit one held thread alone (`POST /api/submit` with its `thread`): the others stay held, and a new comment on it makes it held again. No run sees a held thread or can reply to it. Changing a batched review to live submits every held thread. Changing a live one to batched leaves a run in progress alone, and holds every other thread with a comment no run has been sent yet. A reply from an agent session you gave an export makes a held thread `replied`, so a later submit doesn't send it. The mode, each change and each submit are kept in the review, so they survive a restart, and in the review history.
 
 So a follow-up you write while the agent works on the same thread is answered in the next run ([#3](https://github.com/TripathyM/difftate/issues/3)). A comment from a separate reviewing agent (written through the review API, as a comment) counts as yours.
 
