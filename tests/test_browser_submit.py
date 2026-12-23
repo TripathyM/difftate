@@ -63,13 +63,15 @@ const use = {{
     const why = refuse[`${{method}} ${{path}}`];
     if (why) {{ const {{ ApiError }} = await import("{{API}}"); throw new ApiError(409, why); }}
     if (path === "/api/review") return {{ id: onBranch, waitingForRun: waitsForRun, ...server.mode }};
-    // A batched review holds a new thread; a submit sends all that is held
+    // A batched review holds a new thread; a submit sends all that is held, or the thread it names
     if (path === "/api/threads" && server.mode.mode === "batched") {{
       server = {{ ...server, mode: {{ ...server.mode, held: [...server.mode.held, "summary"] }} }};
     }}
     if (path === "/api/submit") {{
-      const submitted = server.mode.held;
-      server = {{ ...server, mode: {{ ...server.mode, held: [] }} }};
+      const submitted = payload.thread ? [payload.thread] : server.mode.held;
+      const waits = (t) => (submitted.includes(t.id) ? {{ ...t, state: "waiting" }} : t);
+      server = {{ ...server, threads: server.threads.map(waits),
+        mode: {{ ...server.mode, held: server.mode.held.filter((id) => !submitted.includes(id)) }} }};
       return {{ ...server.mode, submitted }};
     }}
     if (path === "/api/mode") {{
@@ -494,6 +496,49 @@ await sending;""", show="problemOf(page())") for close in ("", "s = st.openSubmi
         self.assertEqual(calls, [["GET", "/api/review"], "refresh"])
         self.assertEqual((text, problem), ("Overall: good",
                                            "Another branch is checked out now: the draft waits for its own branch."))
+
+
+@unittest.skipUnless(shutil.which("node"), "needs node")
+class SubmittingOneThread(Actions):
+    SUBMIT = ["POST", "/api/submit", {"thread": "a"}]
+    BUTTONS = "const buttons = () => page().body.threads.map((t) => [t.id, t.submit && !t.submit.off]);"
+
+    def submit(self, steps, show):
+        """<show> after <steps>, in a review that holds the threads a and b. buttons(): each
+        thread with whether its button can be pressed, null without one."""
+        return self.run_actions(f"{self.BUTTONS}\n{steps}", show, mode={"mode": "batched", "held": ["a", "b"]},
+                                threads=[dict(open_thread(), id=i, state="held") for i in ("a", "b")])
+
+    def test_it_is_submitted_alone_unasked_and_the_other_stays_held(self):
+        calls, mode, count, notice, buttons = self.submit(
+            'await m.submitThread(use, "a");',
+            show="[calls, s.server.mode.mode, page().header.submit.count, noticeOf(page()), buttons()]")
+
+        self.assertEqual(calls, [["GET", "/api/review"], self.SUBMIT, "refresh"])
+        self.assertEqual((mode, count, notice), ("batched", 1, "Submitted 1 held thread to the coding agent."))
+        self.assertEqual(dict(buttons), {"a": None, "b": True})
+
+    def test_a_second_press_while_it_is_being_sent_sends_nothing_and_another_thread_can_go(self):
+        calls, during = self.submit("""
+const first = m.submitThread(use, "a"), during = buttons();
+await Promise.all([first, m.submitThread(use, "a"), m.submitThread(use, "b")]);""", show="[calls, during]")
+
+        self.assertEqual([c[2] for c in calls if c[0] == "POST"], [{"thread": "a"}, {"thread": "b"}])
+        self.assertEqual(dict(during), {"a": False, "b": True})
+
+    def test_a_refusal_is_said_and_it_can_be_pressed_again(self):
+        calls, problem, count, buttons = self.submit(
+            'refuse["POST /api/submit"] = "no"; await m.submitThread(use, "a");',
+            show="[calls, problemOf(page()), page().header.submit.count, buttons()]")
+
+        self.assertEqual(calls, [["GET", "/api/review"], self.SUBMIT, "refresh"], "another viewer may have submitted it")
+        self.assertEqual((problem, count, dict(buttons)), ("no", 2, {"a": True, "b": True}))
+
+    def test_after_a_checkout_nothing_is_submitted(self):
+        calls, problem = self.submit('onBranch = "other-12345678"; await m.submitThread(use, "a");',
+                                     show="[calls.filter((c) => c[0] === 'POST'), problemOf(page())]")
+
+        self.assertEqual((calls, problem), ([], "Another branch is checked out now: nothing was changed."))
 
 
 @unittest.skipUnless(shutil.which("node"), "needs node")

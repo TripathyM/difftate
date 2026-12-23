@@ -9,6 +9,8 @@ existing reviews hold):
   mode → ModeChanged         submitted → ReviewSubmitted
   agent → AgentOverridden
 A "done" line has "reviewPath", the review path's text, only when there was a file.
+A "submitted" line has "alone": true only when one thread was submitted alone:
+one with no "alone", as every line was before, submits all that was held.
 A "note" line is a note's final body: notes are stored only once final. A
 note given to the store before it is final (the core gives none: lasting)
 keeps "final": false in its line, so it reads back as it was given; no such
@@ -79,7 +81,7 @@ def event_from_line(line: Dict[str, Any]) -> Event:
     if kind == "agent":
         return AgentOverridden(line["agent"], line["time"])
     if kind == "submitted":
-        return ReviewSubmitted(tuple(line["threads"]), line["time"])
+        return ReviewSubmitted(tuple(line["threads"]), line["time"], line.get("alone") is True)
     raise KeyError(f"no event in a {kind!r} line")
 
 
@@ -153,7 +155,8 @@ def line_from_event(event: Event) -> Dict[str, Any]:
     if isinstance(event, AgentOverridden):
         return {"type": "agent", "agent": event.agent, "time": event.time}
     if isinstance(event, ReviewSubmitted):
-        return {"type": "submitted", "threads": list(event.threads), "time": event.time}
+        line = {"type": "submitted", "threads": list(event.threads), "time": event.time}
+        return dict(line, alone=True) if event.alone else line
     raise TypeError(f"no line for {event!r}")
 
 

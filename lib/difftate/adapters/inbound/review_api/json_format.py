@@ -68,6 +68,18 @@ def need_agent(agent: Any) -> str:
     return agent.strip()
 
 
+def a_thread_to_submit(payload: Any) -> Optional[str]:
+    """The id of the one thread to submit; None when the request has no
+    "thread": all the held ones. A null or blank one is refused, never read as
+    all: a viewer that lost its id would send the whole batch."""
+    given = fields(payload)
+    if "thread" not in given:
+        return None
+    if not isinstance(given["thread"], str) or not given["thread"].strip():
+        raise BadRequest("thread must be a thread id; leave it out to submit every held thread")
+    return given["thread"]
+
+
 def need_mode(mode: Any) -> str:
     if mode not in MODES:
         raise BadRequest(f"mode must be {' or '.join(MODES)}")

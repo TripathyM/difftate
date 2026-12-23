@@ -433,19 +433,27 @@ local function choose(candidates, none, then_)
   end
 end
 
--- The threads on the cursor's line that <wanted> (a function of a thread, any when nil)
--- accepts: then_(thread) on the one the reviewer chooses. <none> says what is missing when
--- threads are there but none is wanted.
-local function thread_here(wanted, none, then_)
+-- The threads on the cursor's line, or nil (with the message) when there are none
+local function threads_here()
   local buf = vim.api.nvim_get_current_buf()
   -- In the read float the thread is the one it shows: that is how a general thread, which has no line, is acted on
   local read = float.thread_in(buf)
   local found = read and { read } or draw.threads_at(buf, vim.api.nvim_win_get_cursor(0)[1])
   if #found == 0 then
     say("No thread on this line")
-    return
+    return nil
   end
-  choose(wanted and vim.tbl_filter(wanted, found) or found, none, then_)
+  return found
+end
+
+-- The threads on the cursor's line that <wanted> (a function of a thread, any when nil)
+-- accepts: then_(thread) on the one the reviewer chooses. <none> says what is missing when
+-- threads are there but none is wanted.
+local function thread_here(wanted, none, then_)
+  local found = threads_here()
+  if found then
+    choose(wanted and vim.tbl_filter(wanted, found) or found, none, then_)
+  end
 end
 
 --- Open the thread on the cursor's line in the read float (a choice when several are).
@@ -670,13 +678,8 @@ function M.pick_agent()
   end)
 end
 
---- Submit the held threads of a batched review: they go to the coding agent as one run. With none held,
---- or in a live review, it says so and sends nothing.
-function M.submit()
-  local review = open_review("submit")
-  if not review then
-    return
-  end
+-- What is held in the open <review> now: then_(mode) when there are held threads to submit; else it says why not
+local function when_held(review, then_)
   read_mode(review, function(now, err)
     if not now then
       return failed(review, err)
@@ -686,13 +689,51 @@ function M.submit()
       say(problem)
       return
     end
-    api.request(review.watcher, "POST", "/api/submit", function(answer, err)
-      if not answer then
-        return failed(review, err)
-      end
-      say(mode.submitted_message(answer.submitted))
-      changed(review, answer)
-    end, vim.empty_dict()) -- {}, not []: the API wants an object
+    then_(now)
+  end)
+end
+
+-- Submit what <payload> names (POST /api/submit), and say how many threads that sent
+local function post_submit(review, payload)
+  api.request(review.watcher, "POST", "/api/submit", function(answer, err)
+    if not answer then
+      return failed(review, err)
+    end
+    say(mode.submitted_message(answer.submitted))
+    changed(review, answer)
+  end, payload)
+end
+
+--- Submit the held threads of a batched review: they go to the coding agent as one run. With none held,
+--- or in a live review, it says so and sends nothing.
+function M.submit()
+  local review = open_review("submit")
+  if not review then
+    return
+  end
+  when_held(review, function()
+    post_submit(review, vim.empty_dict()) -- {}, not []: the API wants an object
+  end)
+end
+
+--- Submit the held thread on the cursor's line alone (a choice when several are held): the others stay
+--- held. With no thread there, or none that is held, it says so and sends nothing.
+function M.submit_thread()
+  local review = open_review("submit a thread")
+  if not review then
+    return
+  end
+  local found = threads_here() -- before asking: the cursor may move until the answer comes
+  if not found then
+    return
+  end
+  -- Held as the review API says now, not as last drawn: another viewer may have submitted it
+  when_held(review, function(now)
+    choose(vim.tbl_filter(function(thread)
+      return vim.list_contains(now.held, thread.id)
+    end, found), "No held thread here: nothing to submit", function(thread)
+      post_submit(review, { thread = thread.id })
+    end)
   end)
 end
 

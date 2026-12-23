@@ -98,6 +98,33 @@ class TodaysEventsThroughTheNewCore(unittest.TestCase):
                          recovered["states"])
 
 
+class ASubmitFromBeforeOneThreadCouldBeSubmittedAlone(unittest.TestCase):
+    """A "submitted" line named the threads held then, and released more: also
+    a comment on a thread a run worked on, or on one resolved then."""
+
+    def comment(self, thread, seq):
+        return {"id": f"c{seq}", "author": "reviewer", "kind": "comment", "body": "Why?", "time": "t", "seq": seq,
+                "type": "comment", "thread": thread}
+
+    def test_it_still_submits_every_comment_written_before_it(self):
+        lines = [{"type": "opened", "thread": "busy", "anchor": None, "time": "t"}, self.comment("busy", 1),
+                 {"type": "run", "run": "r1", "threads": ["busy"], "sent": ["c1"], "repliesBefore": {"busy": []},
+                  "time": "t"},
+                 {"type": "mode", "mode": "batched", "time": "t"}, self.comment("busy", 2),
+                 {"type": "opened", "thread": "resolved", "anchor": None, "time": "t"}, self.comment("resolved", 3),
+                 {"type": "status", "thread": "resolved", "status": "resolved", "time": "t"},
+                 {"type": "opened", "thread": "held", "anchor": None, "time": "t"}, self.comment("held", 4),
+                 {"type": "submitted", "threads": ["held"], "time": "t"},
+                 {"type": "opened", "thread": "later", "anchor": None, "time": "t"}, self.comment("later", 5),
+                 {"type": "run-ended", "run": "r1", "outcome": "done", "time": "t"},
+                 {"type": "status", "thread": "resolved", "status": "open", "time": "t"}]
+
+        review = Review.from_events(read_events("".join(json.dumps(line) + "\n" for line in lines)))
+
+        self.assertEqual({t.id: review.state(t.id) for t in review.threads()},
+                         {"busy": "waiting", "resolved": "waiting", "held": "waiting", "later": "held"})
+
+
 class AnAnchorFromBeforeViewsAndSnapshots(unittest.TestCase):
     def test_it_loads_written_in_all_changes_with_no_snapshot(self):
         line = ('{"type":"opened","thread":"t1","anchor":{"file":"app.py","side":"new","startLine":2,'

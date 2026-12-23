@@ -14,6 +14,9 @@ the session that reads it may run in another folder. Without one, the session
 runs where the command did, and dt-reply finds the watcher from there. With a
 <name>, the agent name (GLOSSARY.md), the reply command signs each reply with
 it (dt-reply --by), so the session doesn't make up a name of its own.
+
+Inside a run (DT_RUN_DIR is set) it is refused: an export shows every thread,
+and difftate gives no run a held one (core/review/model.py, rule 7).
 """
 import os
 import sys
@@ -35,14 +38,18 @@ threads need an answer, and how to reply. It changes nothing.
 The review is that of the checked-out folder you run it in, or of <folder>. The
 watcher must be running (`difftate` in a terminal starts it).
 
+Inside a difftate run (which sets DT_RUN_DIR) it is refused: an export shows held
+threads too, and the run's prompt has the threads the run is given.
+
 --name <name> names the session that reads it (`--name security-pass`): the
 reply command it prints signs each reply with that agent name, and the viewers
 show "agent security-pass". One line, at most 100 characters."""
 
 
-def run_export(argv, wiring, out=sys.stdout, err=sys.stderr):
+def run_export(argv, wiring, env=None, out=sys.stdout, err=sys.stderr):
     """Print the export as `dt-export` says; the exit code. <wiring> is
-    wiring.Wiring. The export goes to <out>, what went wrong to <err>."""
+    wiring.Wiring. <env> defaults to the process's own. The export goes to
+    <out>, what went wrong to <err>."""
     if argv[:1] in (["-h"], ["--help"]):
         print(USAGE, file=out)
         return 0
@@ -55,6 +62,10 @@ def run_export(argv, wiring, out=sys.stdout, err=sys.stderr):
     if len(argv) > 1:
         print(USAGE, file=err)
         return 2
+    if (os.environ if env is None else env).get("DT_RUN_DIR"):
+        print("dt-export: an export is not for a run: it shows held threads too. "
+              "The run's prompt has the threads the run is given", file=err)
+        return 1
     given = argv[0] if argv else None
     cwd = os.path.abspath(given) if given else os.getcwd()
     found = wiring.difftate_folder(cwd)

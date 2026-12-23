@@ -25,7 +25,7 @@ from difftate.adapters.outbound.local_store.lines import read_events  # noqa: E4
 from difftate.adapters.inbound.review_api.json_format import thread_json  # noqa: E402
 from difftate.core.review.model import (  # noqa: E402
     Anchor, Comment, CommentAdded, CouldNotRead, DoneCleared, DoneMarked, DoneUndone, ListedThread,
-    NotesInProgress, Review, ThreadOpened,
+    NotesInProgress, Review, ReviewSubmitted, ThreadOpened,
 )
 from difftate.core.review.use_cases.add_comment import add_comment  # noqa: E402
 from difftate.core.review.use_cases.list_threads import list_threads  # noqa: E402
@@ -107,6 +107,17 @@ class TheLocalStore(unittest.TestCase):
             {"type": "undone", "commit": "a" * 40, "time": TIME},
             {"type": "done-cleared", "commit": "b" * 40, "time": TIME}])
         self.assertEqual(LocalStore(store.folder).load(), marks)
+
+    def test_a_submit_of_one_thread_says_so_in_its_line_and_a_plain_one_is_the_line_it_always_was(self):
+        submits = [ReviewSubmitted(("t1", "t2"), TIME), ReviewSubmitted(("t3",), TIME, alone=True)]
+        store = self.open_store()
+
+        store.append(submits)
+
+        self.assertEqual([json.loads(line) for line in read(self.events_file(store)).splitlines()], [
+            {"type": "submitted", "threads": ["t1", "t2"], "time": TIME},
+            {"type": "submitted", "threads": ["t3"], "time": TIME, "alone": True}])
+        self.assertEqual(self.open_store().load(), submits)
 
     def test_a_review_that_was_never_started_is_not_found_and_looking_for_it_starts_nothing(self):
         self.assertIsNone(LocalStore.find(self.folder, "feature", "main"))

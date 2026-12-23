@@ -21,6 +21,8 @@ The rules:
   6. Only a reviewer changes the review mode, chooses the agent of the review
      or submits. A review is live, with no agent of its own, until a reviewer
      changes it.
+  7. A run's reply to a held thread is refused. Dispatch gives no run a held
+     thread.
 A thread moves with its code, or is outdated, only as difftate finds it
 (move_with_code). A file stays viewed until its diff in the changeset
 changes. While another branch is checked out, nothing that reads the code
@@ -341,9 +343,11 @@ class AgentOverridden:
 class ReviewSubmitted:
     """A reviewer submitted the review: its held <threads> wait for a run now
     (the "submitted" line). A change from batched to live with threads held
-    submits them first."""
+    submits them first. <alone>: they submitted one thread alone, and every
+    other thread stays held."""
     threads: Tuple[str, ...]
     time: str
+    alone: bool = False
 
 
 def submitted(events: List[Event]) -> Tuple[str, ...]:
@@ -412,7 +416,8 @@ class Review:
         self._last_mark: Optional[DoneMark] = None  # the last Done mark of any kind
         self._mode = LIVE  # a review with no mode event is live
         self._agent = ""  # the agent chosen for this review: "" for none
-        self._submitted_at = 0  # the last comment's place in the review at the latest submit
+        self._submitted_at = 0  # the last comment's place in the review at the latest submit of all threads
+        self._submitted_alone: Dict[str, int] = {}  # thread id: the same, when it was last submitted alone
         self._answered: Set[str] = set()  # ids of comments a reply on their held thread answered
 
     @classmethod
@@ -461,7 +466,7 @@ class Review:
         or dismissed one).
 
           held      the review is batched, and it has a reviewer's comment that
-                    no run has been sent yet, written since the latest submit:
+                    no run has been sent yet, written since its latest submit:
                     it waits for the reviewer to submit
           waiting   it has a reviewer's comment that no run has been sent yet
           queued    waiting while a run handles other threads
@@ -490,11 +495,11 @@ class Review:
     def _held(self, thread: Thread, unsent: List[str]) -> bool:
         """Whether the thread, with the <unsent> comments, is held: the review
         is batched, and its newest comment no run was sent came after the
-        latest submit."""
+        latest submit, of all the held threads or of this one alone."""
         if self._mode != BATCHED or not unsent:
             return False
         newest = next(c for c in reversed(thread.comments) if c.id == unsent[-1])
-        return newest.seq > self._submitted_at
+        return newest.seq > max(self._submitted_at, self._submitted_alone.get(thread.id, 0))
 
     def open_thread(self, author: str, body: str, anchor: Optional[Anchor] = None,
                     snapshot: Optional[Snapshot] = None, on_branch: bool = True,
@@ -549,7 +554,9 @@ class Review:
         thread; <by>: the reviewer name of a reviewer's comment or the agent
         name of a reply; <via>: where a reply came from (VIA). Rule 2: each
         author writes only their own kind. Rule 1 (ADR 0011): a reviewer's
-        comment or a coding agent's reply may carry a name; a note never does."""
+        comment or a coding agent's reply may carry a name; a note never does.
+        Rule 7: Conflict for a run's reply to a held thread. An agent session's
+        is taken: the reviewer chose to export the thread (ADR 0006)."""
         thread = self.thread(thread_id)
         if AUTHOR_OF.get(kind) != author:
             raise NotAllowed(f"{author} doesn't write a {kind}")
@@ -559,6 +566,8 @@ class Review:
             raise NotAllowed(f"{author} has no origin: only a reply comes from a {' or a '.join(VIA)}")
         if via not in (None, *VIA):
             raise NotAllowed(f"a reply comes from a {' or a '.join(VIA)}, not {via!r}")
+        if via == RUN and self.state(thread.id) == "held":
+            raise Conflict(f"thread {thread.id[:8]} is held: no run replies to it until the reviewer submits it")
         comment = Comment(_new_id(), author, kind, body, _now(), self._seq + 1, by, via)
         event: Event = (NoteWritten(thread.id, comment, final=False) if kind in NOTE_KINDS
                         else CommentAdded(thread.id, comment))
@@ -722,12 +731,22 @@ class Review:
         (the ones a change just returned) submitted."""
         return ModeStatus(self._mode, tuple(t.id for t in self.held()), submitted(events or []))
 
-    def submit(self, author: str) -> List[Event]:
+    def submit(self, author: str, thread_id: Optional[str] = None) -> List[Event]:
         """<author> submits the review: its held threads wait for a run. Rule
         6: only a reviewer does. Nothing when no thread is held, so a submit
-        with nothing to send leaves no mark."""
+        with nothing to send leaves no mark. With a <thread_id>, only that
+        thread is submitted, and the others stay held: NotFound for no such
+        thread, Conflict for one that isn't held."""
         if author != REVIEWER:
             raise NotAllowed("only a reviewer submits a review")
+        if thread_id is not None:
+            thread, state = self.thread(thread_id), self.state(thread_id)
+            if state != "held":
+                raise Conflict(f"thread {thread.id[:8]} is not held (it is {state or thread.status}): "
+                               "only a held thread can be submitted")
+            alone = ReviewSubmitted((thread.id,), _now(), alone=True)
+            self.apply(alone)
+            return [alone]
         held = self.held()
         if not held:
             return []
@@ -847,7 +866,12 @@ class Review:
         elif isinstance(event, AgentOverridden):
             self._agent = event.agent
         elif isinstance(event, ReviewSubmitted):
-            self._submitted_at = self._seq
+            if event.alone:
+                self._submitted_alone.update({tid: self._seq for tid in event.threads})
+            else:
+                # Not only <threads>: a comment on a thread that was working or
+                # resolved then is submitted too
+                self._submitted_at = self._seq
         elif isinstance(event, ModeChanged):
             self._mode = event.mode
             if event.mode == LIVE:  # a change to live submits
