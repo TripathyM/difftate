@@ -89,7 +89,7 @@ def read_events(text: str) -> List[Event]:
     """The events in an events.jsonl file's text, oldest first. A line that
     holds no event (cut short, say) is skipped, as local.py skipped it."""
     events = []
-    for raw in text.splitlines():
+    for raw in text.split("\n"):  # only a newline ends a line: a comment may hold U+2028, say
         try:
             events.append(event_from_line(json.loads(raw)))
         except (ValueError, KeyError, TypeError, AttributeError):

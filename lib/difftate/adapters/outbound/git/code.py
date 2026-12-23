@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import os
 import re
+import stat
 import subprocess
 import time
 from dataclasses import replace
@@ -103,10 +104,12 @@ class GitCodeReader:
             return None  # not a file of this repository
         try:
             st = os.stat(path)
-        except FileNotFoundError:
+        except (FileNotFoundError, NotADirectoryError):
             return None
         except OSError as e:
             raise CouldNotRead(str(e))
+        if stat.S_ISDIR(st.st_mode):
+            return None  # a folder is there now, not the file
         key = (st.st_ino, st.st_size, st.st_mtime_ns)
         if self._hashed.get(path, (None,))[0] == key:
             return self._hashed[path][1]

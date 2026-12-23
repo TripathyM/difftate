@@ -327,6 +327,12 @@ class InAGitRepository:
 
 
 class TheGitAdapter(InAGitRepository, CodeReaderContract, unittest.TestCase):
+    def test_a_folder_where_the_file_was_and_a_file_where_its_folder_was_mean_it_is_gone(self):
+        os.makedirs(os.path.join(self.repo, "folder"))
+        folder, inside_a_file = FileInView("folder", "new"), FileInView("long.py/old.py", "new")
+
+        self.assertEqual(self.code.versions([folder, inside_a_file]), {folder: None, inside_a_file: None})
+
     def test_the_review_path_is_read_at_the_top_of_the_checked_out_folder(self):
         os.makedirs(os.path.join(self.repo, "sub"))
         self.write("sub/review-path.md", "## 1 `long.py`\n")

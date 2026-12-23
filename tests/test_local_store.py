@@ -108,6 +108,16 @@ class TheLocalStore(unittest.TestCase):
             {"type": "done-cleared", "commit": "b" * 40, "time": TIME}])
         self.assertEqual(LocalStore(store.folder).load(), marks)
 
+    def test_text_with_any_line_separator_in_it_loads_back_as_it_was(self):
+        """U+2028 and U+0085 end a line for str.splitlines, not in the events file."""
+        said = [ThreadOpened("t1", Anchor("a.py", "new", 1, 1, "x\u2028y\x85z"), TIME),
+                CommentAdded("t1", Comment("c1", "reviewer", "comment", "a\u2029b", TIME, 1))]
+        store = self.open_store()
+
+        store.append(said)
+
+        self.assertEqual(LocalStore(store.folder).load(), said)
+
     def test_a_submit_of_one_thread_says_so_in_its_line_and_a_plain_one_is_the_line_it_always_was(self):
         submits = [ReviewSubmitted(("t1", "t2"), TIME), ReviewSubmitted(("t3",), TIME, alone=True)]
         store = self.open_store()
