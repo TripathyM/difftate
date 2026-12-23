@@ -34,7 +34,7 @@ No `api.json`, or no answer on its port, means no watcher runs. Then show the re
 
 - Bodies are JSON objects (`Content-Type: application/json`). Answers are JSON, except the export (text).
 - Text that people and agents write is Markdown: every comment, reply and note `body`, and the review path's questions, answers, section text and side file text. Render it as untrusted: no raw HTML, no scripts, no links that run commands.
-- An error is `{"error": "<message>"}` with 400 (a bad request), 401 (the token), 403 (a role that may not do this), 404 (no such thread, note or file), 409 (not now: another branch is checked out, or the thread to submit isn't held) or 502 (git could not be read). Show the message to the reviewer as it is.
+- An error is `{"error": "<message>"}` with 400 (a bad request), 401 (the token), 403 (a role that may not do this), 404 (no such thread, note or file), 409 (not now: another branch is checked out, the thread to submit isn't held, or the review can't take this import), 413 (a body over 1 MiB; 4 MiB for an import) or 502 (git could not be read). Show the message to the reviewer as it is.
 - The review API only grows: difftate updates add calls and fields, and never rename or remove one. Ignore fields you don't know, and keep working when a list has a value you don't know.
 - Nothing is pushed to a viewer. Poll: the bundled viewers ask again every second or two (`GET /api/review`, `GET /api/threads`, and whatever else they show).
 - `author` (in several bodies) is the role, and must be `"reviewer"`, the default: leave it out. A viewer always writes as the reviewer.
@@ -210,16 +210,18 @@ A thread, as every call returns it:
 
 ### 3.9 Share
 
-**What it is.** **Sharing** gives a review's open threads to another reviewer of the same branch, as a file: the reviewers' comments with their reviewer names, and the code they are on. Replies, notes, and resolved and dismissed threads are left out. It is not an export, which is for an agent session.
+**What it is.** **Sharing** gives a review's open threads to another reviewer of the same branch, as a file: the reviewers' comments with their reviewer names, and the code they are on. Replies, notes, and resolved and dismissed threads are left out. It is not an export, which is for an agent session. **Importing** adds such a file to a reviewer's own batched review: only the threads and comments it doesn't have yet, held until the reviewer submits them.
 
 **Calls.**
 
 - `GET /api/share` sends nothing. Returns `{"shared", "leftOut"}`. `shared` is the whole content of the file, as JSON: `{"version", "branch", "threads"}`. `leftOut` counts what isn't in it: `{"resolved", "dismissed", "replies", "notes"}` (threads, then the replies and notes of the open threads).
+- `POST /api/import` sends `{"shared"}`, the content of such a file, and adds it to a batched review. Returns `{"threads", "comments", "reviewers", "closed", "outdated"}`: the numbers of new threads and of comments added (0 when the review has them all), the reviewer names they are from, how many of the comments are on a resolved or dismissed thread, and how many of the new threads are outdated. A file that can't be read in full, or of a newer format, gets 400; a live review, a file for another branch, and ids that clash get 409; one larger than 4 MiB gets 413. Nothing is added then.
 
 **Rules.**
 
 - Write `shared` to the file unchanged: another difftate reads it. `difftate share <file>` does this in a terminal, so a viewer need not offer it.
 - Comments are in it as written: let the reviewer choose where the file goes. Sharing changes no thread.
+- `difftate import <file>` imports in a terminal, so a viewer need not offer it either. Every viewer shows what was imported: the threads are `held`, and each comment's `by` ends with "(imported)". Show the name whole: it tells the reviewer to read the comment before they submit it. An imported thread's anchor has a null `commit`, and its `snapshot` may be null.
 
 ### Calls that are not a capability
 

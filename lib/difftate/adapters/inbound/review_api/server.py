@@ -105,6 +105,16 @@ watcher serves. Naming another base switches the folder's review to it.
                                         "leftOut": {"resolved", "dismissed" (threads), "replies",
                                         "notes" (in the open threads)}}, each a count. It writes no
                                         event
+  POST  /api/import                     add another reviewer's shared file to the review: {"shared" (the
+                                        file's content, as /api/share gives it), "author" (default
+                                        reviewer)}. It adds the threads and comments the review doesn't
+                                        have yet, held, and answers {"threads", "comments" (the numbers
+                                        added), "reviewers" (whose they are, each ending "(imported)"),
+                                        "closed" (comments on a thread that isn't open), "outdated" (new
+                                        threads whose code isn't here)}. Refused, adding nothing: a file
+                                        that isn't as share writes it, or of a newer format (400), and a
+                                        live review, another branch's file, or ids that clash (409). The
+                                        body may be 4 MiB; any other request's 1 MiB
   POST  /api/launch                     a link to difftate's own page on the folder's review, with a
                                         new single-use launch code: {"url"}
   POST  /api/stop                       stop the watcher, after answering {"stopping": true}. Names
@@ -208,11 +218,12 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from ....core.review.review_path import BadReviewPath
 from ....core.review.model import AUTHOR_OF, CODING_AGENT, DIFFTATE, REVIEWER, SESSION, Conflict, CouldNotRead, NotAllowed, NotFound
 from .json_format import (NOTE_KINDS, BadRequest, agent_json, anchor_from_json, changeset_json, comment_json, done_json,
-                          fields, mode_json, need, need_agent, need_bool, need_kind, need_mode, need_status, need_text,
+                          fields, imported_json, mode_json, need, need_agent, need_bool, need_kind, need_mode, need_status, need_text,
                           a_name, a_thread_to_submit, review_path_json, submitted_json, thread_json)
-from .shared_file import shared_file_json
+from .shared_file import shared_file_json, shared_threads
 
 MAX_BODY = 1 << 20
+MAX_IMPORT = 4 << 20  # a shared file holds a whole review's open threads, with their code
 _HERE = os.path.dirname(os.path.abspath(__file__))
 # The browser viewer's files: (path on disk, Content-Type).
 PAGE_FILES = {
@@ -291,9 +302,10 @@ def _answer(response):
     return json.loads(data or b"null")
 
 
-def ask_running_watcher(home, method, path, payload=None):
+def ask_running_watcher(home, method, path, payload=None, timeout=30):
     """Call the review API of the watcher serving from <home>, as a viewer
-    would: (status, the JSON answer, or the text of a text/plain one)."""
+    would, waiting at most <timeout> seconds for it: (status, the JSON answer,
+    or the text of a text/plain one)."""
     with open(os.path.join(home, "api.json")) as f:
         port = int(json.load(f)["port"])
     with open(os.path.join(home, "token")) as f:
@@ -302,7 +314,7 @@ def ask_running_watcher(home, method, path, payload=None):
                                  data=None if payload is None else json.dumps(payload).encode(),
                                  headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
     try:
-        with urllib.request.urlopen(req, timeout=30) as r:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
             return r.status, _answer(r)
     except urllib.error.HTTPError as e:
         with e:
@@ -386,7 +398,7 @@ class ReviewApi:
     edit_note, set_status, mark_viewed, list_viewed, read_review_path, review_path_problem (None, or why
     review-path.md can't be used: a warning), set_done, read_done,
     set_mode, read_mode, set_agent_override, read_agent_override, submit,
-    export, changeset and checked_out), shown (a ShownView), root (the
+    export, share, import_review, changeset and checked_out), shown (a ShownView), root (the
     folder's top), who_replies() (who replies: see agent_json) and check_agent(name)
     (raises the core's NotFound for a name not on the list). It raises the core's NotFound for a
     folder it won't serve, or a base that isn't one.
@@ -589,6 +601,20 @@ def _handler(folders, token, login, default_reviewer, page_url, on_stop):
                 "leftOut": {"resolved": shared.resolved, "dismissed": shared.dismissed,
                             "replies": shared.replies, "notes": shared.notes}}
 
+    def post_import(s, q, p):
+        views = {}  # each view the file names: as this checkout knows it
+
+        def view_here(given):
+            if given not in views:
+                try:
+                    views[given] = s.shown.check(given)
+                except NotFound:  # a commit this checkout doesn't have: look in all changes
+                    views[given] = ""
+            return views[given]
+
+        shared = shared_threads(need(p, "shared"), s.review.about["branch"], view_here)
+        return imported_json(s.review.import_review(fields(p).get("author", "reviewer"), shared))
+
     def post_submit(s, q, p):
         return submitted_json(s.review.submit(fields(p).get("author", "reviewer"), a_thread_to_submit(p)))
 
@@ -624,6 +650,7 @@ def _handler(folders, token, login, default_reviewer, page_url, on_stop):
         ("POST", r"/api/submit", post_submit, True),
         ("GET", r"/api/export", get_export, True),
         ("GET", r"/api/share", get_share, True),
+        ("POST", r"/api/import", post_import, True),
         ("POST", r"/api/launch", post_launch, True),
         ("POST", r"/api/stop", post_stop, False),
     ]
@@ -721,11 +748,15 @@ def _handler(folders, token, login, default_reviewer, page_url, on_stop):
                 length = int(self.headers.get("Content-Length") or 0)
             except ValueError:
                 return self._send(400, {"error": "bad Content-Length"})
-            if length > MAX_BODY:
-                return self._send(413, {"error": "request too large"})
+            limit = MAX_IMPORT if fn is post_import else MAX_BODY
+            if length > limit:
+                # Read it all, keeping none: a client still sending would see a broken pipe, not the answer
+                while length > 0 and (skipped := self.rfile.read(min(length, 1 << 16))):
+                    length -= len(skipped)
+                return self._send(413, {"error": f"request too large: at most {limit >> 20} MiB"})
             try:
                 payload = json.loads(self.rfile.read(length) or b"null") if length else None
-            except ValueError:
+            except (ValueError, RecursionError):
                 return self._send(400, {"error": "bad JSON"})
             try:
                 query = urllib.parse.parse_qs(url.query, keep_blank_values=True)

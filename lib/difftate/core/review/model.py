@@ -23,6 +23,8 @@ The rules:
      changes it.
   7. A run's reply to a held thread is refused. Dispatch gives no run a held
      thread.
+  8. Only a reviewer imports a shared review, and only into a batched one:
+     what is imported is held, and its reviewer names say it was imported.
 A thread moves with its code, or is outdated, only as difftate finds it
 (move_with_code). A file stays viewed until its diff in the changeset
 changes. While another branch is checked out, nothing that reads the code
@@ -33,7 +35,7 @@ from __future__ import annotations
 import datetime
 import uuid
 from dataclasses import dataclass, replace
-from typing import Collection, Dict, List, NamedTuple, Optional, Set, Tuple, Union
+from typing import Collection, Dict, List, Mapping, NamedTuple, Optional, Sequence, Set, Tuple, Union
 
 from ..changes.model import Moved, Outdated, Snapshot, same_code
 
@@ -128,6 +130,13 @@ class Anchor:
     view: str = ""
     snapshot_id: Optional[str] = None
     commit: Optional[str] = None
+
+
+class Placed(NamedTuple):
+    """Where a shared thread goes in this checkout: the <anchor> it is opened
+    on, and how its code changed <since> then (None: it is on its lines)."""
+    anchor: Anchor
+    since: Union[None, Moved, Outdated]
 
 
 @dataclass(frozen=True)
@@ -399,6 +408,24 @@ def _need_branch(on_branch: bool) -> None:
                        "once the run in progress ends")
 
 
+IMPORTED = "(imported)"
+
+
+def imported_name(name: Optional[str]) -> str:
+    """The reviewer name of an imported comment: <name> as the file gives it,
+    ending with "(imported)" once, however often it was imported before. A
+    comment with no name says it was imported too, or it would look like one
+    of this review's own."""
+    name = (name or "").strip()
+    while name.endswith(IMPORTED):
+        name = name[:-len(IMPORTED)].strip()
+    return f"{name} {IMPORTED}".strip()
+
+
+def _file_and_side(anchor: Optional[Anchor]) -> Optional[Tuple[str, str]]:
+    return None if anchor is None else (anchor.file, anchor.side)
+
+
 def _replies(thread: Thread) -> Set[str]:
     return {c.id for c in thread.comments if c.kind == "reply"}
 
@@ -573,6 +600,62 @@ class Review:
                         else CommentAdded(thread.id, comment))
         self.apply(event)
         return [event]
+
+    def import_threads(self, author: str, shared: Sequence[Thread], placed: Mapping[str, Placed],
+                       on_branch: bool = True) -> List[Event]:
+        """<author> adds the threads and comments of a shared file that this
+        review doesn't have yet, by id; nothing already here changes. Each
+        reviewer name says it was imported (imported_name). <placed>: where
+        each new thread with an anchor goes in this checkout, by its id.
+
+        Rule 8: only a reviewer imports, and only into a batched review, so
+        all that is added is held. The ids come from another person's file:
+        Conflict for one that clashes (_need_own_ids)."""
+        if author != REVIEWER:
+            raise NotAllowed("only a reviewer imports a shared review")
+        if self._mode != BATCHED:
+            raise Conflict("the review is live, so imported comments would go to the coding agent at once: "
+                           "change it to batched first")
+        _need_branch(on_branch)
+        self._need_own_ids(shared)
+        events: List[Event] = []
+        for thread in shared:
+            here = self._threads.get(thread.id)
+            if here is None:
+                place = placed.get(thread.id)
+                events.append(ThreadOpened(thread.id, place.anchor if place else None, _now()))
+            known = {c.id for c in here.comments} if here else set()
+            events += [CommentAdded(thread.id, replace(c, by=imported_name(c.by)))
+                       for c in thread.comments if c.id not in known]
+        for n, event in enumerate(events):
+            if isinstance(event, CommentAdded):  # each its own place, after every comment here
+                events[n] = event = replace(event, comment=replace(event.comment, seq=self._seq + 1))
+            self.apply(event)
+        new = {e.thread_id for e in events if isinstance(e, ThreadOpened)}
+        return events + self.move_with_code({tid: place.since for tid, place in placed.items()
+                                             if place.since is not None and tid in new})
+
+    def _need_own_ids(self, shared: Sequence[Thread]) -> None:
+        """Conflict unless each id in <shared> is new here, or names the same
+        thread or reviewer's comment as here. A thread's file and side never
+        change. A reply names its thread by the first 8 characters of its id,
+        so no two threads may start alike."""
+        comments = {c.id: (t.id, c.kind) for t in self._threads.values() for c in t.comments}
+        starts = {tid[:8]: tid for tid in self._threads}
+        seen: Set[str] = set()
+        for thread in shared:
+            here = self._threads.get(thread.id)
+            if here is not None and _file_and_side(here.anchor) != _file_and_side(thread.anchor):
+                raise Conflict(f"thread {thread.id[:8]} is somewhere else in this review: not the same thread")
+            for given in (thread.id, *(c.id for c in thread.comments)):
+                if given in seen:
+                    raise Conflict(f"the id {given} is there twice")
+                seen.add(given)
+            if starts.setdefault(thread.id[:8], thread.id) != thread.id:
+                raise Conflict(f"the id of thread {thread.id} starts like the one of {starts[thread.id[:8]]}")
+            for comment in thread.comments:
+                if comments.get(comment.id, (thread.id, "comment")) != (thread.id, "comment"):
+                    raise Conflict(f"the id {comment.id} is already another comment, reply or note in this review")
 
     def edit_note(self, author: str, note_id: str, kind: str, body: str, final: bool = False) -> List[Event]:
         """difftate changes a note's kind and body; <final> when the note won't
@@ -832,9 +915,12 @@ class Review:
             if comment.kind == "reply" and self.state(thread.id) == "held":
                 # A reply on a held thread answers it: a later submit doesn't send it
                 self._answered.update(self.unsent(thread.id))
-            # A note written again replaces itself, in its place
-            others = tuple(c for c in thread.comments if c.id != comment.id)
-            comments = tuple(sorted(others + (comment,), key=lambda c: c.seq))
+            if isinstance(event, CommentAdded) and comment.seq > self._seq:
+                comments = thread.comments + (comment,)  # the newest: no sort, so a long thread stays quick to rebuild
+            else:
+                # A note written again replaces itself, in its place
+                others = tuple(c for c in thread.comments if c.id != comment.id)
+                comments = tuple(sorted(others + (comment,), key=lambda c: c.seq))
             self._threads[thread.id] = replace(thread, comments=comments)
             self._seq = max(self._seq, comment.seq)
             if isinstance(event, NoteWritten) and event.final:

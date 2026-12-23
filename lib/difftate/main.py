@@ -37,6 +37,7 @@ from .core.review.use_cases.clear_done import clear_done
 from .core.review.use_cases.edit_note import edit_note
 from .core.review.use_cases.end_run import end_run
 from .core.review.use_cases.export_review import export_review
+from .core.review.use_cases.import_review import import_review
 from .core.review.use_cases.list_threads import list_threads
 from .core.review.use_cases.list_viewed import list_viewed
 from .core.review.use_cases.mark_viewed import mark_viewed
@@ -120,6 +121,7 @@ def bind_review(store, code, history, about):
         submit=one_at_a_time(submit, store, notes, history),
         export=one_at_a_time(export_review, store, notes, code, reply_command),
         share=one_at_a_time(share_review, store, notes),
+        import_review=one_at_a_time(import_review, store, notes, code, history),
         changeset=functools.partial(changeset, code),
         checked_out=functools.partial(checked_out, code),
         # For running the loop (Dispatch)
@@ -341,7 +343,7 @@ def main(argv):
 
 def difftate_main(argv):
     """bin/difftate: `status` reads a review's Done state; `agent` says or sets who replies; `share` writes
-    the review's open threads to a file; `demo` makes the demo review; `--guide` prints the viewer guide; anything else opens
+    the review's open threads to a file, and `import` adds such a file to the review; `demo` makes the demo review; `--guide` prints the viewer guide; anything else opens
     the folder's review (starting the watcher if none runs) or stops the watcher."""
     if argv[:1] == ["status"]:
         return cli.run_status(argv[1:], wiring())
@@ -349,6 +351,8 @@ def difftate_main(argv):
         return cli.run_agent(argv[1:], wiring())
     if argv[:1] == ["share"]:
         return cli.run_share(argv[1:], wiring())
+    if argv[:1] == ["import"]:
+        return cli.run_import(argv[1:], wiring())
     if argv[:1] == ["demo"]:
         return cli.run_demo(argv[1:], wiring())
     if argv[:1] == ["--guide"]:

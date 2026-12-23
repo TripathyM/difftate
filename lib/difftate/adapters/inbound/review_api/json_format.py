@@ -13,6 +13,7 @@ from ....core.changes.model import Changeset
 from ....core.review.model import (AUTHOR_OF, MODES, NOTE_KINDS, Anchor, Comment, DoneMark, DoneStatus, ListedThread,
                                    ModeStatus)
 from ....core.review.review_path import ReviewPath, Stop
+from ....core.review.use_cases.import_review import ImportedReview
 
 KINDS = tuple(AUTHOR_OF)  # comment, reply, queued, progress
 THREAD_STATUSES = ("open", "resolved", "dismissed")
@@ -227,6 +228,14 @@ def submitted_json(status: ModeStatus) -> Dict[str, Any]:
     """The review mode as a change left it, with the ids of the threads it
     submitted ([] for none)."""
     return dict(mode_json(status), submitted=list(status.submitted))
+
+
+def imported_json(imported: ImportedReview) -> Dict[str, Any]:
+    """What an import added: the numbers of new "threads" and of "comments",
+    the "reviewers" they are from, how many of the comments are on a thread
+    that isn't open ("closed"), and how many of the new threads are "outdated"."""
+    return {"threads": len(imported.threads), "comments": imported.comments, "reviewers": list(imported.reviewers),
+            "closed": imported.closed, "outdated": imported.outdated}
 
 
 def agent_json(choice: Any) -> Dict[str, Any]:

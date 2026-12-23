@@ -42,10 +42,11 @@ def said(answer, status):
     return (answer.get("error") if isinstance(answer, dict) else None) or status
 
 
-def ask(wiring, method, path, payload=None):
-    """The review API's answer: (status, JSON); raises Exit when it can't be asked."""
+def ask(wiring, method, path, payload=None, **kwargs):
+    """The review API's answer: (status, JSON); raises Exit when it can't be asked.
+    <kwargs>: timeout, in seconds, when it may take longer than most."""
     try:
-        return wiring.ask_running_watcher(wiring.difftate_home, method, path, payload)
+        return wiring.ask_running_watcher(wiring.difftate_home, method, path, payload, **kwargs)
     except (OSError, ValueError, KeyError) as e:
         raise Exit(1, f"Error: difftate is running, but it didn't answer ({e})")
 
