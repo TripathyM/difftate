@@ -62,6 +62,7 @@ const use = {
     if (REFUSE) { const { ApiError } = await import("{API}"); throw new ApiError(409, REFUSE); }
     if (path === "/api/viewed") return { files: payload.viewed ? [payload.file] : [] };
     if (path === "/api/mode") return { mode: payload.mode, held: [], submitted: [] };
+    if (path === "/api/submit") return { ...state.server.mode, held: state.server.mode.held.filter((id) => id !== payload.thread), submitted: [payload.thread] };
     if (path === "/api/done") return { ...state.server.done, done: payload.done };
     if (path === "/api/agent") return { ...state.server.agent, agent: payload.agent, source: "review" };
     if (path.startsWith("/api/export")) return "the export";
@@ -321,6 +322,18 @@ await press("j"); await leader("R");
 out(vim().line);""", threads=[thread("t1")])
 
         self.assertEqual(got, "Another branch is checked out")
+
+    def test_Space_r_g_submits_the_held_thread_alone_and_says_so_when_it_isnt_held(self):
+        calls, notice, said = self.run_keys("""
+FIRST = { file: "a.py", row: 4 };
+await press("j"); await leader("g");
+const notice = noticeOf(page());
+state = polled(state, { ...state.server, threads: [{ ...state.server.threads[0], state: "waiting" }] });
+await leader("g");
+out([calls, notice, vim().line]);""", threads=[thread("t1", state="held")], mode={"mode": "batched", "held": ["t1", "t2"]})
+
+        self.assertEqual(calls, [["POST", "/api/submit", {"thread": "t1"}]])
+        self.assertEqual((notice, said), ("Submitted 1 held thread to the coding agent.", "No held thread on this line"))
 
     def test_with_no_thread_there_it_says_what_is_missing(self):
         got = self.run_keys("""
