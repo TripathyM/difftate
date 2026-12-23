@@ -491,6 +491,10 @@ class TheReviewApi(unittest.TestCase):
                               ("/api/mode", {"mode": "live", "author": "agent"})):
             call("PUT", path, refused)
         call("POST", "/api/submit", {"author": "agent"})
+        # One held thread alone: the others stay held; one that isn't held, or no thread, is refused
+        call("POST", "/api/submit", {"thread": on_line})
+        for refused in (on_line, "no-such-thread", "", None, 5):
+            call("POST", "/api/submit", {"thread": refused})
         call("POST", "/api/submit", {})
         call("GET", "/api/threads?status=open")
         call("POST", "/api/submit")
@@ -1548,6 +1552,32 @@ class TheModeRoutes(ServedOnFakes, unittest.TestCase):
         self.assertEqual(self.ask("POST", "/api/submit", {}),
                          (200, {"mode": "batched", "held": [], "submitted": [tid]}))
         self.assertEqual(self.state(tid), "waiting")
+
+    def test_submit_with_a_thread_sends_that_one_and_the_others_stay_held(self):
+        self.serve()
+        self.ask("PUT", "/api/mode", {"mode": "batched"})
+        first, second = self.a_thread(), self.a_thread("And this?")
+
+        self.assertEqual(self.ask("POST", "/api/submit", {"thread": second}),
+                         (200, {"mode": "batched", "held": [first], "submitted": [second]}))
+        self.assertEqual((self.state(first), self.state(second)), ("held", "waiting"))
+
+    def test_submit_with_a_thread_that_cant_be_submitted_is_refused_and_sends_none(self):
+        self.serve()
+        waiting = self.a_thread()
+        self.assertEqual(self.ask("POST", "/api/submit", {"thread": waiting})[0], 409, "a live review holds none")
+        self.ask("PUT", "/api/mode", {"mode": "batched"})
+        self.ask("POST", "/api/submit", {"thread": waiting})
+        held = self.a_thread("And this?")
+
+        self.assertEqual(self.ask("POST", "/api/submit", {"thread": waiting}), (409, {
+            "error": f"thread {waiting[:8]} is not held (it is waiting): only a held thread can be submitted"}))
+        for thread, refused in (("no-such-thread", 404), ("", 400), (None, 400), (5, 400), ([held], 400)):
+            with self.subTest(thread=thread):
+                status, answer = self.ask("POST", "/api/submit", {"thread": thread})
+                self.assertEqual((status, set(answer)), (refused, {"error"}))
+        self.assertEqual(self.ask("POST", "/api/submit", {"thread": held, "author": "agent"})[0], 403)
+        self.assertEqual(self.ask("GET", "/api/mode")[1]["held"], [held])
 
     def test_submit_with_nothing_held_says_it_sent_none(self):
         self.serve()

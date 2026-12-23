@@ -408,6 +408,69 @@ class ThePromptOfAThreadOnAVideoFrame(DispatchTest):
         self.assertIn("'Frame:' or 'Frames:'", self.prompt_on(dict(frame=Frame(1.0, 4.5))))
 
 
+class HeldThreads(DispatchTest):
+    def test_a_run_has_no_held_thread_in_its_prompt_and_may_not_reply_to_one(self):
+        talked = self.a_thread("Is this tested?")
+        agent = FakeCodingAgent(FakeRun([[Reply(talked, "Yes, in full."), Finished(True), Exited(0)]]),
+                                FakeRun([[Reply(talked, "Sneaked in."), Finished(True), Exited(0)]]))
+        self.poll(agent, times=2)
+        self.review.set_mode("reviewer", "batched")
+        self.review.add_comment("reviewer", talked, "comment", "By which test?")
+        new, sent = self.a_thread("Rename this?"), self.a_thread("Why x?")
+        self.review.submit("reviewer", sent)
+
+        self.poll(agent, times=2)
+
+        text, reply_to = agent.started[1]
+        self.assertIn("reviewer (new): Why x?", text)
+        self.assertNotIn("## Other threads (", text)
+        for hidden in (talked[:8], new[:8], "Is this tested?", "Yes, in full.", "By which test?", "Rename this?"):
+            self.assertNotIn(hidden, text)
+        self.assertEqual(reply_to, [sent])
+        self.assertEqual((self.state(talked), self.state(new)), ("held", "held"))
+        self.assertNotIn(("reply", "Sneaked in."), self.comments(talked))
+        self.assertIn(("warning", f"dropped a reply to thread {talked[:8]}: it was held or not open when the run started"),
+                      self.report.reported)
+
+    def test_a_reply_to_a_thread_that_became_held_during_the_run_is_dropped_at_once_and_shown(self):
+        other, tid = self.a_thread("Is this tested?"), self.a_thread()
+        agent = FakeCodingAgent(FakeRun([[Reply(other, "Yes."), Reply(tid, "It reads better."), Exited(0)]]),
+                                FakeRun([[Reply(other, "Also this.")], [], [Finished(True), Exited(0)]]))
+        self.poll(agent, times=2)
+        self.review.add_comment("reviewer", tid, "comment", "Is it safe?")
+        self.poll(agent)  # the second run starts, and may reply to both
+        self.assertEqual(agent.started[1][1], sorted([other, tid]))
+        self.review.set_mode("reviewer", "batched")
+        self.review.add_comment("reviewer", other, "comment", "By which test?")
+
+        self.poll(agent)
+
+        self.assertEqual(self.state(other), "held")
+        self.assertIn(("output", "Also this."), self.report.reported)
+        self.assertTrue(any(other[:8] in text and "held" in text for (text,) in self.report.of("warning")))
+        self.review.submit("reviewer", other)
+        self.poll(agent)
+        self.assertNotIn(("reply", "Also this."), self.comments(other), "not posted once submitted either")
+
+    def test_a_thread_submitted_alone_during_a_run_is_queued_and_goes_in_the_next_run(self):
+        busy = self.a_thread()
+        agent = FakeCodingAgent(FakeRun([[], [], [Reply(busy, "Because."), Finished(True), Exited(0)]]),
+                                FakeRun([[]]))
+        self.poll(agent)
+        self.review.set_mode("reviewer", "batched")
+        tid, held = self.a_thread("And this?"), self.a_thread("And that?")
+
+        self.review.submit("reviewer", tid)
+        self.poll(agent)
+
+        self.assertEqual((self.state(tid), self.state(held)), ("queued", "held"))
+        self.assertEqual([k for k, _ in self.comments(tid)], ["comment", "queued"])
+        self.poll(agent, times=3)
+        self.assertEqual((self.state(tid), self.state(held)), ("working", "held"))
+        self.assertIn("reviewer (new): And this?", agent.started[1][0])
+        self.assertNotIn("And that?", agent.started[1][0])
+
+
 class ARunWithNoReply(DispatchTest):
     def test_a_thread_the_run_didnt_reply_to_is_failed_until_the_reviewer_comments(self):
         tid = self.a_thread()
@@ -476,7 +539,7 @@ class ARunWithNoReply(DispatchTest):
 
         self.assertNotIn(("reply", "Sneaky."), self.comments(later))
         self.assertIn(("reply", "Fine."), self.comments(tid))
-        self.assertIn(("warning", f"dropped a reply to thread {later[:8]}: it isn't open in this run"),
+        self.assertIn(("warning", f"dropped a reply to thread {later[:8]}: it was held or not open when the run started"),
                       self.report.reported)
 
 

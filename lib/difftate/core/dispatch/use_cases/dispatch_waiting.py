@@ -8,8 +8,8 @@ from ...review.claims import BadClaims, Claims
 from ...review.model import DIFFTATE, CouldNotRead, ListedThread, ReviewError, Thread
 from .. import prompt
 from ..model import (
-    PICKED_UP_NOTE, QUEUED_NOTE, THINKING_NOTE, CouldNotStart, Dispatch, NotStarted, RunInProgress, queued,
-    reused_queued_notes, waiting,
+    PICKED_UP_NOTE, QUEUED_NOTE, THINKING_NOTE, CouldNotStart, Dispatch, NotStarted, RunInProgress, not_held,
+    queued, reused_queued_notes, waiting,
 )
 from ..ports import ForAskingTheCodingAgent, ForReporting
 from .end_run import end_run
@@ -28,7 +28,7 @@ def dispatch_waiting(dispatch: Dispatch, agent: ForAskingTheCodingAgent, report:
 
 def every_thread(dispatch: Dispatch) -> List[ListedThread]:
     """Every thread of the review, open, resolved and dismissed: the prompt
-    shows them all, and only the waiting ones are sent."""
+    shows them all but the held ones, and only the waiting ones are sent."""
     try:
         return dispatch.review.list_threads()
     except CouldNotRead:
@@ -74,7 +74,7 @@ def start_run(dispatch: Dispatch, agent: ForAskingTheCodingAgent, report: ForRep
     name = agent.name  # read once: the run's replies carry the name it started with
     report.dispatching(name)
 
-    threads = [t.thread for t in listed]
+    threads = not_held(listed)
     text = prompt.build(threads, [t.id for t in sent], list(recorded.sent), agent.reply_command,
                         commit_messages(dispatch), claims_now(dispatch, threads), review.picture_at)
     reply_to = frozenset(t.id for t in threads if t.status == "open")

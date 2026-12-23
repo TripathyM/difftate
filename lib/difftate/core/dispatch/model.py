@@ -181,6 +181,12 @@ def waiting(listed: Sequence[ListedThread]) -> List[Thread]:
     return [t.thread for t in listed if t.state == "waiting"]
 
 
+def not_held(listed: Sequence[ListedThread]) -> List[Thread]:
+    """The threads a run's prompt may show: a held one is left out in full,
+    its earlier conversation too, until the reviewer submits it."""
+    return [t.thread for t in listed if t.state != "held"]
+
+
 def queued(listed: Sequence[ListedThread]) -> List[Thread]:
     return [t.thread for t in listed if t.state == "queued"]
 
@@ -210,7 +216,7 @@ class RunInProgress:
     """The run Dispatch waits on.
 
     handle    the coding agent's run (ports.CodingAgentRun)
-    reply_to  the threads it may reply to: the threads open when it started
+    reply_to  the threads it may reply to: the threads open, and not held, when it started
     notes     {thread id: its progress note id}
     replies   replies not yet posted: the store refused them, so far
     tampered  threads whose stored lines were changed outside difftate meanwhile

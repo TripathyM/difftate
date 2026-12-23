@@ -11,6 +11,7 @@ It changes nothing.
 
 The review is that of the checked-out folder you run it in, or of <folder>:
 the one difftate is running in. It asks that difftate, so one must be running.
+Inside a difftate run (which sets DT_RUN_DIR) it is refused.
 """
 import os
 import sys

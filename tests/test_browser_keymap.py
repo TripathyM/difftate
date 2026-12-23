@@ -28,7 +28,7 @@ console.log(JSON.stringify({json.dumps(keys)}.map((token) => {{
     def test_the_default_keys_are_the_neovim_viewers_under_its_action_names(self):
         review = {"c": "comment", "t": "thread", "a": "add_comment", "R": "resolve", "O": "reopen", "e": "expand",
                   "G": "general", "s": "threads", "f": "files", "F": "files_sidebar", "v": "viewed", "V": "views",
-                  "M": "mode", "S": "submit", "A": "agent", "D": "done", "y": "export", "d": "side_by_side"}
+                  "M": "mode", "S": "submit", "g": "submit_thread", "A": "agent", "D": "done", "y": "export", "d": "side_by_side"}
 
         got = self.typed([token for key in review for token in (" ", "r", key)])
 
@@ -110,7 +110,7 @@ console.log(JSON.stringify([m.whichKey(bindings, [" "]), m.whichKey(bindings, ["
         self.assertEqual(g, {"title": "g …", "keys": [{"key": "g", "text": "First line"}]})
         self.assertEqual(review["title"], "Space r …")
         self.assertIn({"key": "c", "text": "Comment on this line or selection"}, review["keys"])
-        self.assertEqual(len(review["keys"]), 19)
+        self.assertEqual(len(review["keys"]), 20)
         self.assertIsNone(none)
 
     def rows(self, changes):

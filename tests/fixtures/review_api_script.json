@@ -6145,6 +6145,97 @@
   "request": [
    "POST",
    "/api/submit",
+   {
+    "thread": "<id-1>"
+   }
+  ],
+  "status": 200,
+  "answer": {
+   "mode": "batched",
+   "held": [
+    "<id-5>",
+    "<id-7>",
+    "<id-9>",
+    "<id-11>",
+    "<id-13>",
+    "<id-20>",
+    "<id-23>",
+    "<id-25>"
+   ],
+   "submitted": [
+    "<id-1>"
+   ]
+  }
+ },
+ {
+  "request": [
+   "POST",
+   "/api/submit",
+   {
+    "thread": "<id-1>"
+   }
+  ],
+  "status": 409,
+  "answer": {
+   "error": "thread <id-1:8> is not held (it is waiting): only a held thread can be submitted"
+  }
+ },
+ {
+  "request": [
+   "POST",
+   "/api/submit",
+   {
+    "thread": "no-such-thread"
+   }
+  ],
+  "status": 404,
+  "answer": {
+   "error": "no thread no-such-thread"
+  }
+ },
+ {
+  "request": [
+   "POST",
+   "/api/submit",
+   {
+    "thread": ""
+   }
+  ],
+  "status": 400,
+  "answer": {
+   "error": "thread must be a thread id; leave it out to submit every held thread"
+  }
+ },
+ {
+  "request": [
+   "POST",
+   "/api/submit",
+   {
+    "thread": null
+   }
+  ],
+  "status": 400,
+  "answer": {
+   "error": "thread must be a thread id; leave it out to submit every held thread"
+  }
+ },
+ {
+  "request": [
+   "POST",
+   "/api/submit",
+   {
+    "thread": 5
+   }
+  ],
+  "status": 400,
+  "answer": {
+   "error": "thread must be a thread id; leave it out to submit every held thread"
+  }
+ },
+ {
+  "request": [
+   "POST",
+   "/api/submit",
    {}
   ],
   "status": 200,
@@ -6152,7 +6243,6 @@
    "mode": "batched",
    "held": [],
    "submitted": [
-    "<id-1>",
     "<id-5>",
     "<id-7>",
     "<id-9>",
