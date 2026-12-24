@@ -50,6 +50,18 @@ console.log(JSON.stringify({show}));""")
                           ("held", "waiting", "queued", "working", "replied", "failed", "paused")],
                          [["Pending"], ["Waiting"], ["Queued"], ["Working"], ["Replied"], ["Failed"], ["paused"]])
 
+    def test_a_reply_by_an_agent_session_says_where_it_is_from_in_a_live_and_a_batched_review(self):
+        reply = {"id": "r", "author": "agent", "by": None, "kind": "reply", "body": "Done.", "time": "<time>"}
+        replies = [dict(reply, via="session"), dict(reply, id="s", by="opus", via="session"),
+                   dict(reply, id="t", via="run"), dict(reply, id="u", via=None)]
+        for mode in ("live", "batched"):
+            shown = [self.card(a_thread(comments=[r]), steps=f's.server.mode.mode = "{mode}";')["comments"][0]
+                     for r in replies]
+
+            self.assertEqual([(c["who"], c.get("from")) for c in shown], [
+                ("Coding agent", "from your agent session"), ("agent opus", "from your agent session"),
+                ("Coding agent", None), ("Coding agent", None)], mode)
+
     def test_a_failed_thread_says_a_comment_sends_it_again_and_where_the_log_is(self):
         self.assertEqual(self.card(a_thread(state="failed"))["nextStep"], (
             "No reply came. To try again, write a comment below and press Comment: it goes to the coding agent "
