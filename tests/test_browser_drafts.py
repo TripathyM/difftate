@@ -279,6 +279,18 @@ await m.setStatus(use, "t1", "resolved");""", show="[...refused, s.own.errors.t1
 
         self.assertEqual(got, [False, "another branch is checked out", 1, ""])
 
+    def test_the_page_knows_the_thread_the_reviewer_is_acting_on_until_its_new_status_is_read(self):
+        got = self.run_page("""
+const acting = [], seen = () => acting.push([...s.own.acting]);
+during = seen;
+use.refresh = async () => seen();
+await m.setStatus(use, "t1", "resolved");
+seen();
+refusal = new Error("no");
+await m.setStatus(use, "t1", "resolved").catch(() => {});""", show="[acting.slice(0, 3), s.own.acting]")
+
+        self.assertEqual(got, [[["t1"], ["t1"], []], []])
+
 
 if __name__ == "__main__":
     unittest.main()
