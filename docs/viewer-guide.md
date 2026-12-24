@@ -149,7 +149,9 @@ A thread, as every call returns it:
 
 ### 3.5 Review mode: live, batched, submit
 
-**What it is.** The **review mode** says how the reviewer's comments go to the coding agent. **Live** (every review starts live): each comment is dispatched as soon as it is written. **Batched**: each comment is held (thread state `held`) until the reviewer **submits** the review; then every held thread goes to the coding agent in one run. The reviewer can also submit one held thread alone: the review stays batched and the others stay held. difftate gives no run a held thread, and refuses a run's reply to one. That is not a lock: difftate doesn't stop a coding agent from reading the review's files, and one with no sandbox can also call the review API. Changing a review from batched to live submits it too.
+**What it is.** The **review mode** says how the reviewer's comments go to the coding agent. **Live**: each comment is dispatched as soon as it is written. **Batched**: each comment is held (thread state `held`) until the reviewer **submits** the review; then every held thread goes to the coding agent in one run. The reviewer can also submit one held thread alone: the review stays batched and the others stay held. difftate gives no run a held thread, and refuses a run's reply to one. That is not a lock: difftate doesn't stop a coding agent from reading the review's files, and one with no sandbox can also call the review API. Changing a review from batched to live submits it too.
+
+**What a review starts in.** A folder's first review is live. When the folder moves to another review (another branch or base, or a new commit on a detached HEAD or on the base branch), one whose mode the reviewer never chose takes the mode of the review left, and one they chose keeps its own. It never takes another folder's. A mode taken that way sends nothing: a review with a comment the reviewer hasn't submitted stays batched.
 
 **Calls.**
 
@@ -166,6 +168,7 @@ A thread, as every call returns it:
 - Leave `thread` out only to submit every held thread: check that you have an id before you send one.
 - Show the mode and how many threads are held, so the reviewer knows comments are waiting.
 - `GET /api/review` carries `mode` and `held` too: one poll is enough.
+- When its `id` changes, the review under the viewer is another one, and its mode may differ: say so.
 
 ### 3.6 Done
 

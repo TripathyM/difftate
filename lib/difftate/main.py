@@ -33,6 +33,7 @@ from .core.dispatch.use_cases.recover_runs import recover_runs as recover_interr
 from .core.dispatch.use_cases.stop_run import stop_run
 from .core.review.model import NotesInProgress, NotFound
 from .core.review.use_cases.add_comment import add_comment
+from .core.review.use_cases.carry_mode import carry_mode
 from .core.review.use_cases.clear_done import clear_done
 from .core.review.use_cases.edit_note import edit_note
 from .core.review.use_cases.end_run import end_run
@@ -124,6 +125,7 @@ def bind_review(store, code, history, about):
         read_done=functools.partial(read_done, store, code),
         set_mode=one_at_a_time(set_mode, store, notes, history),
         read_mode=functools.partial(read_mode, store),
+        carry_mode=one_at_a_time(carry_mode, store, notes, history),
         set_agent_override=one_at_a_time(set_agent_override, store, notes, history),
         read_agent_override=functools.partial(read_agent_override, store),
         submit=one_at_a_time(submit, store, notes, history),
@@ -312,6 +314,13 @@ def done_status(folder, cwd, branch, base):
     return read_done(store or MemoryStore(), code)
 
 
+def mode_of(folder, branch, base):
+    """The mode of the review of <branch> against <base> kept in <folder>, or
+    None when it was never started. It starts no review and writes nothing."""
+    store = STORE.find(folder, branch, base)
+    return None if store is None else read_mode(store).mode
+
+
 def reply_in_run(run_dir, thread, body):
     """A run's answer to <thread>, left in the run's folder (the reply channel)."""
     try:
@@ -341,6 +350,7 @@ def wiring():
         review_api=review_api,
         loop=loop,
         done_status=done_status,
+        mode_of=mode_of,
     )
 
 

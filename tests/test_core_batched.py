@@ -19,6 +19,7 @@ from difftate.core.review.model import (  # noqa: E402
     Conflict, ModeChanged, NotAllowed, NotesInProgress, NotFound, Review, ReviewSubmitted,
 )
 from difftate.core.review.use_cases.add_comment import add_comment  # noqa: E402
+from difftate.core.review.use_cases.carry_mode import carry_mode  # noqa: E402
 from difftate.core.review.use_cases.end_run import end_run  # noqa: E402
 from difftate.core.review.use_cases.list_threads import list_threads  # noqa: E402
 from difftate.core.review.use_cases.open_thread import open_thread  # noqa: E402
@@ -347,6 +348,81 @@ class TheRules(BatchedTest):
         review = Review.from_events(self.store.load())
 
         self.assertEqual((review.mode(), [t.id for t in review.held()]), ("batched", [second]))
+
+
+class ACarriedMode(BatchedTest):
+    """The mode of the review the folder showed before, taken by a review whose
+    mode no reviewer chose (#394)."""
+
+    def carry(self, mode="batched"):
+        return carry_mode(self.store, self.notes, self.history, mode)
+
+    def test_a_review_with_no_mode_chosen_takes_it_and_keeps_it(self):
+        self.carry()
+
+        self.assertEqual(read_mode(self.store).mode, "batched")
+        self.assertEqual(Review.from_events(self.store.load()).mode(), "batched")
+        self.assertEqual(self.history.recorded, self.store.load())
+
+    def test_a_comment_no_run_was_sent_is_held_then(self):
+        tid = self.a_thread()
+
+        self.carry()
+
+        self.assertEqual(self.states(), {tid: "held"})
+
+    def test_a_review_whose_mode_was_chosen_keeps_it(self):
+        self.change_mode()
+        self.change_mode("live")
+        kept = self.store.load()
+
+        self.carry()
+
+        self.assertEqual((read_mode(self.store).mode, self.store.load()), ("live", kept))
+
+    def test_a_carried_mode_is_not_a_chosen_one(self):
+        self.carry()
+
+        self.carry("live")
+
+        self.assertEqual(read_mode(self.store).mode, "live")
+        self.carry()
+        self.assertEqual(read_mode(self.store).mode, "batched")
+
+    def test_the_mode_already_in_place_keeps_nothing(self):
+        self.carry("live")
+
+        self.assertEqual(self.store.load(), [])
+
+    def test_a_reviewer_who_names_the_carried_mode_has_chosen_it(self):
+        self.carry()
+
+        self.change_mode()
+        self.carry("live")
+
+        self.assertEqual(read_mode(self.store).mode, "batched")
+
+    def test_a_carried_live_never_sends_what_the_reviewer_has_not_submitted(self):
+        self.carry()
+        held = self.a_thread()
+        resolved = self.a_thread("And this?")
+        set_status(self.store, self.notes, self.history, "reviewer", resolved, "resolved")
+
+        self.carry("live")
+        self.assertEqual((read_mode(self.store).mode, self.states()[held]), ("batched", "held"))
+
+        set_status(self.store, self.notes, self.history, "reviewer", held, "resolved")
+        self.carry("live")
+        self.assertEqual(read_mode(self.store).mode, "batched", "a resolved thread's comment was not submitted")
+
+    def test_a_carried_live_is_taken_once_every_comment_was_submitted(self):
+        self.carry()
+        self.a_thread()
+        self.submit()
+
+        self.carry("live")
+
+        self.assertEqual(read_mode(self.store).mode, "live")
 
 
 if __name__ == "__main__":

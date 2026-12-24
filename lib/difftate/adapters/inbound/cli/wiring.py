@@ -76,7 +76,9 @@ class Wiring:
     done_status(folder, cwd, branch, base): whether the review of <branch>
         against <base> kept in <folder> is Done (a core DoneStatus), read
         without starting or changing anything; raises the core's NotFound
-        for a branch with no commit and no review, or CouldNotRead."""
+        for a branch with no commit and no review, or CouldNotRead.
+    mode_of(folder, branch, base): the review mode of that review, or None when
+        it was never started; it starts and writes nothing."""
     viewers: Mapping[str, Callable[[str, str], bool]]
     difftate_home: str
     difftate_folder: Callable[[str], Optional[Any]]
@@ -96,3 +98,4 @@ class Wiring:
     review_api: Callable[..., Any]
     loop: Callable[[Any, Any], Loop]
     done_status: Callable[[str, str, str, str], Any]
+    mode_of: Callable[[str, str, str], Optional[str]]
