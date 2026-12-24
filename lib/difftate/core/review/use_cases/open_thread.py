@@ -59,7 +59,7 @@ def open_thread(store: ForKeepingTheReview, notes: NotesInProgress, code: ForRea
         except CouldNotRead:
             pass  # the thread is kept: the next poll keeps its snapshot (move_with_code)
     thread_id = events[0].thread_id  # events[0] is the ThreadOpened
-    return ListedThread(review.thread(thread_id), review.state(thread_id))
+    return review.listed_thread(thread_id)
 
 
 def _since_shown(code: ForReadingTheCode, anchor: Anchor,

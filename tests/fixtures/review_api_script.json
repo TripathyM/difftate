@@ -249,10 +249,12 @@
      "via": null,
      "kind": "comment",
      "body": "Why an f-string?",
-     "time": "<time>"
+     "time": "<time>",
+     "held": false
     }
    ],
-   "state": "waiting"
+   "state": "waiting",
+   "held": false
   }
  },
  {
@@ -281,10 +283,12 @@
      "via": null,
      "kind": "comment",
      "body": "Is this ready?",
-     "time": "<time>"
+     "time": "<time>",
+     "held": false
     }
    ],
-   "state": "waiting"
+   "state": "waiting",
+   "held": false
   }
  },
  {
@@ -328,10 +332,12 @@
      "via": null,
      "kind": "comment",
      "body": "Why 180?",
-     "time": "<time>"
+     "time": "<time>",
+     "held": false
     }
    ],
-   "state": "waiting"
+   "state": "waiting",
+   "held": false
   }
  },
  {
@@ -374,10 +380,12 @@
      "via": null,
      "kind": "comment",
      "body": "Typo?",
-     "time": "<time>"
+     "time": "<time>",
+     "held": false
     }
    ],
-   "state": "waiting"
+   "state": "waiting",
+   "held": false
   }
  },
  {
@@ -420,10 +428,12 @@
      "via": null,
      "kind": "comment",
      "body": "Why was this concatenated?",
-     "time": "<time>"
+     "time": "<time>",
+     "held": false
     }
    ],
-   "state": "waiting"
+   "state": "waiting",
+   "held": false
   }
  },
  {
@@ -466,10 +476,12 @@
      "via": null,
      "kind": "comment",
      "body": "Why 5 and 6?",
-     "time": "<time>"
+     "time": "<time>",
+     "held": false
     }
    ],
-   "state": "waiting"
+   "state": "waiting",
+   "held": false
   }
  },
  {
@@ -511,10 +523,12 @@
      "via": null,
      "kind": "comment",
      "body": "No code sent",
-     "time": "<time>"
+     "time": "<time>",
+     "held": false
     }
    ],
-   "state": "waiting"
+   "state": "waiting",
+   "held": false
   }
  },
  {
@@ -941,7 +955,8 @@
       "via": null,
       "kind": "comment",
       "body": "Why an f-string?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-15>",
@@ -950,7 +965,8 @@
       "via": null,
       "kind": "comment",
       "body": "And the name?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-17>",
@@ -959,10 +975,12 @@
       "via": null,
       "kind": "progress",
       "body": "⏳ Read app.py",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "working"
+    "state": "working",
+    "held": false
    },
    {
     "id": "<id-3>",
@@ -979,7 +997,8 @@
       "via": null,
       "kind": "comment",
       "body": "Is this ready?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-16>",
@@ -988,10 +1007,12 @@
       "via": null,
       "kind": "comment",
       "body": "Still?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "queued"
+    "state": "queued",
+    "held": false
    },
    {
     "id": "<id-5>",
@@ -1017,10 +1038,12 @@
       "via": null,
       "kind": "comment",
       "body": "Why 180?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "queued"
+    "state": "queued",
+    "held": false
    },
    {
     "id": "<id-7>",
@@ -1046,10 +1069,12 @@
       "via": null,
       "kind": "comment",
       "body": "Typo?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "queued"
+    "state": "queued",
+    "held": false
    },
    {
     "id": "<id-9>",
@@ -1075,7 +1100,8 @@
       "via": null,
       "kind": "comment",
       "body": "Why was this concatenated?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-18>",
@@ -1084,10 +1110,12 @@
       "via": null,
       "kind": "progress",
       "body": "⏳ Picked up",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "queued"
+    "state": "queued",
+    "held": false
    },
    {
     "id": "<id-11>",
@@ -1113,10 +1141,12 @@
       "via": null,
       "kind": "comment",
       "body": "Why 5 and 6?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "queued"
+    "state": "queued",
+    "held": false
    },
    {
     "id": "<id-13>",
@@ -1142,10 +1172,12 @@
       "via": null,
       "kind": "comment",
       "body": "No code sent",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "queued"
+    "state": "queued",
+    "held": false
    }
   ]
  },
@@ -1194,10 +1226,12 @@
      "via": null,
      "kind": "comment",
      "body": "Opened during a run",
-     "time": "<time>"
+     "time": "<time>",
+     "held": false
     }
    ],
-   "state": "queued"
+   "state": "queued",
+   "held": false
   }
  },
  {
@@ -1232,7 +1266,8 @@
       "via": null,
       "kind": "comment",
       "body": "Why an f-string?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-15>",
@@ -1241,7 +1276,8 @@
       "via": null,
       "kind": "comment",
       "body": "And the name?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-17>",
@@ -1250,7 +1286,8 @@
       "via": null,
       "kind": "progress",
       "body": "⏳ Read app.py",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-19>",
@@ -1259,10 +1296,12 @@
       "via": "session",
       "kind": "reply",
       "body": "It reads better.",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "replied"
+    "state": "replied",
+    "held": false
    },
    {
     "id": "<id-3>",
@@ -1279,7 +1318,8 @@
       "via": null,
       "kind": "comment",
       "body": "Is this ready?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-16>",
@@ -1288,10 +1328,12 @@
       "via": null,
       "kind": "comment",
       "body": "Still?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-5>",
@@ -1317,10 +1359,12 @@
       "via": null,
       "kind": "comment",
       "body": "Why 180?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-7>",
@@ -1346,10 +1390,12 @@
       "via": null,
       "kind": "comment",
       "body": "Typo?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-9>",
@@ -1375,7 +1421,8 @@
       "via": null,
       "kind": "comment",
       "body": "Why was this concatenated?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-18>",
@@ -1384,10 +1431,12 @@
       "via": null,
       "kind": "progress",
       "body": "⏳ Picked up",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-11>",
@@ -1413,10 +1462,12 @@
       "via": null,
       "kind": "comment",
       "body": "Why 5 and 6?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-13>",
@@ -1442,10 +1493,12 @@
       "via": null,
       "kind": "comment",
       "body": "No code sent",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-20>",
@@ -1462,10 +1515,12 @@
       "via": null,
       "kind": "comment",
       "body": "Opened during a run",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    }
   ]
  },
@@ -1501,7 +1556,8 @@
       "via": null,
       "kind": "comment",
       "body": "Why an f-string?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-15>",
@@ -1510,7 +1566,8 @@
       "via": null,
       "kind": "comment",
       "body": "And the name?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-17>",
@@ -1519,7 +1576,8 @@
       "via": null,
       "kind": "progress",
       "body": "⏳ Read app.py",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-19>",
@@ -1528,10 +1586,12 @@
       "via": "session",
       "kind": "reply",
       "body": "It reads better.",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "replied"
+    "state": "replied",
+    "held": false
    },
    {
     "id": "<id-3>",
@@ -1548,7 +1608,8 @@
       "via": null,
       "kind": "comment",
       "body": "Is this ready?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-16>",
@@ -1557,10 +1618,12 @@
       "via": null,
       "kind": "comment",
       "body": "Still?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "failed"
+    "state": "failed",
+    "held": false
    },
    {
     "id": "<id-5>",
@@ -1586,10 +1649,12 @@
       "via": null,
       "kind": "comment",
       "body": "Why 180?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-7>",
@@ -1615,10 +1680,12 @@
       "via": null,
       "kind": "comment",
       "body": "Typo?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-9>",
@@ -1644,7 +1711,8 @@
       "via": null,
       "kind": "comment",
       "body": "Why was this concatenated?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-18>",
@@ -1653,10 +1721,12 @@
       "via": null,
       "kind": "progress",
       "body": "⏳ Picked up",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-11>",
@@ -1682,10 +1752,12 @@
       "via": null,
       "kind": "comment",
       "body": "Why 5 and 6?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-13>",
@@ -1711,10 +1783,12 @@
       "via": null,
       "kind": "comment",
       "body": "No code sent",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-20>",
@@ -1731,10 +1805,12 @@
       "via": null,
       "kind": "comment",
       "body": "Opened during a run",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    }
   ]
  },
@@ -1873,7 +1949,8 @@
       "via": null,
       "kind": "comment",
       "body": "Why an f-string?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-15>",
@@ -1882,7 +1959,8 @@
       "via": null,
       "kind": "comment",
       "body": "And the name?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-17>",
@@ -1891,7 +1969,8 @@
       "via": null,
       "kind": "progress",
       "body": "⏳ Read app.py",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-19>",
@@ -1900,10 +1979,12 @@
       "via": "session",
       "kind": "reply",
       "body": "It reads better.",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "replied"
+    "state": "replied",
+    "held": false
    },
    {
     "id": "<id-5>",
@@ -1929,10 +2010,12 @@
       "via": null,
       "kind": "comment",
       "body": "Why 180?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-7>",
@@ -1958,10 +2041,12 @@
       "via": null,
       "kind": "comment",
       "body": "Typo?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-11>",
@@ -1987,10 +2072,12 @@
       "via": null,
       "kind": "comment",
       "body": "Why 5 and 6?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-13>",
@@ -2016,10 +2103,12 @@
       "via": null,
       "kind": "comment",
       "body": "No code sent",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-20>",
@@ -2036,10 +2125,12 @@
       "via": null,
       "kind": "comment",
       "body": "Opened during a run",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    }
   ]
  },
@@ -2066,7 +2157,8 @@
       "via": null,
       "kind": "comment",
       "body": "Is this ready?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-16>",
@@ -2075,10 +2167,12 @@
       "via": null,
       "kind": "comment",
       "body": "Still?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": null
+    "state": null,
+    "held": false
    }
   ]
  },
@@ -2114,7 +2208,8 @@
       "via": null,
       "kind": "comment",
       "body": "Why was this concatenated?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-18>",
@@ -2123,7 +2218,8 @@
       "via": null,
       "kind": "progress",
       "body": "⏳ Picked up",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-22>",
@@ -2132,10 +2228,12 @@
       "via": "session",
       "kind": "reply",
       "body": "It was dead code.",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": null
+    "state": null,
+    "held": false
    }
   ]
  },
@@ -2197,7 +2295,8 @@
       "via": null,
       "kind": "comment",
       "body": "Why an f-string?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-15>",
@@ -2206,7 +2305,8 @@
       "via": null,
       "kind": "comment",
       "body": "And the name?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-17>",
@@ -2215,7 +2315,8 @@
       "via": null,
       "kind": "progress",
       "body": "⏳ Read app.py",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-19>",
@@ -2224,10 +2325,12 @@
       "via": "session",
       "kind": "reply",
       "body": "It reads better.",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "replied"
+    "state": "replied",
+    "held": false
    },
    {
     "id": "<id-3>",
@@ -2244,7 +2347,8 @@
       "via": null,
       "kind": "comment",
       "body": "Is this ready?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-16>",
@@ -2253,10 +2357,12 @@
       "via": null,
       "kind": "comment",
       "body": "Still?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": null
+    "state": null,
+    "held": false
    },
    {
     "id": "<id-5>",
@@ -2282,10 +2388,12 @@
       "via": null,
       "kind": "comment",
       "body": "Why 180?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-7>",
@@ -2311,10 +2419,12 @@
       "via": null,
       "kind": "comment",
       "body": "Typo?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-9>",
@@ -2340,7 +2450,8 @@
       "via": null,
       "kind": "comment",
       "body": "Why was this concatenated?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-18>",
@@ -2349,7 +2460,8 @@
       "via": null,
       "kind": "progress",
       "body": "⏳ Picked up",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-22>",
@@ -2358,10 +2470,12 @@
       "via": "session",
       "kind": "reply",
       "body": "It was dead code.",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-11>",
@@ -2387,10 +2501,12 @@
       "via": null,
       "kind": "comment",
       "body": "Why 5 and 6?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-13>",
@@ -2416,10 +2532,12 @@
       "via": null,
       "kind": "comment",
       "body": "No code sent",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-20>",
@@ -2436,10 +2554,12 @@
       "via": null,
       "kind": "comment",
       "body": "Opened during a run",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    }
   ]
  },
@@ -2475,7 +2595,8 @@
       "via": null,
       "kind": "comment",
       "body": "Why an f-string?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-15>",
@@ -2484,7 +2605,8 @@
       "via": null,
       "kind": "comment",
       "body": "And the name?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-17>",
@@ -2493,7 +2615,8 @@
       "via": null,
       "kind": "progress",
       "body": "⏳ Read app.py",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-19>",
@@ -2502,10 +2625,12 @@
       "via": "session",
       "kind": "reply",
       "body": "It reads better.",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "replied"
+    "state": "replied",
+    "held": false
    },
    {
     "id": "<id-3>",
@@ -2522,7 +2647,8 @@
       "via": null,
       "kind": "comment",
       "body": "Is this ready?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-16>",
@@ -2531,10 +2657,12 @@
       "via": null,
       "kind": "comment",
       "body": "Still?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": null
+    "state": null,
+    "held": false
    },
    {
     "id": "<id-5>",
@@ -2560,10 +2688,12 @@
       "via": null,
       "kind": "comment",
       "body": "Why 180?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-7>",
@@ -2589,10 +2719,12 @@
       "via": null,
       "kind": "comment",
       "body": "Typo?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-9>",
@@ -2618,7 +2750,8 @@
       "via": null,
       "kind": "comment",
       "body": "Why was this concatenated?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-18>",
@@ -2627,7 +2760,8 @@
       "via": null,
       "kind": "progress",
       "body": "⏳ Picked up",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-22>",
@@ -2636,10 +2770,12 @@
       "via": "session",
       "kind": "reply",
       "body": "It was dead code.",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-11>",
@@ -2665,10 +2801,12 @@
       "via": null,
       "kind": "comment",
       "body": "Why 5 and 6?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-13>",
@@ -2694,10 +2832,12 @@
       "via": null,
       "kind": "comment",
       "body": "No code sent",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-20>",
@@ -2714,10 +2854,12 @@
       "via": null,
       "kind": "comment",
       "body": "Opened during a run",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    }
   ]
  },
@@ -2753,7 +2895,8 @@
       "via": null,
       "kind": "comment",
       "body": "Why an f-string?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-15>",
@@ -2762,7 +2905,8 @@
       "via": null,
       "kind": "comment",
       "body": "And the name?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-17>",
@@ -2771,7 +2915,8 @@
       "via": null,
       "kind": "progress",
       "body": "⏳ Read app.py",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-19>",
@@ -2780,10 +2925,12 @@
       "via": "session",
       "kind": "reply",
       "body": "It reads better.",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "replied"
+    "state": "replied",
+    "held": false
    },
    {
     "id": "<id-3>",
@@ -2800,7 +2947,8 @@
       "via": null,
       "kind": "comment",
       "body": "Is this ready?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-16>",
@@ -2809,10 +2957,12 @@
       "via": null,
       "kind": "comment",
       "body": "Still?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": null
+    "state": null,
+    "held": false
    },
    {
     "id": "<id-5>",
@@ -2838,10 +2988,12 @@
       "via": null,
       "kind": "comment",
       "body": "Why 180?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-7>",
@@ -2867,10 +3019,12 @@
       "via": null,
       "kind": "comment",
       "body": "Typo?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-9>",
@@ -2896,7 +3050,8 @@
       "via": null,
       "kind": "comment",
       "body": "Why was this concatenated?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-18>",
@@ -2905,7 +3060,8 @@
       "via": null,
       "kind": "progress",
       "body": "⏳ Picked up",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-22>",
@@ -2914,10 +3070,12 @@
       "via": "session",
       "kind": "reply",
       "body": "It was dead code.",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
     "state": "waiting",
+    "held": false,
     "inView": false
    },
    {
@@ -2944,10 +3102,12 @@
       "via": null,
       "kind": "comment",
       "body": "Why 5 and 6?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-13>",
@@ -2973,10 +3133,12 @@
       "via": null,
       "kind": "comment",
       "body": "No code sent",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-20>",
@@ -2993,10 +3155,12 @@
       "via": null,
       "kind": "comment",
       "body": "Opened during a run",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    }
   ]
  },
@@ -3032,7 +3196,8 @@
       "via": null,
       "kind": "comment",
       "body": "Why an f-string?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-15>",
@@ -3041,7 +3206,8 @@
       "via": null,
       "kind": "comment",
       "body": "And the name?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-17>",
@@ -3050,7 +3216,8 @@
       "via": null,
       "kind": "progress",
       "body": "⏳ Read app.py",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-19>",
@@ -3059,10 +3226,12 @@
       "via": "session",
       "kind": "reply",
       "body": "It reads better.",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "replied"
+    "state": "replied",
+    "held": false
    },
    {
     "id": "<id-3>",
@@ -3079,7 +3248,8 @@
       "via": null,
       "kind": "comment",
       "body": "Is this ready?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-16>",
@@ -3088,10 +3258,12 @@
       "via": null,
       "kind": "comment",
       "body": "Still?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": null
+    "state": null,
+    "held": false
    },
    {
     "id": "<id-5>",
@@ -3117,10 +3289,12 @@
       "via": null,
       "kind": "comment",
       "body": "Why 180?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
     "state": "waiting",
+    "held": false,
     "inView": false
    },
    {
@@ -3147,10 +3321,12 @@
       "via": null,
       "kind": "comment",
       "body": "Typo?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-9>",
@@ -3176,7 +3352,8 @@
       "via": null,
       "kind": "comment",
       "body": "Why was this concatenated?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-18>",
@@ -3185,7 +3362,8 @@
       "via": null,
       "kind": "progress",
       "body": "⏳ Picked up",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-22>",
@@ -3194,10 +3372,12 @@
       "via": "session",
       "kind": "reply",
       "body": "It was dead code.",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
     "state": "waiting",
+    "held": false,
     "inView": false
    },
    {
@@ -3224,10 +3404,12 @@
       "via": null,
       "kind": "comment",
       "body": "Why 5 and 6?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-13>",
@@ -3253,10 +3435,12 @@
       "via": null,
       "kind": "comment",
       "body": "No code sent",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-20>",
@@ -3273,10 +3457,12 @@
       "via": null,
       "kind": "comment",
       "body": "Opened during a run",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    }
   ]
  },
@@ -3312,7 +3498,8 @@
       "via": null,
       "kind": "comment",
       "body": "Why an f-string?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-15>",
@@ -3321,7 +3508,8 @@
       "via": null,
       "kind": "comment",
       "body": "And the name?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-17>",
@@ -3330,7 +3518,8 @@
       "via": null,
       "kind": "progress",
       "body": "⏳ Read app.py",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-19>",
@@ -3339,10 +3528,12 @@
       "via": "session",
       "kind": "reply",
       "body": "It reads better.",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "replied"
+    "state": "replied",
+    "held": false
    },
    {
     "id": "<id-3>",
@@ -3359,7 +3550,8 @@
       "via": null,
       "kind": "comment",
       "body": "Is this ready?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-16>",
@@ -3368,10 +3560,12 @@
       "via": null,
       "kind": "comment",
       "body": "Still?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": null
+    "state": null,
+    "held": false
    },
    {
     "id": "<id-5>",
@@ -3397,10 +3591,12 @@
       "via": null,
       "kind": "comment",
       "body": "Why 180?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-7>",
@@ -3426,10 +3622,12 @@
       "via": null,
       "kind": "comment",
       "body": "Typo?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-9>",
@@ -3455,7 +3653,8 @@
       "via": null,
       "kind": "comment",
       "body": "Why was this concatenated?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-18>",
@@ -3464,7 +3663,8 @@
       "via": null,
       "kind": "progress",
       "body": "⏳ Picked up",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-22>",
@@ -3473,10 +3673,12 @@
       "via": "session",
       "kind": "reply",
       "body": "It was dead code.",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
     "state": "waiting",
+    "held": false,
     "inView": false
    },
    {
@@ -3503,10 +3705,12 @@
       "via": null,
       "kind": "comment",
       "body": "Why 5 and 6?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-13>",
@@ -3532,10 +3736,12 @@
       "via": null,
       "kind": "comment",
       "body": "No code sent",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-20>",
@@ -3552,10 +3758,12 @@
       "via": null,
       "kind": "comment",
       "body": "Opened during a run",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    }
   ]
  },
@@ -3591,7 +3799,8 @@
       "via": null,
       "kind": "comment",
       "body": "Why an f-string?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-15>",
@@ -3600,7 +3809,8 @@
       "via": null,
       "kind": "comment",
       "body": "And the name?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-17>",
@@ -3609,7 +3819,8 @@
       "via": null,
       "kind": "progress",
       "body": "⏳ Read app.py",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-19>",
@@ -3618,10 +3829,12 @@
       "via": "session",
       "kind": "reply",
       "body": "It reads better.",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "replied"
+    "state": "replied",
+    "held": false
    },
    {
     "id": "<id-5>",
@@ -3647,10 +3860,12 @@
       "via": null,
       "kind": "comment",
       "body": "Why 180?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
     "state": "waiting",
+    "held": false,
     "inView": false
    },
    {
@@ -3677,10 +3892,12 @@
       "via": null,
       "kind": "comment",
       "body": "Typo?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-9>",
@@ -3706,7 +3923,8 @@
       "via": null,
       "kind": "comment",
       "body": "Why was this concatenated?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-18>",
@@ -3715,7 +3933,8 @@
       "via": null,
       "kind": "progress",
       "body": "⏳ Picked up",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-22>",
@@ -3724,10 +3943,12 @@
       "via": "session",
       "kind": "reply",
       "body": "It was dead code.",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
     "state": "waiting",
+    "held": false,
     "inView": false
    },
    {
@@ -3754,10 +3975,12 @@
       "via": null,
       "kind": "comment",
       "body": "Why 5 and 6?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-13>",
@@ -3783,10 +4006,12 @@
       "via": null,
       "kind": "comment",
       "body": "No code sent",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-20>",
@@ -3803,10 +4028,12 @@
       "via": null,
       "kind": "comment",
       "body": "Opened during a run",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    }
   ]
  },
@@ -4204,7 +4431,8 @@
       "via": null,
       "kind": "comment",
       "body": "Why an f-string?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-15>",
@@ -4213,7 +4441,8 @@
       "via": null,
       "kind": "comment",
       "body": "And the name?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-17>",
@@ -4222,7 +4451,8 @@
       "via": null,
       "kind": "progress",
       "body": "⏳ Read app.py",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-19>",
@@ -4231,10 +4461,12 @@
       "via": "session",
       "kind": "reply",
       "body": "It reads better.",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "replied"
+    "state": "replied",
+    "held": false
    },
    {
     "id": "<id-3>",
@@ -4251,7 +4483,8 @@
       "via": null,
       "kind": "comment",
       "body": "Is this ready?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-16>",
@@ -4260,10 +4493,12 @@
       "via": null,
       "kind": "comment",
       "body": "Still?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": null
+    "state": null,
+    "held": false
    },
    {
     "id": "<id-5>",
@@ -4289,10 +4524,12 @@
       "via": null,
       "kind": "comment",
       "body": "Why 180?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-7>",
@@ -4318,10 +4555,12 @@
       "via": null,
       "kind": "comment",
       "body": "Typo?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-9>",
@@ -4347,7 +4586,8 @@
       "via": null,
       "kind": "comment",
       "body": "Why was this concatenated?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-18>",
@@ -4356,7 +4596,8 @@
       "via": null,
       "kind": "progress",
       "body": "⏳ Picked up",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-22>",
@@ -4365,10 +4606,12 @@
       "via": "session",
       "kind": "reply",
       "body": "It was dead code.",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-11>",
@@ -4394,10 +4637,12 @@
       "via": null,
       "kind": "comment",
       "body": "Why 5 and 6?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-13>",
@@ -4423,10 +4668,12 @@
       "via": null,
       "kind": "comment",
       "body": "No code sent",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-20>",
@@ -4443,10 +4690,12 @@
       "via": null,
       "kind": "comment",
       "body": "Opened during a run",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    }
   ]
  },
@@ -4482,7 +4731,8 @@
       "via": null,
       "kind": "comment",
       "body": "Why an f-string?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-15>",
@@ -4491,7 +4741,8 @@
       "via": null,
       "kind": "comment",
       "body": "And the name?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-17>",
@@ -4500,7 +4751,8 @@
       "via": null,
       "kind": "progress",
       "body": "⏳ Read app.py",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-19>",
@@ -4509,10 +4761,12 @@
       "via": "session",
       "kind": "reply",
       "body": "It reads better.",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "replied"
+    "state": "replied",
+    "held": false
    },
    {
     "id": "<id-3>",
@@ -4529,7 +4783,8 @@
       "via": null,
       "kind": "comment",
       "body": "Is this ready?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-16>",
@@ -4538,10 +4793,12 @@
       "via": null,
       "kind": "comment",
       "body": "Still?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": null
+    "state": null,
+    "held": false
    },
    {
     "id": "<id-5>",
@@ -4567,10 +4824,12 @@
       "via": null,
       "kind": "comment",
       "body": "Why 180?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
     "state": "waiting",
+    "held": false,
     "inView": false
    },
    {
@@ -4597,10 +4856,12 @@
       "via": null,
       "kind": "comment",
       "body": "Typo?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-9>",
@@ -4626,7 +4887,8 @@
       "via": null,
       "kind": "comment",
       "body": "Why was this concatenated?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-18>",
@@ -4635,7 +4897,8 @@
       "via": null,
       "kind": "progress",
       "body": "⏳ Picked up",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-22>",
@@ -4644,10 +4907,12 @@
       "via": "session",
       "kind": "reply",
       "body": "It was dead code.",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
     "state": "waiting",
+    "held": false,
     "inView": false
    },
    {
@@ -4674,10 +4939,12 @@
       "via": null,
       "kind": "comment",
       "body": "Why 5 and 6?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-13>",
@@ -4703,10 +4970,12 @@
       "via": null,
       "kind": "comment",
       "body": "No code sent",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-20>",
@@ -4723,10 +4992,12 @@
       "via": null,
       "kind": "comment",
       "body": "Opened during a run",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    }
   ]
  },
@@ -4775,7 +5046,8 @@
       "via": null,
       "kind": "comment",
       "body": "Why an f-string?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-15>",
@@ -4784,7 +5056,8 @@
       "via": null,
       "kind": "comment",
       "body": "And the name?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-17>",
@@ -4793,7 +5066,8 @@
       "via": null,
       "kind": "progress",
       "body": "⏳ Read app.py",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-19>",
@@ -4802,10 +5076,12 @@
       "via": "session",
       "kind": "reply",
       "body": "It reads better.",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "replied"
+    "state": "replied",
+    "held": false
    },
    {
     "id": "<id-3>",
@@ -4822,7 +5098,8 @@
       "via": null,
       "kind": "comment",
       "body": "Is this ready?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-16>",
@@ -4831,10 +5108,12 @@
       "via": null,
       "kind": "comment",
       "body": "Still?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": null
+    "state": null,
+    "held": false
    },
    {
     "id": "<id-5>",
@@ -4860,10 +5139,12 @@
       "via": null,
       "kind": "comment",
       "body": "Why 180?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-7>",
@@ -4889,10 +5170,12 @@
       "via": null,
       "kind": "comment",
       "body": "Typo?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-9>",
@@ -4918,7 +5201,8 @@
       "via": null,
       "kind": "comment",
       "body": "Why was this concatenated?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-18>",
@@ -4927,7 +5211,8 @@
       "via": null,
       "kind": "progress",
       "body": "⏳ Picked up",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-22>",
@@ -4936,10 +5221,12 @@
       "via": "session",
       "kind": "reply",
       "body": "It was dead code.",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
     "state": "waiting",
+    "held": false,
     "inView": false
    },
    {
@@ -4966,10 +5253,12 @@
       "via": null,
       "kind": "comment",
       "body": "Why 5 and 6?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-13>",
@@ -4995,10 +5284,12 @@
       "via": null,
       "kind": "comment",
       "body": "No code sent",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-20>",
@@ -5015,10 +5306,12 @@
       "via": null,
       "kind": "comment",
       "body": "Opened during a run",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    }
   ]
  },
@@ -5201,7 +5494,8 @@
       "via": null,
       "kind": "comment",
       "body": "Why an f-string?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-15>",
@@ -5210,7 +5504,8 @@
       "via": null,
       "kind": "comment",
       "body": "And the name?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-17>",
@@ -5219,7 +5514,8 @@
       "via": null,
       "kind": "progress",
       "body": "⏳ Read app.py",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-19>",
@@ -5228,10 +5524,12 @@
       "via": "session",
       "kind": "reply",
       "body": "It reads better.",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
     "state": "replied",
+    "held": false,
     "inView": false
    },
    {
@@ -5249,7 +5547,8 @@
       "via": null,
       "kind": "comment",
       "body": "Is this ready?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-16>",
@@ -5258,10 +5557,12 @@
       "via": null,
       "kind": "comment",
       "body": "Still?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": null
+    "state": null,
+    "held": false
    },
    {
     "id": "<id-5>",
@@ -5287,10 +5588,12 @@
       "via": null,
       "kind": "comment",
       "body": "Why 180?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
     "state": "waiting",
+    "held": false,
     "inView": false
    },
    {
@@ -5317,10 +5620,12 @@
       "via": null,
       "kind": "comment",
       "body": "Typo?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
     "state": "waiting",
+    "held": false,
     "inView": false
    },
    {
@@ -5347,7 +5652,8 @@
       "via": null,
       "kind": "comment",
       "body": "Why was this concatenated?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-18>",
@@ -5356,7 +5662,8 @@
       "via": null,
       "kind": "progress",
       "body": "⏳ Picked up",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-22>",
@@ -5365,10 +5672,12 @@
       "via": "session",
       "kind": "reply",
       "body": "It was dead code.",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
     "state": "waiting",
+    "held": false,
     "inView": false
    },
    {
@@ -5395,10 +5704,12 @@
       "via": null,
       "kind": "comment",
       "body": "Why 5 and 6?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
     "state": "waiting",
+    "held": false,
     "inView": false
    },
    {
@@ -5425,10 +5736,12 @@
       "via": null,
       "kind": "comment",
       "body": "No code sent",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
     "state": "waiting",
+    "held": false,
     "inView": false
    },
    {
@@ -5446,10 +5759,12 @@
       "via": null,
       "kind": "comment",
       "body": "Opened during a run",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    }
   ]
  },
@@ -5621,10 +5936,12 @@
      "via": null,
      "kind": "comment",
      "body": "Shown before the import",
-     "time": "<time>"
+     "time": "<time>",
+     "held": false
     }
    ],
-   "state": "waiting"
+   "state": "waiting",
+   "held": false
   }
  },
  {
@@ -5729,10 +6046,12 @@
      "via": null,
      "kind": "comment",
      "body": "Held until I submit",
-     "time": "<time>"
+     "time": "<time>",
+     "held": true
     }
    ],
-   "state": "held"
+   "state": "held",
+   "held": true
   }
  },
  {
@@ -5815,7 +6134,8 @@
       "via": null,
       "kind": "comment",
       "body": "Why an f-string?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-15>",
@@ -5824,7 +6144,8 @@
       "via": null,
       "kind": "comment",
       "body": "And the name?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-17>",
@@ -5833,7 +6154,8 @@
       "via": null,
       "kind": "progress",
       "body": "⏳ Read app.py",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-19>",
@@ -5842,7 +6164,8 @@
       "via": "session",
       "kind": "reply",
       "body": "It reads better.",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-27>",
@@ -5851,10 +6174,12 @@
       "via": null,
       "kind": "comment",
       "body": "A follow-up, held too",
-      "time": "<time>"
+      "time": "<time>",
+      "held": true
      }
     ],
-    "state": "held"
+    "state": "held",
+    "held": true
    },
    {
     "id": "<id-5>",
@@ -5880,10 +6205,12 @@
       "via": null,
       "kind": "comment",
       "body": "Why 180?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": true
      }
     ],
-    "state": "held"
+    "state": "held",
+    "held": true
    },
    {
     "id": "<id-7>",
@@ -5909,10 +6236,12 @@
       "via": null,
       "kind": "comment",
       "body": "Typo?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": true
      }
     ],
-    "state": "held"
+    "state": "held",
+    "held": true
    },
    {
     "id": "<id-9>",
@@ -5938,7 +6267,8 @@
       "via": null,
       "kind": "comment",
       "body": "Why was this concatenated?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": true
      },
      {
       "id": "<id-18>",
@@ -5947,7 +6277,8 @@
       "via": null,
       "kind": "progress",
       "body": "⏳ Picked up",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-22>",
@@ -5956,10 +6287,12 @@
       "via": "session",
       "kind": "reply",
       "body": "It was dead code.",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "held"
+    "state": "held",
+    "held": true
    },
    {
     "id": "<id-11>",
@@ -5985,10 +6318,12 @@
       "via": null,
       "kind": "comment",
       "body": "Why 5 and 6?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": true
      }
     ],
-    "state": "held"
+    "state": "held",
+    "held": true
    },
    {
     "id": "<id-13>",
@@ -6014,10 +6349,12 @@
       "via": null,
       "kind": "comment",
       "body": "No code sent",
-      "time": "<time>"
+      "time": "<time>",
+      "held": true
      }
     ],
-    "state": "held"
+    "state": "held",
+    "held": true
    },
    {
     "id": "<id-20>",
@@ -6034,10 +6371,12 @@
       "via": null,
       "kind": "comment",
       "body": "Opened during a run",
-      "time": "<time>"
+      "time": "<time>",
+      "held": true
      }
     ],
-    "state": "held"
+    "state": "held",
+    "held": true
    },
    {
     "id": "<id-23>",
@@ -6063,10 +6402,12 @@
       "via": null,
       "kind": "comment",
       "body": "Shown before the import",
-      "time": "<time>"
+      "time": "<time>",
+      "held": true
      }
     ],
-    "state": "held"
+    "state": "held",
+    "held": true
    },
    {
     "id": "<id-25>",
@@ -6083,10 +6424,12 @@
       "via": null,
       "kind": "comment",
       "body": "Held until I submit",
-      "time": "<time>"
+      "time": "<time>",
+      "held": true
      }
     ],
-    "state": "held"
+    "state": "held",
+    "held": true
    }
   ]
  },
@@ -6286,7 +6629,8 @@
       "via": null,
       "kind": "comment",
       "body": "Why an f-string?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-15>",
@@ -6295,7 +6639,8 @@
       "via": null,
       "kind": "comment",
       "body": "And the name?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-17>",
@@ -6304,7 +6649,8 @@
       "via": null,
       "kind": "progress",
       "body": "⏳ Read app.py",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-19>",
@@ -6313,7 +6659,8 @@
       "via": "session",
       "kind": "reply",
       "body": "It reads better.",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-27>",
@@ -6322,10 +6669,12 @@
       "via": null,
       "kind": "comment",
       "body": "A follow-up, held too",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-5>",
@@ -6351,10 +6700,12 @@
       "via": null,
       "kind": "comment",
       "body": "Why 180?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-7>",
@@ -6380,10 +6731,12 @@
       "via": null,
       "kind": "comment",
       "body": "Typo?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-9>",
@@ -6409,7 +6762,8 @@
       "via": null,
       "kind": "comment",
       "body": "Why was this concatenated?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-18>",
@@ -6418,7 +6772,8 @@
       "via": null,
       "kind": "progress",
       "body": "⏳ Picked up",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-22>",
@@ -6427,10 +6782,12 @@
       "via": "session",
       "kind": "reply",
       "body": "It was dead code.",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-11>",
@@ -6456,10 +6813,12 @@
       "via": null,
       "kind": "comment",
       "body": "Why 5 and 6?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-13>",
@@ -6485,10 +6844,12 @@
       "via": null,
       "kind": "comment",
       "body": "No code sent",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-20>",
@@ -6505,10 +6866,12 @@
       "via": null,
       "kind": "comment",
       "body": "Opened during a run",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-23>",
@@ -6534,10 +6897,12 @@
       "via": null,
       "kind": "comment",
       "body": "Shown before the import",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-25>",
@@ -6554,10 +6919,12 @@
       "via": null,
       "kind": "comment",
       "body": "Held until I submit",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    }
   ]
  },
@@ -6614,10 +6981,12 @@
      "via": null,
      "kind": "comment",
      "body": "Held, then live",
-     "time": "<time>"
+     "time": "<time>",
+     "held": true
     }
    ],
-   "state": "held"
+   "state": "held",
+   "held": true
   }
  },
  {
@@ -7579,10 +7948,12 @@
      "via": null,
      "kind": "comment",
      "body": "Is a greeting enough?",
-     "time": "<time>"
+     "time": "<time>",
+     "held": false
     }
    ],
-   "state": "waiting"
+   "state": "waiting",
+   "held": false
   }
  },
  {
@@ -7633,10 +8004,12 @@
      "via": null,
      "kind": "comment",
      "body": "Which page?",
-     "time": "<time>"
+     "time": "<time>",
+     "held": false
     }
    ],
-   "state": "waiting"
+   "state": "waiting",
+   "held": false
   }
  },
  {
@@ -7828,10 +8201,12 @@
      "via": null,
      "kind": "comment",
      "body": "Why this word?",
-     "time": "<time>"
+     "time": "<time>",
+     "held": false
     }
    ],
-   "state": "waiting"
+   "state": "waiting",
+   "held": false
   }
  },
  {
@@ -8144,10 +8519,12 @@
      "via": null,
      "kind": "comment",
      "body": "What is this?",
-     "time": "<time>"
+     "time": "<time>",
+     "held": false
     }
    ],
-   "state": "waiting"
+   "state": "waiting",
+   "held": false
   }
  },
  {
@@ -8212,10 +8589,12 @@
      "via": null,
      "kind": "comment",
      "body": "Why does it jump?",
-     "time": "<time>"
+     "time": "<time>",
+     "held": false
     }
    ],
-   "state": "waiting"
+   "state": "waiting",
+   "held": false
   }
  },
  {
@@ -8426,7 +8805,8 @@
       "via": null,
       "kind": "comment",
       "body": "Why an f-string?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-15>",
@@ -8435,7 +8815,8 @@
       "via": null,
       "kind": "comment",
       "body": "And the name?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-17>",
@@ -8444,7 +8825,8 @@
       "via": null,
       "kind": "progress",
       "body": "⏳ Read app.py",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-19>",
@@ -8453,7 +8835,8 @@
       "via": "session",
       "kind": "reply",
       "body": "It reads better.",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-27>",
@@ -8462,10 +8845,12 @@
       "via": null,
       "kind": "comment",
       "body": "A follow-up, held too",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-5>",
@@ -8491,10 +8876,12 @@
       "via": null,
       "kind": "comment",
       "body": "Why 180?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-7>",
@@ -8520,10 +8907,12 @@
       "via": null,
       "kind": "comment",
       "body": "Typo?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-9>",
@@ -8549,7 +8938,8 @@
       "via": null,
       "kind": "comment",
       "body": "Why was this concatenated?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-18>",
@@ -8558,7 +8948,8 @@
       "via": null,
       "kind": "progress",
       "body": "⏳ Picked up",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-22>",
@@ -8567,10 +8958,12 @@
       "via": "session",
       "kind": "reply",
       "body": "It was dead code.",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-11>",
@@ -8596,10 +8989,12 @@
       "via": null,
       "kind": "comment",
       "body": "Why 5 and 6?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-13>",
@@ -8625,10 +9020,12 @@
       "via": null,
       "kind": "comment",
       "body": "No code sent",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-20>",
@@ -8645,10 +9042,12 @@
       "via": null,
       "kind": "comment",
       "body": "Opened during a run",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-23>",
@@ -8674,10 +9073,12 @@
       "via": null,
       "kind": "comment",
       "body": "Shown before the import",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-25>",
@@ -8694,10 +9095,12 @@
       "via": null,
       "kind": "comment",
       "body": "Held until I submit",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-28>",
@@ -8714,10 +9117,12 @@
       "via": null,
       "kind": "comment",
       "body": "Held, then live",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-30>",
@@ -8744,10 +9149,12 @@
       "via": null,
       "kind": "comment",
       "body": "Is a greeting enough?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-32>",
@@ -8777,10 +9184,12 @@
       "via": null,
       "kind": "comment",
       "body": "Which page?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-34>",
@@ -8814,10 +9223,12 @@
       "via": null,
       "kind": "comment",
       "body": "Why this word?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-36>",
@@ -8857,10 +9268,12 @@
       "via": null,
       "kind": "comment",
       "body": "What is this?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-38>",
@@ -8895,10 +9308,12 @@
       "via": null,
       "kind": "comment",
       "body": "Why does it jump?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    }
   ]
  },
@@ -8934,7 +9349,8 @@
       "via": null,
       "kind": "comment",
       "body": "Why an f-string?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-15>",
@@ -8943,7 +9359,8 @@
       "via": null,
       "kind": "comment",
       "body": "And the name?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-17>",
@@ -8952,7 +9369,8 @@
       "via": null,
       "kind": "progress",
       "body": "⏳ Read app.py",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-19>",
@@ -8961,7 +9379,8 @@
       "via": "session",
       "kind": "reply",
       "body": "It reads better.",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-27>",
@@ -8970,10 +9389,12 @@
       "via": null,
       "kind": "comment",
       "body": "A follow-up, held too",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-5>",
@@ -8999,10 +9420,12 @@
       "via": null,
       "kind": "comment",
       "body": "Why 180?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-7>",
@@ -9028,10 +9451,12 @@
       "via": null,
       "kind": "comment",
       "body": "Typo?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-9>",
@@ -9057,7 +9482,8 @@
       "via": null,
       "kind": "comment",
       "body": "Why was this concatenated?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-18>",
@@ -9066,7 +9492,8 @@
       "via": null,
       "kind": "progress",
       "body": "⏳ Picked up",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-22>",
@@ -9075,10 +9502,12 @@
       "via": "session",
       "kind": "reply",
       "body": "It was dead code.",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-11>",
@@ -9104,10 +9533,12 @@
       "via": null,
       "kind": "comment",
       "body": "Why 5 and 6?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-13>",
@@ -9133,10 +9564,12 @@
       "via": null,
       "kind": "comment",
       "body": "No code sent",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-20>",
@@ -9153,10 +9586,12 @@
       "via": null,
       "kind": "comment",
       "body": "Opened during a run",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-23>",
@@ -9182,10 +9617,12 @@
       "via": null,
       "kind": "comment",
       "body": "Shown before the import",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-25>",
@@ -9202,10 +9639,12 @@
       "via": null,
       "kind": "comment",
       "body": "Held until I submit",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-28>",
@@ -9222,10 +9661,12 @@
       "via": null,
       "kind": "comment",
       "body": "Held, then live",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-30>",
@@ -9252,10 +9693,12 @@
       "via": null,
       "kind": "comment",
       "body": "Is a greeting enough?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-32>",
@@ -9285,10 +9728,12 @@
       "via": null,
       "kind": "comment",
       "body": "Which page?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-34>",
@@ -9322,10 +9767,12 @@
       "via": null,
       "kind": "comment",
       "body": "Why this word?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-36>",
@@ -9365,10 +9812,12 @@
       "via": null,
       "kind": "comment",
       "body": "What is this?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-38>",
@@ -9403,10 +9852,12 @@
       "via": null,
       "kind": "comment",
       "body": "Why does it jump?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    }
   ]
  },
@@ -9442,7 +9893,8 @@
       "via": null,
       "kind": "comment",
       "body": "Why an f-string?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-15>",
@@ -9451,7 +9903,8 @@
       "via": null,
       "kind": "comment",
       "body": "And the name?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-17>",
@@ -9460,7 +9913,8 @@
       "via": null,
       "kind": "progress",
       "body": "⏳ Read app.py",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-19>",
@@ -9469,7 +9923,8 @@
       "via": "session",
       "kind": "reply",
       "body": "It reads better.",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-27>",
@@ -9478,10 +9933,12 @@
       "via": null,
       "kind": "comment",
       "body": "A follow-up, held too",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-5>",
@@ -9507,10 +9964,12 @@
       "via": null,
       "kind": "comment",
       "body": "Why 180?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-7>",
@@ -9536,10 +9995,12 @@
       "via": null,
       "kind": "comment",
       "body": "Typo?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-9>",
@@ -9565,7 +10026,8 @@
       "via": null,
       "kind": "comment",
       "body": "Why was this concatenated?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-18>",
@@ -9574,7 +10036,8 @@
       "via": null,
       "kind": "progress",
       "body": "⏳ Picked up",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      },
      {
       "id": "<id-22>",
@@ -9583,10 +10046,12 @@
       "via": "session",
       "kind": "reply",
       "body": "It was dead code.",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-11>",
@@ -9612,10 +10077,12 @@
       "via": null,
       "kind": "comment",
       "body": "Why 5 and 6?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-13>",
@@ -9641,10 +10108,12 @@
       "via": null,
       "kind": "comment",
       "body": "No code sent",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-20>",
@@ -9661,10 +10130,12 @@
       "via": null,
       "kind": "comment",
       "body": "Opened during a run",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-23>",
@@ -9690,10 +10161,12 @@
       "via": null,
       "kind": "comment",
       "body": "Shown before the import",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-25>",
@@ -9710,10 +10183,12 @@
       "via": null,
       "kind": "comment",
       "body": "Held until I submit",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-28>",
@@ -9730,10 +10205,12 @@
       "via": null,
       "kind": "comment",
       "body": "Held, then live",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-30>",
@@ -9760,10 +10237,12 @@
       "via": null,
       "kind": "comment",
       "body": "Is a greeting enough?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-32>",
@@ -9793,10 +10272,12 @@
       "via": null,
       "kind": "comment",
       "body": "Which page?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-34>",
@@ -9830,10 +10311,12 @@
       "via": null,
       "kind": "comment",
       "body": "Why this word?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-36>",
@@ -9873,10 +10356,12 @@
       "via": null,
       "kind": "comment",
       "body": "What is this?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    },
    {
     "id": "<id-38>",
@@ -9911,10 +10396,12 @@
       "via": null,
       "kind": "comment",
       "body": "Why does it jump?",
-      "time": "<time>"
+      "time": "<time>",
+      "held": false
      }
     ],
-    "state": "waiting"
+    "state": "waiting",
+    "held": false
    }
   ]
  },

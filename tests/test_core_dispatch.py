@@ -330,6 +330,29 @@ class ThePromptOfAClaimThread(DispatchTest):
                       "Proof: FAIL: the banner is blank\n"
                       "reviewer (new): Why empty?", text)
 
+    def test_with_desk_check_md_gone_it_has_the_copy_and_says_it_is_outdated(self):
+        tid = self.review.open_thread("reviewer", "Why empty?", claim_anchor=DECLINED).thread.id
+        self.code.claims = None
+        agent = FakeCodingAgent(FakeRun([[Finished(True), Exited(0)]]))
+
+        self.poll(agent)
+
+        self.assertIn(f"### Thread {tid[:8]} — AC · A declined card says why"
+                      " — outdated: desk-check.md no longer has this AC or proof\n"
+                      "Outdated: what the reviewer saw then, at 9c41e07:\n", agent.started[0][0])
+
+    def test_a_comment_on_it_held_since_the_submit_is_left_out_of_the_runs_prompt(self):
+        self.review.set_mode("reviewer", "batched")
+        tid = self.review.open_thread("reviewer", "Why empty?", claim_anchor=DECLINED).thread.id
+        self.review.submit("reviewer")
+        self.review.add_comment("reviewer", tid, "comment", "Not sent yet")
+        agent = FakeCodingAgent(FakeRun([[Finished(True), Exited(0)]]))
+
+        self.poll(agent)
+
+        self.assertIn("reviewer (new): Why empty?", agent.started[0][0])
+        self.assertNotIn("Not sent yet", agent.started[0][0])
+
 
 class ThePromptOfAThreadWithAMarkedPicture(DispatchTest):
     """A box on a screenshot: the prompt names the media, the box and the
@@ -606,6 +629,108 @@ class QueuedThreads(DispatchTest):
         ])
 
 
+class HeldQueuedThreads(DispatchTest):
+    HELD = "🕒 **Held** — waits until you submit the review."
+    QUEUED = "🕒 **Queued** — agent is busy with another comment, will pick this up next."
+
+    def test_a_queued_note_says_held_while_its_thread_is_held_and_queued_once_submitted(self):
+        self.a_thread()
+        agent = FakeCodingAgent(FakeRun([[]]), FakeRun([]))
+        self.poll(agent)
+        second = self.a_thread("Rename greet?")
+        self.poll(agent)
+
+        self.review.set_mode("reviewer", "batched")
+        self.poll(agent)
+        self.assertEqual(self.comments(second)[-1], ("queued", self.HELD))
+
+        self.review.submit("reviewer", second)
+        self.poll(agent)
+        self.assertEqual(self.comments(second)[-1], ("queued", self.QUEUED))
+        self.assertEqual(self.report.of("queued"), [(second,)])
+
+    def test_a_note_says_held_once_the_run_ends_and_no_run_starts(self):
+        self.a_thread()
+        agent = FakeCodingAgent(FakeRun([[]]))
+        self.poll(agent)
+        second = self.a_thread("Rename greet?")
+        self.poll(agent)
+        self.review.set_mode("reviewer", "batched")
+        self.dispatch.run.handle.script = [[Finished(True), Exited(0)]]
+
+        self.poll(agent, times=3)
+
+        self.assertEqual(self.comments(second)[-1], ("queued", self.HELD))
+        self.assertEqual(len(agent.started), 1)
+
+
+class ARunStartingAsTheReviewChanges(DispatchTest):
+    def test_no_run_starts_on_a_thread_held_after_dispatch_listed_it(self):
+        tid = self.a_thread()
+        agent = FakeCodingAgent(FakeRun([]))
+        start_run = self.review.start_run
+
+        def switch_first(threads):
+            self.review.set_mode("reviewer", "batched")
+            return start_run(threads)
+        self.review.start_run = switch_first
+
+        self.poll(agent)
+
+        self.assertEqual((agent.started, self.state(tid)), ([], "held"))
+        self.assertEqual([k for k, _ in self.comments(tid)], ["comment"])
+
+    def test_the_prompt_shows_no_thread_held_by_the_time_the_run_is_recorded(self):
+        held, sent = self.a_thread("Rename this?"), self.a_thread("Why x?")
+        agent = FakeCodingAgent(FakeRun([]))
+        start_run = self.review.start_run
+
+        def switch_first(threads):
+            self.review.set_mode("reviewer", "batched")
+            self.review.submit("reviewer", sent)
+            return start_run(threads)
+        self.review.start_run = switch_first
+
+        self.poll(agent)
+
+        text, reply_to = agent.started[0]
+        self.assertEqual(reply_to, [sent])
+        self.assertNotIn("Rename this?", text)
+        self.assertEqual(self.state(held), "held")
+
+    def test_the_prompt_shows_no_held_comment_of_a_thread_that_waits_with_one(self):
+        tid = self.a_thread("Is this tested?")
+        agent = FakeCodingAgent(FakeRun([[], [Finished(True), Exited(0)]]), FakeRun([]))
+        self.poll(agent)
+        self.review.set_mode("reviewer", "batched")
+        self.review.add_comment("reviewer", tid, "comment", "By which test?")
+        self.review.submit("reviewer")
+        self.review.add_comment("reviewer", tid, "comment", "Delete it all?")
+
+        self.poll(agent, times=3)
+
+        text, reply_to = agent.started[1]
+        self.assertIn("By which test?", text)
+        self.assertNotIn("Delete it all?", text)
+        self.assertEqual(reply_to, [tid])
+
+    def test_the_prompt_shows_no_unsubmitted_comment_of_ones_own_on_a_closed_thread(self):
+        closed = self.a_thread("Is this tested?")
+        agent = FakeCodingAgent(FakeRun([[Finished(True), Exited(0)]]), FakeRun([]))
+        self.poll(agent, times=2)
+        self.review.set_mode("reviewer", "batched")
+        self.review.add_comment("reviewer", closed, "comment", "Delete it all?")
+        self.review.set_status("reviewer", closed, "resolved")
+        self.a_thread("Why x?")
+        self.review.submit("reviewer")
+
+        self.poll(agent, times=2)
+
+        text = agent.started[1][0]
+        self.assertIn("reviewer: Is this tested?", self.other_threads(text))
+        self.assertNotIn("Delete it all?", text)
+
+
 class WaitingForABranch(DispatchTest):
     NOTE = ("🕒 **Waiting** — branch `feature` is checked out in no folder difftate serves: "
             "check it out to get a reply.")
@@ -669,6 +794,17 @@ class StoppingARun(DispatchTest):
         stop_run(self.dispatch, self.report)
 
         self.assertEqual(self.comments(tid)[1:], [("progress", "✅ **Done** in 1s"), ("reply", "Yes.")])
+
+    def test_stopping_tries_once_more_to_keep_an_end_the_store_could_not(self):
+        self.a_thread()
+        self.store.fails = 1
+        self.poll(FakeCodingAgent(FakeRun([[]])))
+        stop_run(self.dispatch, self.report)  # the store can't keep the end
+        self.assertEqual([r.outcome for r in Review.from_events(self.store.load()).runs()], [None])
+
+        stop_run(self.dispatch, self.report)
+
+        self.assertEqual([r.outcome for r in Review.from_events(self.store.load()).runs()], ["stopped"])
 
     def test_a_run_its_watcher_was_killed_during_is_recovered_by_the_next_watcher(self):
         tid = self.a_thread()

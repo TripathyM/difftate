@@ -45,7 +45,7 @@ A **capability** is one thing difftate can do that a viewer may use. Each one be
 
 ### 3.1 Threads
 
-**What it is.** A **thread** is a conversation about one **anchor**, or about the changeset as a whole (a **general thread**: `anchor` null). An anchor is a file, a **side** (`old`: before the change; `new`: after it), a line range, and the code on those lines when the thread was opened. When only the line numbers of its code change, the anchor moves with it. When the code itself changes, the thread is **outdated**: it stays, and keeps the lines and code it was written on. A thread may instead have an **AC anchor** (`acAnchor`, with `anchor` null): it is about an AC of `desk-check.md` (see 3.10), or one proof of it. A thread holds **comments** (the reviewer's), **replies** (the coding agent's) and **notes** (difftate's own progress messages: a queued note or a progress note). Its **thread status** is `open`, `resolved` or `dismissed`; only a reviewer changes it. Its **thread state** says where an open thread stands in the loop: `held`, `waiting`, `queued`, `working`, `replied` or `failed` (null when not open).
+**What it is.** A **thread** is a conversation about one **anchor**, or about the changeset as a whole (a **general thread**: `anchor` null). An anchor is a file, a **side** (`old`: before the change; `new`: after it), a line range, and the code on those lines when the thread was opened. When only the line numbers of its code change, the anchor moves with it. When the code itself changes, the thread is **outdated**: it stays, and keeps the lines and code it was written on. A thread may instead have an **AC anchor** (`acAnchor`, with `anchor` null): it is about an AC of `desk-check.md` (see 3.10), or one proof of it. A thread holds **comments** (the reviewer's), **replies** (the coding agent's) and **notes** (difftate's own progress messages: a queued note or a progress note). Its **thread status** is `open`, `resolved` or `dismissed`; only a reviewer changes it. Its **thread state** says where an open thread stands in the loop: `held`, `waiting`, `queued`, `working`, `replied` or `failed` (null when not open). `held` is true on a comment that waits for the reviewer to submit a batched review (see 3.5), and on a thread that has one: that thread's state is `held`, or `working`, `queued` or `waiting` when a run has it or a comment submitted before still waits.
 
 A thread, as every call returns it:
 
@@ -54,13 +54,13 @@ A thread, as every call returns it:
  "anchor": {"file": "app.py", "side": "new", "startLine": 2, "endLine": 2,
             "code": "    return f'hello {name}'", "snapshot": "<hash>", "view": "", "commit": "<sha>"},
  "acAnchor": null,
- "outdated": false, "status": "open", "statusBy": null, "state": "replied",
- "comments": [{"id": "…", "author": "reviewer", "by": "Ada", "kind": "comment", "body": "Why an f-string?", "time": "2026-11-26T10:00:00+00:00"},
-              {"id": "…", "author": "difftate", "by": null, "kind": "progress", "body": "✅ **Done** in 12s", "time": "…"},
-              {"id": "…", "author": "agent", "by": "opus", "via": "run", "kind": "reply", "body": "It reads better.", "time": "…"}]}
+ "outdated": false, "status": "open", "statusBy": null, "state": "replied", "held": false,
+ "comments": [{"id": "…", "author": "reviewer", "by": "Ada", "kind": "comment", "body": "Why an f-string?", "time": "2026-11-26T10:00:00+00:00", "held": false},
+              {"id": "…", "author": "difftate", "by": null, "kind": "progress", "body": "✅ **Done** in 12s", "time": "…", "held": false},
+              {"id": "…", "author": "agent", "by": "opus", "via": "run", "kind": "reply", "body": "It reads better.", "time": "…", "held": false}]}
 ```
 
-`author` is `reviewer`, `agent` or `difftate`; `kind` is `comment`, `reply`, `queued` or `progress`; `by` names the writer, in either role; show it with `author`: the **reviewer name** of a comment, the **agent name** of a reply (`"reviewer security-bot"`, `"agent opus"`, never the bare name, which could pose as the other role), null for a note or a comment or reply with no name. `via` is where a reply came from, `"run"` or `"session"`, null for a comment, a note, or an older reply: it is for stats, a viewer need not show it. `statusBy` is the reviewer name of the last thread status change. In a view, `"inView": false` means the view's version of that file and side doesn't have the thread's code (most often: a thread on a deleted line); its lines are then those of the view it was written in, `anchor.view`. A thread without `inView` may still be on a file the view doesn't show, or on lines outside every hunk.
+`author` is `reviewer`, `agent` or `difftate`; `kind` is `comment`, `reply`, `queued` or `progress`; `by` names the writer, in either role; show it with `author`: the **reviewer name** of a comment, the **agent name** of a reply (`"reviewer security-bot"`, `"agent opus"`, never the bare name, which could pose as the other role), null for a note or a comment or reply with no name. `via` is where a reply came from, `"run"` or `"session"`, null for a comment, a note, or an older reply. A viewer says so on a `"session"` reply (see 3.5). `statusBy` is the reviewer name of the last thread status change. In a view, `"inView": false` means the view's version of that file and side doesn't have the thread's code (most often: a thread on a deleted line); its lines are then those of the view it was written in, `anchor.view`. A thread without `inView` may still be on a file the view doesn't show, or on lines outside every hunk.
 
 **Calls.**
 
@@ -72,7 +72,7 @@ A thread, as every call returns it:
   - `view`: the view the lines are in (default `""`, all changes).
   - Optional `reviewer`: a reviewer name (one line, at most 100 characters). Without one it is the repository's git `user.name`.
   - Optional `acAnchor`, with `anchor: null`, for a thread on an AC (see 3.10).
-- `POST /api/threads/<id>/comments` sends `{"body"}` (optional `reviewer`). Returns the new comment: `{"id", "author", "by", "via", "kind", "body", "time"}`. A viewer writes comments; `{"kind": "reply"}` with an optional `by` (an agent name, checked like a reviewer name) is how `dt-reply` posts an agent session's reply.
+- `POST /api/threads/<id>/comments` sends `{"body"}` (optional `reviewer`). Returns the new comment: `{"id", "author", "by", "via", "kind", "body", "time"}` (no `held`: list the threads for that). A viewer writes comments; `{"kind": "reply"}` with an optional `by` (an agent name, checked like a reviewer name) is how `dt-reply` posts an agent session's reply.
 - `PATCH /api/threads/<id>/status` sends `{"status": "open"|"resolved"|"dismissed"}` (optional `reviewer`). Returns `{"id", "status", "statusBy"}`.
 - `PATCH /api/notes/<id>` sends `{"kind": "queued"|"progress", "body"}`. Returns the note. It is difftate's own call for its notes: a viewer shows notes and never edits them (anything that isn't a note gets 403).
 
@@ -152,23 +152,28 @@ A thread, as every call returns it:
 
 ### 3.5 Review mode: live, batched, submit
 
-**What it is.** The **review mode** says how the reviewer's comments go to the coding agent. **Live** (every review starts live): each comment is dispatched as soon as it is written. **Batched**: each comment is held (thread state `held`) until the reviewer **submits** the review; then every held thread goes to the coding agent in one run. The reviewer can also submit one held thread alone: the review stays batched and the others stay held. difftate gives no run a held thread, and refuses a run's reply to one. That is not a lock: difftate doesn't stop a coding agent from reading the review's files, and one with no sandbox can also call the review API. Changing a review from batched to live submits it too.
+**What it is.** The **review mode** says how the reviewer's comments go to the coding agent. **Live**: each comment is dispatched as soon as it is written. **Batched**: each comment is held until the reviewer **submits** the review; then every held comment goes to the coding agent in one run. The reviewer can also submit one thread's held comments alone: the review stays batched and the others stay held. A submit sends what was held when it was made, and nothing else. A thread with a held comment has `held: true`, and so has the comment; its thread state is `held`, or `working` when a run has the thread (the run's reply doesn't answer the held comment), or `queued` or `waiting` when a comment submitted before still waits for a run (that one goes, the held one doesn't). A comment on a resolved or dismissed thread is neither listed nor sent, and is held again when the thread is opened. difftate gives no run a held thread, and refuses a run's reply to one. That is not a lock: difftate doesn't stop a coding agent from reading the review's files, and one with no sandbox can also call the review API. Changing a review from batched to live submits it too.
+
+**What a review starts in.** A folder's first review is live. When the folder moves to another review (another branch or base, or a new commit on a detached HEAD or on the base branch), one whose mode the reviewer never chose takes the mode of the review left, and one they chose keeps its own. It never takes another folder's. A mode taken that way sends nothing: a review with a held comment stays batched. A review another served folder is showing keeps its own mode.
 
 **Calls.**
 
-- `GET /api/mode` sends nothing. Returns `{"mode": "live"|"batched", "held": [thread ids, oldest first]}`.
+- `GET /api/mode` sends nothing. Returns `{"mode": "live"|"batched", "held": [ids of the threads with a held comment, oldest first]}`.
 - `PUT /api/mode` sends `{"mode": "live"|"batched"}`. Returns `{"mode", "held", "submitted"}`: `submitted` are the ids a change to live submitted (`[]` for none).
-- `POST /api/submit` sends `{}`. Returns `{"mode", "held", "submitted"}`: the held threads it submitted (`[]` when none was held; then no run starts).
-- `POST /api/submit` with `{"thread": "<thread id>"}` submits that held thread alone. Returns the same: `submitted` is that one id, and `held` the ones still held. Refused, with nothing submitted: 409 when the thread isn't held (another viewer submitted it, say), 404 when the review has no such thread, 400 for a `null` or blank `thread`.
+- `POST /api/submit` sends `{}`. Returns `{"mode", "held", "submitted"}`: the threads whose held comments it sent, the ones `held` listed (`[]` when none was held; then no run starts).
+- `POST /api/submit` with `{"thread": "<thread id>"}` submits that thread's held comments alone. Returns the same: `submitted` is that one id, and `held` the ones still held. Refused, with nothing submitted: 409 when the thread has no held comment (another viewer submitted it, say), 404 when the review has no such thread, 400 for a `null` or blank `thread`.
 
 **Rules.**
 
-- **A viewer that starts threads in batched mode offers submit.** Without it, held threads never reach the coding agent.
-- Offer to submit one thread only while its thread state is `held`, and ask for no confirmation. A new comment on it makes it held again.
-- While a run is busy, a submitted thread is `queued` and goes in a later run.
-- Leave `thread` out only to submit every held thread: check that you have an id before you send one.
+- **A viewer that starts threads in batched mode offers submit.** Without it, held comments never reach the coding agent.
+- Offer to submit one thread only while its `held` is true, and ask for no confirmation. A new comment on it is held again.
+- A reply can arrive in a batched review with no submit, and look wrong. Say why, in both cases. A reply whose `via` is `"session"` is from an agent session outside a run, which may reply to a held thread and so answer its comment: say so in the reply's head ("Coding agent · from your agent session"), in a live review too. A run may still be working on what was sent before, live or by a submit: while `runsInFlight` (`GET /api/done`, see 3.6) isn't 0 in a batched review, say that ("The coding agent is working on what was sent before. New comments are held until you submit."). A live review shows no such line.
+- Mark each held comment, and say on a thread that has one and isn't `held` that it does: its state alone doesn't.
+- While a run is busy, a submitted thread is `queued` and goes in a later run; one the run has stays `working` and goes in the next.
+- Leave `thread` out only to submit every held comment: check that you have an id before you send one.
 - Show the mode and how many threads are held, so the reviewer knows comments are waiting.
 - `GET /api/review` carries `mode` and `held` too: one poll is enough.
+- When its `id` changes, the review under the viewer is another one: show its mode, which may differ. The browser viewer also says so in a message.
 
 ### 3.6 Done
 
@@ -287,7 +292,7 @@ A thread, as every call returns it:
 
 - Write `shared` to the file unchanged: another difftate reads it. `difftate share <file>` does this in a terminal, so a viewer need not offer it.
 - Comments are in it as written: let the reviewer choose where the file goes. Sharing changes no thread.
-- `difftate import <file>` imports in a terminal, so a viewer need not offer it either. Every viewer shows what was imported: the threads are `held`, and each comment's `by` ends with "(imported)". Show the name whole: it tells the reviewer to read the comment before they submit it. A comment imported on a resolved or dismissed thread, or on one a run works on, is not sent by a submit of other threads: its thread is `held` once it is open again, or its run ends. An imported thread's anchor has a null `commit`, and its `snapshot` may be null.
+- `difftate import <file>` imports in a terminal, so a viewer need not offer it either. Every viewer shows what was imported: the threads are `held`, and each comment's `by` ends with "(imported)". Show the name whole: it tells the reviewer to read the comment before they submit it. A comment imported on a resolved or dismissed thread is not held and no submit sends it: it is held once the thread is open again. On a thread a run works on it is held, and a submit of all takes it. An imported thread's anchor has a null `commit`, and its `snapshot` may be null.
 
 ### Calls that are not a capability
 

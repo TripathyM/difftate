@@ -69,7 +69,7 @@ const use = {{
     }}
     if (path === "/api/submit") {{
       const submitted = payload.thread ? [payload.thread] : server.mode.held;
-      const waits = (t) => (submitted.includes(t.id) ? {{ ...t, state: "waiting" }} : t);
+      const waits = (t) => (submitted.includes(t.id) ? {{ ...t, state: "waiting", held: false }} : t);
       server = {{ ...server, threads: server.threads.map(waits),
         mode: {{ ...server.mode, held: server.mode.held.filter((id) => !submitted.includes(id)) }} }};
       return {{ ...server.mode, submitted }};
@@ -102,9 +102,32 @@ class StartAReview(Actions):
             show="[calls, page().body.general]")
 
         self.assertEqual(calls, [
-            ["GET", "/api/review"], ["PUT", "/api/mode", {"mode": "batched"}],
+            ["GET", "/api/review"], ["PUT", "/api/mode", {"mode": "batched"}], "refresh",
             ["POST", "/api/threads", {"anchor": None, "body": "Why?", "view": "HEAD"}], "refresh"])
         self.assertEqual((box["text"], box["send"], box["start"]), ("", "Add review comment", None))
+
+    def test_a_poll_read_before_the_switch_is_not_drawn_after_it(self):
+        during_the_post = self.run_actions("""
+const { newestOnly } = await import("{POLL}");
+const before = server; // live: what a poll under way has read
+let reads = 0, answerOldPoll;
+use.refresh = newestOnly(
+  () => (reads++ ? Promise.resolve(server) : new Promise((r) => { answerOldPoll = () => r(before); })),
+  (read) => { s = st.polled(s, read); }, () => {});
+use.refresh();
+const api = use.api;
+let shown;
+use.api = async (method, path, payload) => {
+  if (method === "POST") {
+    answerOldPoll();
+    await new Promise((r) => setTimeout(r));
+    shown = s.server.mode.mode;
+  }
+  return api(method, path, payload);
+};
+s = d.typeIn(s, general, "Why?"); await m.send(use, general, { start: true });""", show="shown")
+
+        self.assertEqual(during_the_post, "batched")
 
     def test_while_the_review_waits_for_a_run_it_changes_nothing_the_mode_neither(self):
         calls, box = self.run_actions(
@@ -133,7 +156,7 @@ s = d.typeIn(s, general, "Why?"); await m.send(use, general, { start: true });""
             f's = d.typeIn(s, d.replyKey("{thread["id"]}"), "And?"); onBranch = "other-12345678"; '
             f'await m.send(use, d.replyKey("{thread["id"]}"), {{ start: true }});', show="calls")
 
-        self.assertEqual([c[:2] for c in calls[:-1]], [
+        self.assertEqual([c[:2] for c in calls if c != "refresh"], [
             ["GET", "/api/review"], ["PUT", "/api/mode"], ["POST", f"/api/threads/{urllib.parse.quote(thread['id'], safe='')}/comments"]])
         self.assertEqual(other, [["GET", "/api/review"], "refresh"], "the other branch's review keeps its mode")
 
@@ -209,7 +232,8 @@ use.api = async (method, path, payload) => {{
 use.refresh = async () => {{}};
 await m.setMode(use, "batched");""", show="[page().header.branch, page().header.modes[0].current, noticeOf(page())]")
 
-        self.assertEqual(got, ["other", True, ""])
+        # What is said is that the review changed, not what the change did to the one left
+        self.assertEqual(got, ["other", True, "Now showing other → main, another review. It is live, as the last one was."])
 
     def test_a_refused_change_says_why_and_the_mode_stays(self):
         problem, modes = self.run_actions(
@@ -218,14 +242,19 @@ await m.setMode(use, "batched");""", show="[page().header.branch, page().header.
         self.assertEqual((problem, modes[0]["current"]), ("no", True))
 
 
-def held_thread(id, anchor, *comments):
-    """A held thread of the released transcript's shape: <id> on <anchor> (None: the whole
-    changeset), with <comments> as (kind, body), the kinds the API's."""
+def held_thread(id, anchor, *comments, state="held"):
+    """A thread with a held comment, of the released transcript's shape: <id> on <anchor> (None:
+    the whole changeset), with <comments> as (kind, body) or (kind, body, held), the kinds the
+    API's. A comment is held when it says so; one that doesn't is not."""
     base = open_thread()
     author = {"comment": "reviewer", "reply": "agent", "progress": "difftate", "queued": "difftate"}
-    return dict(base, id=id, anchor=anchor, state="held", comments=[
-        dict(base["comments"][0], id=f"{id}-{i}", kind=kind, author=author[kind], body=body)
-        for i, (kind, body) in enumerate(comments)])
+    return dict(base, id=id, anchor=anchor, state=state, held=any(held for _, _, held in map(with_held, comments)),
+                comments=[dict(base["comments"][0], id=f"{id}-{i}", kind=kind, author=author[kind], body=body, held=held)
+                          for i, (kind, body, held) in enumerate(map(with_held, comments))])
+
+
+def with_held(comment):
+    return comment if len(comment) == 3 else (*comment, False)
 
 
 LINES = {"file": "app.py", "side": "new", "startLine": 5, "endLine": 7, "code": "a\nb\nc"}
@@ -241,7 +270,7 @@ class TheSubmitReviewButtonAndPanel(Actions):
             "off": "Live: comments go to the coding agent as you write them, so there is nothing to submit."})
 
     def test_in_a_batched_review_it_shows_the_number_held_that_get_api_mode_gives(self):
-        threads = [held_thread("a", None, ("comment", "One")), held_thread("b", LINES, ("comment", "Two"))]
+        threads = [held_thread("a", None, ("comment", "One", True)), held_thread("b", LINES, ("comment", "Two", True))]
 
         submit = self.run_actions("", show="page().header.submit", threads=threads,
                                   mode={"mode": "batched", "held": ["b", "a"]})
@@ -255,9 +284,9 @@ class TheSubmitReviewButtonAndPanel(Actions):
     def test_its_panel_lists_the_held_threads_in_get_api_modes_order_with_their_held_comments(self):
         threads = [
             held_thread("other", None, ("comment", "Not held")),
-            held_thread("a", None, ("comment", "One"), ("queued", "Queued"), ("comment", "And this")),
-            held_thread("b", LINES, ("comment", "Sent"), ("progress", "Finished"), ("reply", "Done that"),
-                        ("comment", "Not quite")),
+            held_thread("a", None, ("comment", "One", True), ("queued", "Queued"), ("comment", "And this", True)),
+            held_thread("b", LINES, ("comment", "Sent"), ("progress", "Working"), ("comment", "Not quite", True),
+                        state="working"),
         ]
 
         panel = self.run_actions("s = st.openSubmit(s, true);", show="page().header.submit.panel", threads=threads,
@@ -268,26 +297,27 @@ class TheSubmitReviewButtonAndPanel(Actions):
             {"id": "a", "where": "On the whole changeset", "comments": ["One", "And this"]}])
         self.assertEqual(panel["none"], "")
 
-    def held_comments(self, *comments):
-        threads = [held_thread("a", None, *comments)]
-        panel = self.run_actions("s = st.openSubmit(s, true);", show="page().header.submit.panel", threads=threads,
-                                 mode={"mode": "batched", "held": ["a"]})
-        return panel["held"][0]["comments"]
+    def test_a_working_thread_with_a_held_comment_says_so_and_marks_it_and_can_be_submitted_alone(self):
+        threads = [held_thread("a", None, ("comment", "Sent"), ("progress", "Working"), ("comment", "Also this", True),
+                               state="working")]
 
-    def test_a_reply_posted_outside_a_run_answers_what_was_held(self):
-        self.assertEqual(self.held_comments(("comment", "Asked"), ("reply", "Answered"), ("comment", "New")), ["New"])
+        card = self.run_actions("", show="page().body.threads[0]", threads=threads,
+                                mode={"mode": "batched", "held": ["a"]})
 
-    def test_a_comment_written_during_a_run_stays_listed_after_the_runs_reply(self):
-        during = (("comment", "Sent"), ("progress", "Working"), ("comment", "Also this"), ("reply", "Done that"))
+        self.assertEqual([(l["text"], l["tone"]) for l in card["labels"]], [("Working", "working"), ("Pending", "held")])
+        self.assertEqual([(c["kind"], c.get("held")) for c in card["comments"]],
+                         [("comment", None), ("note", None), ("comment", "Pending")])
+        self.assertEqual(card["submit"], {"text": "Submit this thread", "off": False})
 
-        self.assertEqual(self.held_comments(*during), ["Also this"])
-        self.assertEqual(self.held_comments(*during, ("comment", "And that")), ["Also this", "And that"])
+    def test_a_bar_of_a_long_thread_never_hides_a_held_comment(self):
+        threads = [held_thread("a", None, ("comment", "One"), ("comment", "Two"), ("comment", "Three"),
+                               ("comment", "Waits", True), ("comment", "Five", True), ("reply", "Late"))]
 
-    def test_a_held_thread_never_lists_no_comment(self):
-        comments = self.held_comments(("comment", "Sent"), ("progress", "Working"), ("comment", "Also this"),
-                                      ("reply", "Part one"), ("reply", "Part two"))
+        card = self.run_actions("", show="page().body.threads[0]", threads=threads,
+                                mode={"mode": "batched", "held": ["a"]})
 
-        self.assertEqual(comments, ["Also this"])
+        self.assertEqual(card["more"]["count"], 2)
+        self.assertEqual([c["held"] for c in card["comments"] if "held" in c], ["Pending", "Pending"])
 
     def test_a_change_to_live_closes_the_panel_so_that_batched_again_starts_with_it_closed(self):
         panel = self.run_actions("""
@@ -296,6 +326,14 @@ await m.setMode(use, "live");
 await m.setMode(use, "batched");""", show="page().header.submit.panel", mode=BATCHED)
 
         self.assertIsNone(panel)
+
+    def test_a_long_thread_of_held_comments_with_no_reply_after_them_still_folds(self):
+        threads = [held_thread("a", None, *[("comment", str(n), True) for n in range(4)])]
+
+        card = self.run_actions("", show="page().body.threads[0]", threads=threads,
+                                mode={"mode": "batched", "held": ["a"]})
+
+        self.assertEqual(card["more"]["count"], 2)
 
     def test_with_nothing_held_the_panel_says_so_and_has_the_summary_box(self):
         panel = self.run_actions("s = st.openSubmit(s, true);", show="page().header.submit.panel", mode=BATCHED)
@@ -334,9 +372,9 @@ s = st.openSubmit(s, true);""", show="[closed, page().header.submit.panel.box.te
 @unittest.skipUnless(shutil.which("node"), "needs node")
 class GoingLiveWithHeldComments(Actions):
     # Two held threads with three comments that wait
-    THREADS = [held_thread("a", None, ("comment", "One"), ("comment", "And this")),
+    THREADS = [held_thread("a", None, ("comment", "One", True), ("comment", "And this", True)),
                held_thread("b", LINES, ("comment", "Sent"), ("progress", "Finished"), ("reply", "Done that"),
-                           ("comment", "Not quite"))]
+                           ("comment", "Not quite", True))]
     HELD = {"mode": "batched", "held": ["a", "b"]}
 
     def live(self, steps, show, threads=THREADS, mode=HELD):
@@ -370,7 +408,7 @@ await m.setMode(use, "live");""", show="[calls, page().confirm?.text]", mode=BAT
         self.assertEqual([m["current"] for m in modes], [False, True])
 
     def test_with_one_it_says_one_comment(self):
-        confirm = self.live("", show="page().confirm", threads=[held_thread("a", None, ("comment", "One"))],
+        confirm = self.live("", show="page().confirm", threads=[held_thread("a", None, ("comment", "One", True))],
                             mode={"mode": "batched", "held": ["a"]})
 
         self.assertEqual(confirm["text"], "Send 1 held comment to the agent now?")
@@ -507,7 +545,7 @@ class SubmittingOneThread(Actions):
         """<show> after <steps>, in a review that holds the threads a and b. buttons(): each
         thread with whether its button can be pressed, null without one."""
         return self.run_actions(f"{self.BUTTONS}\n{steps}", show, mode={"mode": "batched", "held": ["a", "b"]},
-                                threads=[dict(open_thread(), id=i, state="held") for i in ("a", "b")])
+                                threads=[dict(open_thread(), id=i, state="held", held=True) for i in ("a", "b")])
 
     def test_it_is_submitted_alone_unasked_and_the_other_stays_held(self):
         calls, mode, count, notice, buttons = self.submit(

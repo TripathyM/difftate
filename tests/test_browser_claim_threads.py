@@ -301,5 +301,17 @@ resized();''')
         self.assertEqual(got, [f"{10 * 640 / 96}", [[4, "start"], [530, "end"]]], "10 pixels high on screen; one right of the middle ends at its box's right")
 
 
+class Batched(ClaimThreads):
+    def test_the_submit_panel_names_a_held_one_by_its_ac(self):
+        held = claim_thread("a", "Greets in an f-string", state="held", held=True)
+        held["comments"][0]["held"] = True
+        given = dict(poll([held]), mode={"mode": "batched", "held": ["a"]})
+
+        panel = self.page("m.pageModel(s).header.submit.panel.held", "s = st.openSubmit(s, true);", given=given)
+
+        self.assertEqual(panel, [{"id": "a", "where": "AC 1 · Greets in an f-string",
+                                  "comments": ["About Greets in an f-string"]}])
+
+
 if __name__ == "__main__":
     unittest.main()

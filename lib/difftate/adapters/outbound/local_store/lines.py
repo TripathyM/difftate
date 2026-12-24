@@ -13,8 +13,15 @@ claim, so a line from before claim anchors reads back as it was written; its
 "media", "box" and "picture" (the marked picture's sha256) only with a marked
 picture, and "frame" ({start, end}) only on a video's frame.
 A "done" line has "reviewPath", the review path's text, only when there was a file.
-A "submitted" line has "alone": true only when one thread was submitted alone:
-one with no "alone", as every line was before, submits all that was held.
+A "mode" line has "carried": true only when the review took the mode from the
+review its folder showed before: no reviewer chose it (a line with no
+"carried", as every line was before, is a reviewer's choice).
+A "submitted" line has "comments", the ids of the comments it sent, and
+"alone": true when one thread was submitted alone. A line with no "comments",
+as every line was before, sends every comment until then: of its threads when
+"alone", else of the whole review. A "mode" line to live has "listedOnly": true:
+it sends only what the "submitted" line before it did. One without, as before,
+sends every reviewer comment until then.
 A "note" line is a note's final body: notes are stored only once final. A
 note given to the store before it is final (the core gives none: lasting)
 keeps "final": false in its line, so it reads back as it was given; no such
@@ -98,11 +105,14 @@ def event_from_line(line: Dict[str, Any]) -> Event:
     if kind == "done-cleared":
         return DoneCleared(line["commit"], line["time"])
     if kind == "mode":
-        return ModeChanged(line["mode"], line["time"])
+        return ModeChanged(line["mode"], line["time"], listed_only=line.get("listedOnly") is True,
+                           carried=line.get("carried") is True)
     if kind == "agent":
         return AgentOverridden(line["agent"], line["time"])
     if kind == "submitted":
-        return ReviewSubmitted(tuple(line["threads"]), line["time"], line.get("alone") is True)
+        comments = line.get("comments")
+        return ReviewSubmitted(tuple(line["threads"]), line["time"], line.get("alone") is True,
+                               None if comments is None else tuple(comments))
     if kind == "focus":
         return FocusChanged(line["file"], line["time"], line.get("by"))
     raise KeyError(f"no event in a {kind!r} line")
@@ -193,12 +203,21 @@ def line_from_event(event: Event) -> Dict[str, Any]:
     if isinstance(event, DoneCleared):
         return {"type": "done-cleared", "commit": event.commit, "time": event.time}
     if isinstance(event, ModeChanged):
-        return {"type": "mode", "mode": event.mode, "time": event.time}
+        line = {"type": "mode", "mode": event.mode, "time": event.time}
+        if event.listed_only:
+            line["listedOnly"] = True
+        if event.carried:
+            line["carried"] = True
+        return line
     if isinstance(event, AgentOverridden):
         return {"type": "agent", "agent": event.agent, "time": event.time}
     if isinstance(event, ReviewSubmitted):
         line = {"type": "submitted", "threads": list(event.threads), "time": event.time}
-        return dict(line, alone=True) if event.alone else line
+        if event.alone:
+            line["alone"] = True
+        if event.comments is not None:
+            line["comments"] = list(event.comments)
+        return line
     if isinstance(event, FocusChanged):
         return {"type": "focus", "file": event.file, **_names(event.by), "time": event.time}
     raise TypeError(f"no line for {event!r}")

@@ -212,14 +212,16 @@ def comment_json(comment: Comment) -> Dict[str, Any]:
 
 
 def thread_json(listed: ListedThread) -> Dict[str, Any]:
-    """A thread with its thread state; "inView": false when the view doesn't
-    show its code. A claim thread has "anchor": null, so a viewer that knows
-    no claim anchor shows it as a general thread."""
+    """A thread with its thread state; "held": whether it has a held comment,
+    as each of its comments says of itself; "inView": false when the view
+    doesn't show its code. A claim thread has "anchor": null, so a viewer that
+    knows no claim anchor shows it as a general thread."""
     t = listed.thread
     thread = {"id": t.id, "anchor": anchor_json(t.anchor) if t.anchor else None,
               "acAnchor": claim_anchor_json(t.claim_anchor) if t.claim_anchor else None, "outdated": t.outdated,
-              "status": t.status, "statusBy": t.status_by, "comments": [comment_json(c) for c in t.comments],
-              "state": listed.state}
+              "status": t.status, "statusBy": t.status_by,
+              "comments": [dict(comment_json(c), held=c.id in listed.held) for c in t.comments],
+              "state": listed.state, "held": bool(listed.held)}
     if not listed.in_view:
         thread["inView"] = False
     return thread
@@ -325,7 +327,7 @@ def done_json(status: DoneStatus) -> Dict[str, Any]:
 
 
 def mode_json(status: ModeStatus) -> Dict[str, Any]:
-    """The review mode and the ids of the held threads."""
+    """The review mode and the ids of the threads with a held comment."""
     return {"mode": status.mode, "held": list(status.held)}
 
 

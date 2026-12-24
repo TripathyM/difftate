@@ -39,7 +39,7 @@ def ids_inside(outer):
 class WhatStaysAtTheTopOfTheWindow(unittest.TestCase):
     def test_the_theme_and_settings_buttons_are_pinned_with_the_review_header(self):
         # #289. In the pinned area, so they cover nothing, and --pinned-height counts them
-        self.assertLessEqual({"flip-theme", "open-settings", "tabs", "waiting"}, ids_inside("pinned"))
+        self.assertLessEqual({"flip-theme", "open-settings", "tabs", "waiting", "sent-before"}, ids_inside("pinned"))
 
 
 @unittest.skipUnless(shutil.which("node"), "needs node")
@@ -62,6 +62,34 @@ console.log(JSON.stringify([children.map((n) => n.name), inserted]));""")
 
     def test_a_node_added_or_gone_moves_no_other(self):
         self.assertEqual(self.moved(["a", "c", "d"], ["a", "b", "c"]), [["a", "b", "c"], ["b"]])
+
+    def test_a_node_gone_to_the_end_is_the_only_one_moved(self):
+        self.assertEqual(self.moved(["a", "b", "c", "d"], ["a", "c", "d", "b"]), [["a", "c", "d", "b"], ["b"]])
+
+    def test_a_node_gone_to_the_front_is_the_only_one_moved(self):
+        self.assertEqual(self.moved(["a", "b", "c", "d"], ["d", "a", "b", "c"]), [["d", "a", "b", "c"], ["d"]])
+
+
+@unittest.skipUnless(shutil.which("node"), "needs node")
+class WhereTheReviewerStaysThroughARedraw(unittest.TestCase):
+    def scrolled_by(self, *marks, pinned=100):
+        """How far the window scrolls for <marks>, each (top before, top after or None, acted)."""
+        given = [{"top": top, "now": now, "acted": acted} for top, now, acted in marks]
+        return run_js("scroll", f"""
+console.log(JSON.stringify(m.placeKeptBy({json.dumps(given)}, {{ pinned: {pinned}, gap: 8 }})));""")
+
+    def test_what_is_kept_stays_where_it_was(self):
+        self.assertEqual(self.scrolled_by((300, 90, False)), -210)
+
+    def test_the_first_mark_still_shown_is_the_one_kept(self):
+        self.assertEqual(self.scrolled_by((150, None, False), (400, 450, False)), 50)
+        self.assertEqual(self.scrolled_by((150, None, False)), 0)
+
+    def test_the_card_acted_on_stays_where_it_was_below_the_header(self):
+        self.assertEqual(self.scrolled_by((300, 300, True)), 0)
+
+    def test_the_card_acted_on_from_under_the_header_comes_right_under_it(self):
+        self.assertEqual(self.scrolled_by((-500, -500, True)), -608)
 
 
 @unittest.skipUnless(shutil.which("node"), "needs node")

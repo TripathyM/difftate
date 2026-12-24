@@ -12,6 +12,8 @@ def stop_run(dispatch: Dispatch, report: ForReporting, say: bool = True) -> None
     are posted; its threads with no reply fail ("the watcher stopped")."""
     run = dispatch.run
     if run is None:
+        if dispatch.unended:
+            dispatch.unended()  # the last try to keep that run's end
         return
     if say and not isinstance(run.handle, NotStarted):
         report.stopping(run.handle.pid)

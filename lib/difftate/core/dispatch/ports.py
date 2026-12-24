@@ -8,7 +8,7 @@ from __future__ import annotations
 from typing import Callable, List, Optional, Protocol, Sequence
 
 from ..review.claims import Claims
-from ..review.model import Comment, ListedThread, Run, Thread
+from ..review.model import Comment, ListedThread, StartedRun, Thread
 from .model import News
 
 
@@ -99,7 +99,7 @@ class ReviewForDispatch(Protocol):
 
     picture_at: Optional[Callable[[str], str]]  # where the coding agent opens a marked picture; None: nowhere
 
-    def start_run(self, threads: Sequence[Thread]) -> Run: ...
+    def start_run(self, threads: Sequence[Thread]) -> Optional[StartedRun]: ...
 
     def add_comment(self, author: str, thread_id: str, kind: str, body: str,
                     by: Optional[str] = None, via: Optional[str] = None) -> Comment: ...

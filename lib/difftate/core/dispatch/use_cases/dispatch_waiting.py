@@ -5,10 +5,10 @@ from __future__ import annotations
 from typing import Dict, List, Optional, Sequence
 
 from ...review.claims import BadClaims, Claims
-from ...review.model import DIFFTATE, CouldNotRead, ListedThread, ReviewError, Thread
+from ...review.model import DIFFTATE, CouldNotRead, ListedThread, ReviewError, Thread, as_of
 from .. import prompt
 from ..model import (
-    PICKED_UP_NOTE, QUEUED_NOTE, THINKING_NOTE, CouldNotStart, Dispatch, NotStarted, RunInProgress, not_held,
+    HELD_NOTE, PICKED_UP_NOTE, QUEUED_NOTE, THINKING_NOTE, CouldNotStart, Dispatch, NotStarted, RunInProgress, not_held,
     queued, reused_queued_notes, waiting,
 )
 from ..ports import ForAskingTheCodingAgent, ForReporting
@@ -20,6 +20,7 @@ def dispatch_waiting(dispatch: Dispatch, agent: ForAskingTheCodingAgent, report:
     in progress, runs stay one at a time: each thread that became waiting
     gets a queued note instead."""
     listed = every_thread(dispatch)
+    update_queued_notes(dispatch, listed)
     if dispatch.run is not None:
         post_queued_notes(dispatch, report, listed)
     else:
@@ -61,22 +62,29 @@ def start_run(dispatch: Dispatch, agent: ForAskingTheCodingAgent, report: ForRep
     if not sent:
         return
     review = dispatch.review
-    # The run is kept before anything else, with the comments these threads
-    # had when read: the prompt shows them, and a later one waits for the next run
+    # The run is kept before anything else: the prompt shows the threads as they
+    # were then, and a later comment waits for the next run
     try:
-        recorded = review.start_run(sent)
+        started = review.start_run(sent)
     except CouldNotRead as e:
         text = f"could not record the run ({e}): it starts once it can be recorded"
         if dispatch.should_warn(text):
             report.warning(text)
         return
     dispatch.warned = None
+    if started is None:  # held or closed since they were listed
+        return
+    recorded = started.run
     name = agent.name  # read once: the run's replies carry the name it started with
     report.dispatching(name)
 
-    threads = not_held(listed)
+    threads = not_held(started.threads)
+    claims = claims_now(dispatch, threads)
+    # The run's threads are as recorded: what desk-check.md says now isn't in the record
+    threads = [as_of(t, claims) for t in threads]
+    sent = [t for t in threads if t.id in recorded.threads]
     text = prompt.build(threads, [t.id for t in sent], list(recorded.sent), agent.reply_command,
-                        commit_messages(dispatch), claims_now(dispatch, threads), review.picture_at)
+                        commit_messages(dispatch), claims, review.picture_at)
     reply_to = frozenset(t.id for t in threads if t.status == "open")
     run = dispatch.run = RunInProgress(handle=NotStarted(), reply_to=reply_to, started=dispatch.clock(), agent=name)
     # A thread that ends in its queued note gets that note back as its progress note
@@ -120,6 +128,21 @@ def post_queued_notes(dispatch: Dispatch, report: ForReporting, listed: Sequence
         except ReviewError:
             continue
         report.queued(t.id)
+
+
+def update_queued_notes(dispatch: Dispatch, listed: Sequence[ListedThread]) -> None:
+    """A queued note says where its thread stands now: held until the reviewer
+    submits, or queued again once they did."""
+    for t in listed:
+        note_id = dispatch.queued.get(t.thread.id)
+        text = {"held": HELD_NOTE, "queued": QUEUED_NOTE}.get(t.state)
+        if note_id is None or text is None:
+            continue
+        if any(c.id == note_id and c.body != text for c in t.thread.comments):
+            try:
+                dispatch.review.edit_note(DIFFTATE, note_id, "queued", text)
+            except ReviewError:
+                pass
 
 
 def close_queued_notes(dispatch: Dispatch, note_ids: Sequence[str]) -> None:

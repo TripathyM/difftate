@@ -102,7 +102,10 @@ watcher serves. Naming another base switches the folder's review to it.
                                         "author" must be "reviewer" (the default): anyone else gets
                                         403. 409 while another branch is checked out
   GET   /api/mode                       the review mode: {"mode": "live"|"batched", "held" (the ids
-                                        of the held threads, oldest first)}
+                                        of the threads with a held comment, oldest first: the held
+                                        ones, and waiting, queued or working ones with one)}. A
+                                        review whose mode no reviewer chose has the mode of the
+                                        review its folder showed before it, live for a folder's first
   PUT   /api/mode                       change it: {"mode", "author"?}: {"mode", "held", "submitted"
                                         (the ids of the threads a change to live submitted: [] for
                                         none)}. "author" must be "reviewer", as for Done
@@ -146,10 +149,11 @@ watcher serves. Naming another base switches the folder's review to it.
   POST  /api/stop                       stop the watcher, after answering {"stopping": true}. Names
                                         no folder
   POST  /api/submit                     submit a batched review: {"thread"?, "author"?}: as PUT /api/mode,
-                                        with the held threads "submitted" ([] when none was held: no
-                                        run starts). They wait for one run, or queue while one is busy.
-                                        With a "thread" (its full id), only that held thread is submitted,
-                                        and the others stay held: 409 for one that isn't held, 404 for none
+                                        with those threads "submitted" ([] when none was held: no
+                                        run starts). Exactly the held comments are sent: their threads
+                                        wait for one run, or queue while one is busy (a working one goes
+                                        in the next). With a "thread" (its full id), only that thread's
+                                        are sent, and the others stay held: 409 for one with none, 404 for none
                                         in the review, 400 for a null or blank one; nothing is submitted then
 
 A thread (difftate's thread format):
@@ -176,13 +180,16 @@ A thread (difftate's thread format):
    "status": "open"|"resolved"|"dismissed",
    "statusBy": the reviewer name of the last thread status change (null for none),
    "state": "held"|"waiting"|"queued"|"working"|"replied"|"failed" (null unless open),
+   "held": true when a comment in it waits for a submit (a thread that is not "held" may have one),
    "comments": [{"id", "author": "reviewer"|"agent"|"difftate",
                  "by": names the writer, in either role: the reviewer name of a
                        comment or the agent name of a reply (null for a note,
                        or no name); show it with "author",
                  "via": "run"|"session", where a reply came from (null for a
                         comment, a note, or a reply from before agent names),
-                 "kind": "comment"|"reply"|"queued"|"progress", "body", "time"}]}
+                 "kind": "comment"|"reply"|"queued"|"progress", "body", "time",
+                 "held": true for a comment that waits for a submit (in a listed or
+                         opened thread; not in the answer to a comment or a note)}]}
 
 A view ("" for all changes, a commit such as HEAD~2 for the commits after it, HEAD
 for the uncommitted changes, staged or unstaged) shows part of the review: every
@@ -277,9 +284,9 @@ PAGE_FILES = {
        for name in ("bash", "css", "go", "javascript", "json", "lua", "markdown", "python", "typescript", "xml", "yaml")},
     **{f"/{name}.js": (os.path.join(_HERE, "web", f"{name}.js"), "text/javascript; charset=utf-8")
        for name in ("actions", "api", "banners", "claims", "conversation", "cursor", "diff_rows", "dom", "draw_claims", "draw_conversation",
-                    "draw_files", "draw_header", "draw_markdown", "draw_settings", "draw_threads", "draw_toasts",
-                     "draw_tree", "draw_views", "draw_vim", "drafts", "file_tree", "files_changed", "focus", "frames", "held_open", "highlight", "keymap", "keys", "long_threads", "main",
-                    "markdown", "marked_picture", "page", "picker", "poll", "scroll", "settings", "state", "submit", "tabs", "threads",
+                    "draw_files", "draw_header", "draw_markdown", "draw_place", "draw_settings", "draw_threads", "draw_toasts",
+                    "draw_tree", "draw_views", "draw_vim", "drafts", "file_tree", "files_changed", "focus", "frames", "held_open", "highlight", "keymap", "keys", "long_threads", "main",
+                    "markdown", "marked_picture", "page", "picker", "poll", "reach", "scroll", "settings", "state", "submit", "tabs", "threads",
                     "toasts", "unread", "views", "vim", "words")},
 }
 # The core's errors, as HTTP statuses. A bad view is the request's fault (400),

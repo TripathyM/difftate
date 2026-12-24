@@ -50,6 +50,18 @@ console.log(JSON.stringify({show}));""")
                           ("held", "waiting", "queued", "working", "replied", "failed", "paused")],
                          [["Pending"], ["Waiting"], ["Queued"], ["Working"], ["Replied"], ["Failed"], ["paused"]])
 
+    def test_a_reply_by_an_agent_session_says_where_it_is_from_in_a_live_and_a_batched_review(self):
+        reply = {"id": "r", "author": "agent", "by": None, "kind": "reply", "body": "Done.", "time": "<time>"}
+        replies = [dict(reply, via="session"), dict(reply, id="s", by="opus", via="session"),
+                   dict(reply, id="t", via="run"), dict(reply, id="u", via=None)]
+        for mode in ("live", "batched"):
+            shown = [self.card(a_thread(comments=[r]), steps=f's.server.mode.mode = "{mode}";')["comments"][0]
+                     for r in replies]
+
+            self.assertEqual([(c["who"], c.get("from")) for c in shown], [
+                ("Coding agent", "from your agent session"), ("agent opus", "from your agent session"),
+                ("Coding agent", None), ("Coding agent", None)], mode)
+
     def test_a_failed_thread_says_a_comment_sends_it_again_and_where_the_log_is(self):
         self.assertEqual(self.card(a_thread(state="failed"))["nextStep"], (
             "No reply came. To try again, write a comment below and press Comment: it goes to the coding agent "
@@ -147,13 +159,14 @@ s = drafts.showBoxTab(s, drafts.replyKey(thread.id), "preview");""")
         self.assertEqual((reply["text"], reply["tab"], reply["send"]), ("And **why**?", "preview", "Comment"))
         self.assertEqual(reply["preview"][0]["spans"][1], {"strong": "why"})
 
-    def test_only_a_held_thread_offers_to_be_submitted_alone(self):
-        offered = {state: self.card(a_thread(state=state))["submit"]
-                   for state in ("held", "waiting", "queued", "working", "replied", "failed")}
+    def test_only_a_thread_with_a_held_comment_offers_to_be_submitted_alone(self):
+        held = {state: self.card(a_thread(state=state, held=True))["submit"] for state in ("held", "working")}
+        others = {state: self.card(a_thread(state=state))["submit"]
+                  for state in ("waiting", "queued", "working", "replied", "failed")}
         resolved = self.card(a_thread(status="resolved", state=None))["submit"]
 
-        self.assertEqual(offered.pop("held"), {"text": "Submit this thread", "off": False})
-        self.assertEqual((set(offered.values()), resolved), ({None}, None))
+        self.assertEqual(held, dict.fromkeys(("held", "working"), {"text": "Submit this thread", "off": False}))
+        self.assertEqual((set(others.values()), resolved), ({None}, None))
 
     def test_a_resolved_thread_is_folded_to_its_first_words_until_it_is_unfolded_and_can_be_reopened(self):
         thread = a_thread(status="resolved", state=None)

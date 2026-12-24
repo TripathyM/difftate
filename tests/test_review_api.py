@@ -97,7 +97,7 @@ def serve(repo, folder, history):
     about = store.review()
     review = bind_review(store, git.GitCodeReader(repo, "main", "feature", about["id"]),
                          HistoryFiles({"review": about["id"]}, history), about,
-                         PictureFiles(os.path.join(os.path.dirname(history), "watcher-home", "pictures")))
+                         pictures=PictureFiles(os.path.join(os.path.dirname(history), "watcher-home", "pictures")))
     shown = ShownView("", lambda view: git.need_view(repo, view))
     entry = SimpleNamespace(review=review, shown=shown, root=repo, shown_warnings=lambda: [],
                             **agent_list_functions(review, ["personal", "work"]))
@@ -796,7 +796,7 @@ class ServedOnFakes:
         tmp = tempfile.mkdtemp(prefix="difftate-review-api-fakes-")
         self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
         self.review = bind_review(store or MemoryStore(), code or FakeCode({"app.py": "x = 1\n"}),
-                                  FakeHistory(), {"id": "r", "branch": "feature", "base": "main"}, pictures)
+                                  FakeHistory(), {"id": "r", "branch": "feature", "base": "main"}, pictures=pictures)
         self.agents = ["personal", "work"]  # the machine's agent list; its default is the first
         self.repository_agent = ""
 
@@ -822,6 +822,19 @@ class ServedOnFakes:
 
 
 class TheReviewApiOnFakes(ServedOnFakes, unittest.TestCase):
+    def test_a_held_thread_on_an_ac_is_listed_with_its_anchor_and_held_and_submit_names_it(self):
+        self.serve()
+        self.ask("PUT", "/api/mode", {"mode": "batched"})
+        anchor = {"commit": "abc1234", "title": "Greets", "source": "", "result": "OPEN", "proof": None}
+        tid = self.ask("POST", "/api/threads", {"anchor": None, "acAnchor": anchor, "body": "Why?"})[1]["id"]
+
+        [listed] = self.ask("GET", "/api/threads")[1]
+
+        self.assertEqual((listed["held"], listed["comments"][0]["held"], listed["state"], listed["acAnchor"]["title"]),
+                         (True, True, "held", "Greets"))
+        self.assertEqual(self.ask("GET", "/api/mode")[1]["held"], [tid])
+        self.assertEqual(self.ask("POST", "/api/submit", {})[1]["submitted"], [tid])
+
     def test_a_review_comes_with_its_warnings_each_with_an_id_and_a_time(self):
         self.serve()
         self.assertEqual(self.ask("GET", "/api/review")[1]["warnings"], [])
@@ -1563,6 +1576,21 @@ class TheModeRoutes(ServedOnFakes, unittest.TestCase):
         self.assertEqual(self.state(tid), "held")
         self.assertEqual(self.ask("GET", "/api/mode"), (200, {"mode": "batched", "held": [tid]}))
         self.assertEqual(self.ask("GET", "/api/review")[1]["held"], [tid])
+
+    def test_a_thread_and_its_comments_say_which_are_held(self):
+        self.serve()
+        tid = self.a_thread("Q1")
+        self.ask("PUT", "/api/mode", {"mode": "batched"})
+
+        def held():
+            [thread] = self.ask("GET", "/api/threads")[1]
+            return thread["held"], [c["held"] for c in thread["comments"]]
+        self.assertEqual(held(), (True, [True]))
+        self.ask("POST", "/api/submit", {})
+        self.ask("POST", f"/api/threads/{tid}/comments", {"body": "Q2"})
+        self.assertEqual(held(), (True, [False, True]))
+        opened = self.ask("POST", "/api/threads", {"body": "And this?"})[1]
+        self.assertEqual((opened["held"], opened["comments"][0]["held"]), (True, True))
 
     def test_submit_names_the_threads_it_sent_and_they_wait_for_a_run(self):
         self.serve()

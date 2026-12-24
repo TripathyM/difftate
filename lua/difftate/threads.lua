@@ -39,6 +39,12 @@ local function who_of(comment)
   return comment.by and (role .. " " .. comment.by) or role, hl
 end
 
+-- What follows the writer of a held comment. In a held thread the heading says it all: which
+-- comment waits matters where it doesn't
+local function held_mark(thread, comment)
+  return (comment.held and thread.state ~= "held") and " · held" or ""
+end
+
 --- Whether the thread is on a deleted line (the old side).
 function M.is_old(thread)
   return thread.anchor ~= nil and thread.anchor.side == "old"
@@ -65,7 +71,12 @@ end
 --- "open · agent working", "resolved by security-bot", "dismissed"
 function M.status_label(thread)
   if thread.status == "open" then
-    return "open · " .. (STATE_LABEL[thread.state or "waiting"] or thread.state or "waiting for agent")
+    local where = STATE_LABEL[thread.state or "waiting"] or thread.state or "waiting for agent"
+    -- A thread a run works on may have a held comment too: it says both
+    if thread.held and thread.state ~= "held" then
+      where = where .. " · " .. STATE_LABEL.held
+    end
+    return "open · " .. where
   end
   local by = thread.statusBy and (" by " .. thread.statusBy) or ""
   return thread.status .. by
@@ -144,10 +155,19 @@ local function hidden_run(thread)
   end
   -- Shown: the first comment, and all from the coding agent's newest reply on (the last
   -- comment, if there is none), notes too: what needs the reviewer is there
-  local tail = written[#written]
+  local tail, reply = written[#written], nil
   for _, i in ipairs(written) do
     if thread.comments[i].author == "agent" then
-      tail = i
+      tail, reply = i, i
+    end
+  end
+  -- A held comment the reply stands under isn't answered by it: that one is never hidden
+  for i, c in ipairs(thread.comments) do
+    if c.held then
+      if reply and i < reply then
+        tail = i
+      end
+      break
     end
   end
   local from, to = written[1] + 1, tail - 1
@@ -193,7 +213,7 @@ function M.lines(thread, columns, expanded)
         body = body .. ("\n… %d more lines"):format(#note - NOTE_MAX)
       end
     end
-    table.insert(out, { text = who, hl = hl })
+    table.insert(out, { text = who .. held_mark(thread, c), hl = hl })
     for _, text in ipairs(wrap.wrap(body, columns - #INDENT)) do
       table.insert(out, { text = INDENT .. text, hl = hl == "DifftateNote" and "DifftateNote" or "DifftateBody" })
     end
@@ -245,7 +265,7 @@ function M.markdown(thread, file_type)
     table.insert(out, "```")
   end
   for _, c in ipairs(thread.comments or {}) do
-    local who = who_of(c)
+    local who = who_of(c) .. held_mark(thread, c)
     table.insert(out, "")
     -- "2026-11-20T17:17:31.381Z" is written "2026-11-20 17:17 UTC"
     local day, minute = tostring(c.time or ""):match("^(%d+%-%d+%-%d+)T(%d+:%d+)")

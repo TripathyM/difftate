@@ -18,14 +18,14 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "lib"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from core_fakes import FakeCode  # noqa: E402
+from core_fakes import FakeCode, FakeHistory, FakePictures, png  # noqa: E402
 from difftate.adapters.outbound.history_files import HistoryFiles  # noqa: E402
 from difftate.adapters.outbound.local_store import LocalStore  # noqa: E402
 from difftate.adapters.outbound.local_store.lines import read_events  # noqa: E402
 from difftate.adapters.inbound.review_api.json_format import thread_json  # noqa: E402
 from difftate.core.review.model import (  # noqa: E402
     Anchor, Box, ClaimAnchor, Frame, Comment, CommentAdded, CouldNotRead, DoneCleared, DoneMarked, DoneUndone, ListedThread,
-    NotesInProgress, Review, ReviewSubmitted, ThreadOpened,
+    FocusChanged, ModeChanged, NotesInProgress, Review, ReviewSubmitted, ThreadOpened,
 )
 from difftate.core.review.claims import Proof  # noqa: E402
 from difftate.core.review.use_cases.add_comment import add_comment  # noqa: E402
@@ -33,14 +33,51 @@ from difftate.core.review.use_cases.list_threads import list_threads  # noqa: E4
 from difftate.core.review.use_cases.mark_viewed import mark_viewed  # noqa: E402
 from difftate.core.review.use_cases.open_thread import open_thread  # noqa: E402
 from difftate.core.review.use_cases.set_status import set_status  # noqa: E402
+from difftate.main import OpenReviews, bind_review  # noqa: E402
 from test_core_replay import TODAYS_REVIEW, as_stored, read_today, run_as_today, with_no_names  # noqa: E402
 
 TIME = "2026-11-07T10:00:00.000Z"
+CLAIMS_WITH_A_PICTURE = ("Branch: feature\nCommit: 9c41e07\n\n"
+                         "## Greets\nResult: OPEN\nThumbnail: /tmp/banner.png\n")
 
 
 def read(path):
     with open(path, "rb") as f:
         return f.read()
+
+
+class FocusAndPicturesOnASharedStore(unittest.TestCase):
+    """Folders on one review share its store (#397): what one of them keeps, the focus events and a
+    marked picture too, the other reads, and neither write is taken for a change from outside."""
+
+    def test_two_folders_report_focus_and_keep_a_picture_without_a_warning(self):
+        tmp = tempfile.mkdtemp(prefix="difftate-local-store-test-")
+        self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        warnings = []
+        opened = OpenReviews()
+        pictures = FakePictures()
+
+        def folder(cwd):
+            common = opened.take(os.path.join(tmp, "git", "difftate"), cwd, "feature", "main",
+                                 lambda ids, kept: warnings.append(ids))
+            code = FakeCode({"app.py": "x = 1\n"}, base={}, claims=CLAIMS_WITH_A_PICTURE,
+                            media={"/tmp/banner.png": png(100, 100)})
+            return bind_review(common.store, code, FakeHistory(), common.store.review(),
+                               common=common, pictures=pictures)
+
+        one, other = folder("/one"), folder("/other")
+        one.report_focus("app.py")
+        tid = one.open_thread("reviewer", "Here?", claim_anchor=ClaimAnchor(
+            "9c41e07", "Greets", "", "OPEN", media="/tmp/banner.png", box=Box(1, 2, 3, 4)),
+            picture=png(100, 100)).thread.id
+        other.report_focus(None)
+
+        self.assertEqual(other.read_marked_picture(tid).file.read(), png(100, 100))
+        self.assertEqual([t.thread.id for t in one.list_threads()], [tid])
+        self.assertEqual([e.file for e in opened.take(os.path.join(tmp, "git", "difftate"), "/one", "feature", "main",
+                                                      None).store.load() if isinstance(e, FocusChanged)],
+                         ["app.py", None])
+        self.assertEqual(warnings, [])
 
 
 class TheLocalStore(unittest.TestCase):
@@ -57,9 +94,14 @@ class TheLocalStore(unittest.TestCase):
         self.today_file = os.path.join(self.today_folder, "events.jsonl")
         self.folder = os.path.join(self.tmp, "git", "difftate")
         self.warnings = []
+        self.replaced = []  # for each warning, the file that holds what the restore replaced
+
+    def tampered(self, thread_ids, kept):
+        self.warnings.append(thread_ids)
+        self.replaced.append(kept)
 
     def open_store(self, base="main"):
-        return LocalStore.open(self.folder, branch="feature", base=base, on_tamper=self.warnings.append)
+        return LocalStore.open(self.folder, branch="feature", base=base, on_tamper=self.tampered)
 
     def events_file(self, store):
         return os.path.join(store.folder, "events.jsonl")
@@ -181,6 +223,21 @@ class TheLocalStore(unittest.TestCase):
             {"type": "submitted", "threads": ["t3"], "time": TIME, "alone": True}])
         self.assertEqual(self.open_store().load(), submits)
 
+    def test_a_submit_names_the_comments_it_sent_and_a_change_to_live_that_it_sends_no_others(self):
+        said = [ReviewSubmitted(("t1",), TIME, comments=("c1", "c2")),
+                ReviewSubmitted(("t3",), TIME, alone=True, comments=("c3",)),
+                ModeChanged("live", TIME, listed_only=True), ModeChanged("batched", TIME)]
+        store = self.open_store()
+
+        store.append(said)
+
+        self.assertEqual([json.loads(line) for line in read(self.events_file(store)).splitlines()], [
+            {"type": "submitted", "threads": ["t1"], "time": TIME, "comments": ["c1", "c2"]},
+            {"type": "submitted", "threads": ["t3"], "time": TIME, "alone": True, "comments": ["c3"]},
+            {"type": "mode", "mode": "live", "time": TIME, "listedOnly": True},
+            {"type": "mode", "mode": "batched", "time": TIME}])
+        self.assertEqual(self.open_store().load(), said)
+
     def test_a_review_that_was_never_started_is_not_found_and_looking_for_it_starts_nothing(self):
         self.assertIsNone(LocalStore.find(self.folder, "feature", "main"))
         self.assertFalse(os.path.exists(self.folder))
@@ -261,7 +318,7 @@ class TheLocalStore(unittest.TestCase):
     # ── Lines it didn't write ────────────────────────────────────────────────
     def test_lines_the_store_didnt_write_are_restored_and_reported(self):
         shutil.copytree(self.today_folder, os.path.join(self.folder, "copy"))
-        store = LocalStore(os.path.join(self.folder, "copy"), on_tamper=self.warnings.append)
+        store = LocalStore(os.path.join(self.folder, "copy"), on_tamper=self.tampered)
         events = store.load()
         kept = read(self.events_file(store))
         moved, general, outdated = self.threads
@@ -300,6 +357,30 @@ class TheLocalStore(unittest.TestCase):
         self.assertEqual(store.load(), [ThreadOpened("t1", None, TIME)])
         self.assertEqual(read(self.events_file(store)), kept)
         self.assertEqual(self.warnings, [["t1"]])
+
+    def test_what_each_restore_replaces_is_kept_beside_the_review(self):
+        store = self.open_store()
+        store.append([ThreadOpened("t1", None, TIME)])
+        theirs = [b"written by someone else\n", b"and again\n"]
+
+        for content in theirs:
+            with open(self.events_file(store), "wb") as f:
+                f.write(content)
+            store.load()
+
+        self.assertEqual([read(path) for path in self.replaced], theirs)
+        self.assertEqual({os.path.dirname(path) for path in self.replaced}, {store.folder})
+        self.assertEqual(store.load(), [ThreadOpened("t1", None, TIME)])
+
+    def test_a_restore_of_a_deleted_events_file_has_nothing_to_keep(self):
+        store = self.open_store()
+        store.append([ThreadOpened("t1", None, TIME)])
+        os.remove(self.events_file(store))
+
+        store.load()
+
+        self.assertEqual(self.replaced, [None])
+        self.assertEqual(sorted(os.listdir(store.folder)), ["events.jsonl", "review.json"])
 
     def test_a_file_touched_but_unchanged_is_not_reported(self):
         store = self.open_store()

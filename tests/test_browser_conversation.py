@@ -2,10 +2,11 @@
 (web/page.js over conversation.js). Node runs it, with threads shaped like the released
 transcript's."""
 import json
+import os
 import shutil
 import unittest
 
-from browser import answers, released, run_js
+from browser import WEB, answers, released, run_js
 
 
 def released_thread(having):
@@ -160,6 +161,99 @@ console.log(JSON.stringify(m.pageModel(s).body.files.map((f) => [f.path, f.threa
 
         self.assertIn([file, 2], files)
         self.assertTrue(all(count == 0 for path, count in files if path != file))
+
+
+def on_tab(*steps, threads, show="page().body"):
+    """<show> after the reviewer's <steps>, JS lines, on the Conversation tab with <threads>. The
+    page records the cards' places after each change, as main.js does (conversation.js's arrange)."""
+    conversation = json.dumps("file://" + os.path.join(WEB, "conversation.js"))
+    return run_js("page", f"""
+import * as st from "{{STATE}}";
+import {{ arrange }} from {conversation};
+const threads = {json.dumps(threads)};
+let s = st.initialState("conversation");
+const page = () => m.pageModel(s);
+const become = (next) => {{ s = arrange(next); }};
+const poll = (changes = {{}}, added = []) => {{
+  for (const t of threads) Object.assign(t, changes[t.id]);
+  threads.push(...added);
+  become(st.polled(s, {{ ...{json.dumps(answers())}, threads: structuredClone(threads) }}));
+}};
+poll();
+{chr(10).join(steps)}
+console.log(JSON.stringify({show}));""")
+
+
+def groups_of(body):
+    return [(g["label"], [t["id"] for t in g["threads"]]) for g in body["groups"]]
+
+
+RESOLVED = '{status: "resolved", state: null}'
+
+
+@unittest.skipUnless(shutil.which("node"), "needs node")
+class AThreadOnAnACKeepsItsPlace(unittest.TestCase):
+    def test_resolved_it_stays_under_open_with_its_link_to_the_desk_check(self):
+        anchor = {"commit": "abc1234", "title": "Greets", "source": "", "result": "OPEN", "proof": None}
+        threads = [at(general(), 1, id="ac", acAnchor=anchor), at(general(), 2, id="b")]
+
+        body = on_tab(f'poll({{ac: {RESOLVED}}});', threads=threads)
+
+        self.assertEqual(groups_of(body), [("Open (1)", ["ac", "b"])])
+        self.assertEqual(body["threads"][0]["where"]["text"], "Gone AC · Greets")
+
+
+@unittest.skipUnless(shutil.which("node"), "needs node")
+class AThreadKeepsItsPlace(unittest.TestCase):
+    """#399: what the reviewer is on doesn't move to another group under them."""
+
+    def threads(self):
+        return [at(general(), 1, id="a"), at(general(), 2, id="b"), at(general(), 3, id="c"),
+                at(general(), 4, id="r", status="resolved", state=None)]
+
+    def test_resolved_or_dismissed_it_folds_where_it_is_and_the_headings_count_by_the_status_now(self):
+        body = on_tab(f'poll({{a: {RESOLVED}}});', 'poll({b: {status: "dismissed", state: null}});', threads=self.threads())
+
+        self.assertEqual(groups_of(body), [("Open (1)", ["a", "b", "c"]), ("Resolved (2)", ["r"])])
+        self.assertEqual([(t["id"], t["folded"], t["labels"][0]["text"]) for t in body["threads"][:2]],
+                         [("a", True, "Resolved"), ("b", True, "Dismissed")])
+
+    def test_reopened_it_unfolds_where_it_is(self):
+        body = on_tab('poll({r: {status: "open", state: "waiting"}});', threads=self.threads())
+
+        self.assertEqual(groups_of(body), [("Open (4)", ["a", "b", "c"]), ("Resolved (0)", ["r"])])
+        self.assertFalse(body["threads"][-1]["folded"])
+        self.assertEqual(body["threads"][-1]["labels"][0]["text"], "Waiting")
+
+    def test_the_threads_are_grouped_anew_when_the_tab_is_opened_again_or_the_filter_or_the_one_file_changes(self):
+        anew = [("Open (2)", ["b", "c"]), ("Resolved (2)", ["a", "r"])]
+        for how in ('become(st.showTab(s, "files")); become(st.showTab(s, "conversation"));',
+                    'become(st.pressNeedsYou(s)); become(st.pressNeedsYou(s));',
+                    'become(st.onlyFile(s, "gone.py")); become(st.clearOnlyFile(s));',
+                    's = st.initialState("conversation"); poll();'):  # the page is loaded again
+            with self.subTest(how):
+                body = on_tab(f'poll({{a: {RESOLVED}}});', how, threads=self.threads())
+
+                self.assertEqual(groups_of(body), anew)
+
+    def test_with_the_needs_you_filter_a_thread_resolved_or_replied_to_stays_until_the_filter_or_tab_changes(self):
+        threads = [at(replied(), 1, id="resolved-next", state="replied"), at(replied(), 2, id="replied-to", state="replied")]
+        steps = ('become(st.pressNeedsYou(st.showTab(s, "files")));',
+                 f'poll({{"resolved-next": {RESOLVED}, "replied-to": {{state: "working"}}}});')
+
+        body = on_tab(*steps, threads=threads)
+
+        self.assertEqual(groups_of(body), [("Open (1)", ["resolved-next", "replied-to"])])
+        self.assertEqual(body["filterNote"], "Showing only the threads that need you.")
+        again = on_tab(*steps, 'become(st.showTab(s, "files")); become(st.showTab(s, "conversation"));', threads=threads)
+        self.assertEqual((again["threads"], again["empty"]), ([], "No thread needs you."))
+
+    def test_a_new_thread_joins_the_end_of_its_group_however_early_it_was_opened(self):
+        imported = at(general(), 0, id="imported")
+
+        body = on_tab(f'poll({{a: {RESOLVED}}});', f'poll({{}}, [{json.dumps(imported)}]);', threads=self.threads())
+
+        self.assertEqual(groups_of(body), [("Open (3)", ["a", "b", "c", "imported"]), ("Resolved (2)", ["r"])])
 
 
 def on_lines(start, end, **changes):
