@@ -94,6 +94,16 @@ class OpenReview:
         self.recovered = False  # whether the runs a killed watcher left on it were ended
         self.folders = set()  # the folders that have it open
 
+    def recover_once(self, history):
+        """A run that never ended was left by a killed watcher only when the
+        review is first opened: later, it may be another folder's run."""
+        with self.lock:
+            if self.recovered:
+                return []
+            failed = recover_runs(self.store, self.notes, history)
+            self.recovered = True
+            return failed
+
 
 class OpenReviews:
     """One OpenReview for each review that a folder of this process has open,
@@ -114,23 +124,23 @@ class OpenReviews:
             self._open[key].folders.add(cwd)
             return self._open[key]
 
-    def drop(self, cwd):
+    def close_folder(self, cwd):
         """The checked-out folder <cwd> is served no more. A review no other
         folder has open is read again by the next one that opens it."""
         with self._lock:
-            for key, shared in list(self._open.items()):
-                shared.folders.discard(cwd)
-                if not shared.folders:
+            for key, opened in list(self._open.items()):
+                opened.folders.discard(cwd)
+                if not opened.folders:
                     del self._open[key]
 
 
 OPEN_REVIEWS = OpenReviews()
 
 
-def bind_review(store, code, history, about, shared=None):
+def bind_review(store, code, history, about, common=None):
     """One review as one folder sees it: the core's use cases with its ports
-    bound (functools.partial), for the review API and Dispatch. <shared> is
-    what all folders on the review share, <store> included (None: this is the
+    bound (functools.partial), for the review API and Dispatch. <common> is
+    what all folders on the review have in common, <store> included (None: this is the
     only one); <code> and <history> are this folder's. <about> is the review's
     {"id", "branch", "base"}.
 
@@ -139,8 +149,8 @@ def bind_review(store, code, history, about, shared=None):
     keep something run one at a time on a review, or two could decide on the
     same events. Reading the changeset, the checkout or the commit messages
     keeps nothing, so it doesn't wait."""
-    shared = shared or OpenReview(store)
-    notes, lock = shared.notes, shared.lock
+    common = common or OpenReview(store)
+    notes, lock = common.notes, common.lock
 
     def one_at_a_time(use_case, *ports):
         bound = functools.partial(use_case, *ports)
@@ -153,16 +163,6 @@ def bind_review(store, code, history, about, shared=None):
 
     add_imported = one_at_a_time(import_review, store, notes, code, history)
 
-    def recover_once():
-        """A run that never ended was left by a killed watcher only when the
-        review is first opened: later, it may be another folder's run."""
-        with lock:
-            if shared.recovered:
-                return []
-            failed = recover_runs(store, notes, history)
-            shared.recovered = True
-            return failed
-
     def import_shared(author, of, shared):
         """Placing a large file's threads takes git seconds, and keeps nothing:
         the review answers meanwhile. Only adding them waits its turn."""
@@ -170,7 +170,7 @@ def bind_review(store, code, history, about, shared=None):
 
     return SimpleNamespace(
         about=about,
-        queued=shared.queued,
+        queued=common.queued,
         # For reviewing (the review API)
         list_threads=one_at_a_time(list_threads, store, notes, code),
         open_thread=one_at_a_time(open_thread, store, notes, code, history),
@@ -200,7 +200,7 @@ def bind_review(store, code, history, about, shared=None):
         commit_messages=functools.partial(commit_messages, code),
         start_run=one_at_a_time(start_run, store, notes, history),
         end_run=one_at_a_time(end_run, store, notes, history),
-        recover_runs=recover_once,
+        recover_runs=functools.partial(common.recover_once, history),
     )
 
 
@@ -208,15 +208,15 @@ def open_review(folder, cwd, branch, base, on_tamper):
     """The review of <branch> against <base>, kept in <folder>, as the
     checked-out folder <cwd> sees it, with every line of its review history
     saying which review it came from."""
-    shared = OPEN_REVIEWS.take(folder, cwd, branch, base, on_tamper)
-    about = shared.store.review()
+    opened = OPEN_REVIEWS.take(folder, cwd, branch, base, on_tamper)
+    about = opened.store.review()
     repo = {"path": os.path.realpath(cwd), "remote": REPOSITORY.remote_url(cwd)}
     history = REVIEW_HISTORY({"repo": repo, "branch": branch, "base": base, "review": about["id"]},
                              os.path.join(difftate_home(), "history"))
     # The snapshots of a review whose folder was removed can go
     REPOSITORY.forget_kept_snapshots(cwd, STORE.review_ids(folder))
     code = CODE_READER(cwd, base, branch, about["id"])
-    return bind_review(shared.store, code, history, about, shared)
+    return bind_review(opened.store, code, history, about, opened)
 
 
 def read_agent_list():
@@ -408,7 +408,7 @@ def wiring():
         need_view=REPOSITORY.need_view,
         review_branch=REPOSITORY.review_branch,
         open_review=open_review,
-        close_folder=OPEN_REVIEWS.drop,
+        close_folder=OPEN_REVIEWS.close_folder,
         shown_view=shown_view,
         review_api=review_api,
         loop=loop,

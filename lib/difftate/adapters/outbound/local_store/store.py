@@ -180,9 +180,9 @@ class LocalStore:
         self.on_tamper(sorted(thread_ids), kept)
 
     def _keep(self, content: bytes) -> str:
-        """<content>, in a file of its own beside the events file; its path."""
-        time = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ")
-        path = os.path.join(self.folder, f"replaced-{time}-{hashlib.sha1(content).hexdigest()[:8]}.jsonl")
+        """<content>, in a file beside the events file; its path. The content
+        names it, so a restore tried again writes no second copy."""
+        path = os.path.join(self.folder, f"replaced-{hashlib.sha1(content).hexdigest()[:16]}.jsonl")
         with open(path, "wb") as f:
             f.write(content)
         return path

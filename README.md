@@ -96,7 +96,7 @@ difftate status --json --branch my-branch
 - Progress notes show a run's steps live from the watcher's memory. Only their final line is stored, when the run ends.
 - A watcher killed during a run (not Ctrl+C) loses nothing: the next one sees the run that never ended, doesn't send its threads again, and marks those with no reply as failed ("no reply (the watcher stopped)").
 - Every stored line also goes to the **review history**, `~/.difftate/history/<year>-<month>.jsonl` (under `DIFFTATE_HOME`), with the repository (path and remote), branch and base added, so deleting a clone doesn't lose it.
-- Only the watcher writes the store. If `events.jsonl` changes in a way it didn't make (say, the coding agent with the sandbox off), the watcher logs a warning, restores the file, and says so in the final progress note of a thread in the run of that review (and only that review's).
+- Only the watcher writes the store. If `events.jsonl` changes in a way it didn't make (say, the coding agent with the sandbox off), the watcher logs a warning, keeps what it found in a `replaced-*.jsonl` file beside it, restores the file, and says so in the final progress note of a thread in the run of that review (and only that review's).
 
 ## Export
 

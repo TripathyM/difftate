@@ -656,6 +656,21 @@ class TamperingIsRoutedToTheEntriesThatHaveTheReview(unittest.TestCase):
         watcher.folders["/d"] = entry("/d", "repo1")
         self.assertTrue(watcher.served_elsewhere(mine, "feature"))
 
+    def test_a_folder_that_could_not_be_added_keeps_no_review_open(self):
+        closed = []
+
+        def cannot(*args):
+            raise OSError("no")
+
+        watcher = Watcher({"interval": 1}, SimpleNamespace(
+            base=lambda root, base: "main", coding_agent=lambda root, folder: None,
+            review_branch=lambda root, base: "feature", open_review=cannot, close_folder=closed.append))
+
+        with self.assertRaises(Exception):
+            watcher.add(SimpleNamespace(root="/a", reviews="/r"), "main")
+
+        self.assertEqual(closed, ["/a"])
+
     def test_an_entry_with_no_loop_yet_is_not_an_error(self):
         watcher, _, warned = self.watcher()
 

@@ -352,7 +352,11 @@ class Watcher:
         entry.shown_elsewhere = self.shown_elsewhere  # asked as it starts
         if self.log:
             self.log.about(entry.label)
-        entry.start("")
+        try:
+            entry.start("")
+        except BaseException:
+            self.wiring.close_folder(entry.root)  # never served: it keeps no review open
+            raise
         entry.gone = self.check_gone
         entry.served_elsewhere = self.served_elsewhere
         entry.on_new_review = self.remember
