@@ -44,11 +44,12 @@ console.log(JSON.stringify({json.dumps(draws)}.map(([next, here]) => turn(next, 
 
         self.assertEqual(got, [None, "top", "top", "top"])
 
-    def test_the_places_of_another_view_are_forgotten(self):
-        got = self.after((shown(), None), (shown("conversation"), "files at 2500"),
-                         (shown("conversation", view="HEAD"), "talk at 300"), (shown("files", view="HEAD"), "talk at 0"))
+    def test_another_view_forgets_the_place_on_files_changed_and_keeps_the_conversations(self):
+        got = self.after((shown("conversation"), None), (shown("files"), "talk at 300"),
+                         (shown("conversation"), "files at 2500"), (shown("conversation", view="HEAD"), "talk at 400"),
+                         (shown("files", view="HEAD"), "talk at 450"), (shown("conversation", view="HEAD"), "files at 9"))
 
-        self.assertEqual(got, [None, "top", None, "top"])
+        self.assertEqual(got, [None, "top", "talk at 300", None, "top", "talk at 450"])
 
     def test_nothing_is_done_while_the_review_is_loading(self):
         self.assertEqual(self.after((None, None), (shown(), None)), [None, None])

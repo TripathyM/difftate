@@ -161,12 +161,14 @@ class ALongThreadAPollAddsTo(unittest.TestCase):
 
         self.assertEqual(got, [["c1", "c8"], 6])
 
-    def test_a_bar_that_went_while_the_reviewer_wrote_stays_away(self):
-        steps = """
+    def test_after_the_reviewer_was_at_work_in_it_the_bar_is_back_and_hides_nothing_newer(self):
+        steps = f"""
 const key = drafts.replyKey(thread.id);
 s = drafts.typeIn(s, key, "Mine"); shownNow();
+const writing = [ids().length, card().more];
+{self.replied_again()}
 s = drafts.dropBox(s, key); shownNow();"""
 
-        got = self.page(long_thread(*SIX), steps, "[ids().length, card().more]")
+        got = self.page(long_thread(*SIX), steps, "[writing, ids(), card().more.count]")
 
-        self.assertEqual(got, [6, None])
+        self.assertEqual(got, [[6, None], ["c1", "c6", "c7", "c8"], 4])
