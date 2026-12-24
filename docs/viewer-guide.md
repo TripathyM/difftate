@@ -59,7 +59,7 @@ A thread, as every call returns it:
               {"id": "…", "author": "agent", "by": "opus", "via": "run", "kind": "reply", "body": "It reads better.", "time": "…", "held": false}]}
 ```
 
-`author` is `reviewer`, `agent` or `difftate`; `kind` is `comment`, `reply`, `queued` or `progress`; `by` names the writer, in either role; show it with `author`: the **reviewer name** of a comment, the **agent name** of a reply (`"reviewer security-bot"`, `"agent opus"`, never the bare name, which could pose as the other role), null for a note or a comment or reply with no name. `via` is where a reply came from, `"run"` or `"session"`, null for a comment, a note, or an older reply: it is for stats, a viewer need not show it. `statusBy` is the reviewer name of the last thread status change. In a view, `"inView": false` means the view's version of that file and side doesn't have the thread's code (most often: a thread on a deleted line); its lines are then those of the view it was written in, `anchor.view`. A thread without `inView` may still be on a file the view doesn't show, or on lines outside every hunk.
+`author` is `reviewer`, `agent` or `difftate`; `kind` is `comment`, `reply`, `queued` or `progress`; `by` names the writer, in either role; show it with `author`: the **reviewer name** of a comment, the **agent name** of a reply (`"reviewer security-bot"`, `"agent opus"`, never the bare name, which could pose as the other role), null for a note or a comment or reply with no name. `via` is where a reply came from, `"run"` or `"session"`, null for a comment, a note, or an older reply. Say on a `"session"` reply that it is from the reviewer's agent session (see 3.5). `statusBy` is the reviewer name of the last thread status change. In a view, `"inView": false` means the view's version of that file and side doesn't have the thread's code (most often: a thread on a deleted line); its lines are then those of the view it was written in, `anchor.view`. A thread without `inView` may still be on a file the view doesn't show, or on lines outside every hunk.
 
 **Calls.**
 
@@ -162,6 +162,7 @@ A thread, as every call returns it:
 
 - **A viewer that starts threads in batched mode offers submit.** Without it, held comments never reach the coding agent.
 - Offer to submit one thread only while its `held` is true, and ask for no confirmation. A new comment on it is held again.
+- A reply can arrive in a batched review with no submit, and look wrong. Say why, in both cases. A reply whose `via` is `"session"` is from an agent session outside a run, which may reply to a held thread and so answer its comment: say so in the reply's head ("Coding agent · from your agent session"), in a live review too. A run may still be working on what was sent before, live or by a submit: while `runsInFlight` (`GET /api/done`, see 3.6) isn't 0 in a batched review, say that ("The coding agent is working on what was sent before. New comments are held until you submit."). A live review shows no such line.
 - Mark each held comment, and say on a thread that has one and isn't `held` that it does: its state alone doesn't.
 - While a run is busy, a submitted thread is `queued` and goes in a later run; one the run has stays `working` and goes in the next.
 - Leave `thread` out only to submit every held comment: check that you have an id before you send one.

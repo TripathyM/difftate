@@ -39,7 +39,7 @@ def ids_inside(outer):
 class WhatStaysAtTheTopOfTheWindow(unittest.TestCase):
     def test_the_theme_and_settings_buttons_are_pinned_with_the_review_header(self):
         # #289. In the pinned area, so they cover nothing, and --pinned-height counts them
-        self.assertLessEqual({"flip-theme", "open-settings", "tabs", "waiting"}, ids_inside("pinned"))
+        self.assertLessEqual({"flip-theme", "open-settings", "tabs", "waiting", "sent-before"}, ids_inside("pinned"))
 
 
 @unittest.skipUnless(shutil.which("node"), "needs node")
