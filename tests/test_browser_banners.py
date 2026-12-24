@@ -66,13 +66,24 @@ s = st.polled(s, later);""", id=WARNING["id"],
 
         self.assertEqual([w["id"] for w in warnings], ["restored-1"])
 
+    def sent_before(self, mode, runs):
+        given = answers(mode={"mode": mode, "held": []}, done=dict(answers()["done"], runsInFlight=runs))
+        return self.page(given, show="page().sentBefore")
+
+    def test_while_a_run_works_a_batched_review_says_that_it_was_sent_before(self):
+        self.assertEqual(self.sent_before("batched", 1),
+                         "The coding agent is working on what was sent before. New comments are held until you submit.")
+
+    def test_a_live_review_and_a_batched_one_with_no_run_say_nothing_of_it(self):
+        self.assertEqual([self.sent_before("live", 1), self.sent_before("batched", 0)], ["", ""])
+
     def test_before_the_first_answers_there_is_no_banner(self):
         got = run_js("page", """
 import * as st from "{STATE}";
 const page = m.pageModel(st.initialState("files"));
-console.log(JSON.stringify([page.waiting, page.warnings]));""")
+console.log(JSON.stringify([page.waiting, page.sentBefore, page.warnings]));""")
 
-        self.assertEqual(got, ["", []])
+        self.assertEqual(got, ["", "", []])
 
 
 if __name__ == "__main__":

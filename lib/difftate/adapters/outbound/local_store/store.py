@@ -4,13 +4,15 @@ committed). It plugs into the core's port for keeping the review.
 
   review.json    {"id", "branch", "base", "started"}
   events.jsonl   one line per event, only ever appended (lines.py)
+  replaced-*     what a restore replaced, a file for each
 
 The store holds no rules: it keeps every event it is given (ADR 0004).
 
 Only the watcher writes the store, and it knows every line it wrote. When the
 events file changes in a way it didn't make (the coding agent with the sandbox
-off, say), the store puts it back as it wrote it and calls on_tamper with the
-threads that the changed lines name.
+off, say), the store keeps what it finds in a file beside it, puts the events
+file back as it wrote it and calls on_tamper with the threads that the changed
+lines name and with that file.
 """
 from __future__ import annotations
 
@@ -44,13 +46,15 @@ def _now() -> str:
 
 class LocalStore:
     def __init__(self, folder: str, info: Optional[Dict[str, str]] = None,
-                 on_tamper: Optional[Callable[[List[str]], None]] = None, read_only: bool = False) -> None:
+                 on_tamper: Optional[Callable[[List[str], Optional[str]], None]] = None,
+                 read_only: bool = False) -> None:
         """The store over the review folder <folder>, which exists. <info> is
         its review.json; <on_tamper>: (the ids of the threads the changed
-        lines name) -> None."""
+        lines name, the file that holds what the restore replaced, or None
+        when there was nothing to keep) -> None."""
         self.folder = folder
         self.info = dict(info or {})
-        self.on_tamper = on_tamper or (lambda ids: None)
+        self.on_tamper = on_tamper or (lambda ids, kept: None)
         self.read_only = read_only  # looks only: never restores the file, which a watcher may be writing
         self.events_file = os.path.join(folder, EVENTS_FILE)
         self._lock = threading.Lock()
@@ -60,7 +64,7 @@ class LocalStore:
 
     @classmethod
     def open(cls, difftate_folder: str, branch: str, base: str,
-             on_tamper: Optional[Callable[[List[str]], None]] = None) -> LocalStore:
+             on_tamper: Optional[Callable[[List[str], Optional[str]], None]] = None) -> LocalStore:
         """The store of the review of <branch> against <base>, in
         <difftate_folder>/reviews/ (<git dir>/difftate): started now, or reused."""
         rid = review_id(branch, base)
@@ -166,10 +170,19 @@ class LocalStore:
             thread_ids.update(t for t in named if isinstance(t, str))
         tmp = f"{self.events_file}.{os.getpid()}.tmp"
         try:
+            kept = self._keep(found) if found else None  # first: what can't be kept isn't replaced
             with open(tmp, "wb") as f:
                 f.write(self._expected)
             os.replace(tmp, self.events_file)
         except OSError as e:
             raise CouldNotRead(f"could not restore the review: {e}") from e
         self._stat = self._stat_now()
-        self.on_tamper(sorted(thread_ids))
+        self.on_tamper(sorted(thread_ids), kept)
+
+    def _keep(self, content: bytes) -> str:
+        """<content>, in a file beside the events file; its path. The content
+        names it, so a restore tried again writes no second copy."""
+        path = os.path.join(self.folder, f"replaced-{hashlib.sha1(content).hexdigest()[:16]}.jsonl")
+        with open(path, "wb") as f:
+            f.write(content)
+        return path

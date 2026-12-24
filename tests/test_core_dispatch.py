@@ -636,6 +636,17 @@ class StoppingARun(DispatchTest):
 
         self.assertEqual(self.comments(tid)[1:], [("progress", "✅ **Done** in 1s"), ("reply", "Yes.")])
 
+    def test_stopping_tries_once_more_to_keep_an_end_the_store_could_not(self):
+        self.a_thread()
+        self.store.fails = 1
+        self.poll(FakeCodingAgent(FakeRun([[]])))
+        stop_run(self.dispatch, self.report)  # the store can't keep the end
+        self.assertEqual([r.outcome for r in Review.from_events(self.store.load()).runs()], [None])
+
+        stop_run(self.dispatch, self.report)
+
+        self.assertEqual([r.outcome for r in Review.from_events(self.store.load()).runs()], ["stopped"])
+
     def test_a_run_its_watcher_was_killed_during_is_recovered_by_the_next_watcher(self):
         tid = self.a_thread()
         self.poll(FakeCodingAgent(FakeRun([[]])))
