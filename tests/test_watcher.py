@@ -1940,5 +1940,159 @@ class BatchedReviewTest(Harness, unittest.TestCase):
         wait_for("the replied state", lambda: self.state(tid) == "replied")
 
 
+class CarriedModeTest(Harness, unittest.TestCase):
+    """A review whose mode no reviewer chose takes the mode of the review its
+    folder showed before it (GLOSSARY.md, Review mode; #394)."""
+
+    def setUp(self):
+        super().setUp()
+        git(self.repo, self.env, "commit", "-q", "-am", "Say hello")
+        git(self.repo, self.env, "branch", "same-base", "main")
+        self.release_agent()
+
+    def change_mode(self, mode="batched", folder=None):
+        return self.api("PUT", "/api/mode", {"mode": mode}, folder=folder)
+
+    def mode(self, folder=None):
+        return self.api("GET", "/api/mode", folder=folder)["mode"]
+
+    def shown(self, folder=None):
+        review = self.api("GET", "/api/review", folder=folder)
+        return review["branch"], review["base"]
+
+    def move(self, *args, folder=None):
+        """`git checkout` in <folder>, and wait for the watcher to show another review."""
+        left = self.api("GET", "/api/review", folder=folder)["id"]
+        git(folder or self.repo, self.env, "checkout", "-q", *args)
+        wait_for("another review", lambda: self.api("GET", "/api/review", folder=folder)["id"] != left)
+
+    def against(self, base):
+        """`difftate --base <base>`: the review shown is another one."""
+        run = self.difftate("--base", base)
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertEqual(self.shown()[1], base)
+
+    def assert_a_comment_is_held(self):
+        tid = self.open_thread("Why an f-string here?")["id"]
+        self.assertEqual(self.state(tid), "held")
+        time.sleep(1)  # several polls: a run would have started
+        self.assertEqual((self.state(tid), self.dispatches()), ("held", 0), "no run starts")
+        return tid
+
+    def test_the_same_branch_against_another_base_is_batched_from_its_first_answer(self):
+        self.start_watcher()
+        self.change_mode()
+
+        self.against("same-base")
+
+        self.assertEqual(self.mode(), "batched")
+        self.assert_a_comment_is_held()
+
+    def test_another_branch_checked_out_is_batched(self):
+        self.start_watcher()
+        self.change_mode()
+
+        self.move("-b", "other", "same-base")
+
+        self.assertEqual(self.mode(), "batched")
+
+    def test_a_new_commit_on_a_detached_head_is_batched(self):
+        git(self.repo, self.env, "checkout", "-q", "--detach")
+        self.start_watcher()
+        self.change_mode()
+        left = self.api("GET", "/api/review")["id"]
+        self.write("app.py", "def greet(name):\n    return f'hey {name}'\n")
+
+        git(self.repo, self.env, "commit", "-q", "-am", "Say hey")
+        wait_for("a new review", lambda: self.api("GET", "/api/review")["id"] != left)
+
+        self.assertEqual(self.mode(), "batched")
+        self.assert_a_comment_is_held()
+
+    def test_a_review_whose_mode_was_chosen_keeps_it(self):
+        self.start_watcher()
+        self.change_mode()
+        self.move("-b", "other", "same-base")
+        self.change_mode("live")
+
+        self.move("feature")
+        self.assertEqual(self.mode(), "batched")
+        self.move("other")
+        self.assertEqual(self.mode(), "live")
+
+    def test_a_live_review_hands_on_live(self):
+        self.start_watcher()
+        self.change_mode()
+        self.move("-b", "other", "same-base")  # takes batched, chooses nothing
+        self.move("feature")
+        self.change_mode("live")
+
+        self.move("other")
+
+        self.assertEqual(self.mode(), "live")
+
+    def test_it_holds_after_a_restart_between_the_two_reviews(self):
+        self.start_watcher()
+        self.change_mode()
+
+        self.assertEqual(self.difftate("restart").returncode, 0, self.terminal())
+        self.read_running_files()
+        self.against("same-base")
+
+        self.assertEqual(self.mode(), "batched")
+        self.assert_a_comment_is_held()
+
+    def test_it_holds_after_a_move_made_while_no_watcher_ran(self):
+        self.start_watcher()
+        self.change_mode()
+        self.move("-b", "other", "same-base")  # a move the watcher followed is remembered
+        self.stop_watcher()
+
+        git(self.repo, self.env, "checkout", "-q", "-b", "third", "same-base")
+        self.start_watcher()
+
+        self.assertEqual((self.shown()[0], self.mode()), ("third", "batched"))
+        self.assert_a_comment_is_held()
+
+    def test_a_left_review_that_cannot_be_read_does_not_hold_the_folder_on_it(self):
+        self.start_watcher()
+        self.change_mode()
+        left = self.api("GET", "/api/review")["id"]
+        shutil.rmtree(os.path.join(self.git_dir(self.repo), "difftate", "reviews", left))
+
+        git(self.repo, self.env, "checkout", "-q", "-b", "other", "same-base")
+
+        def moved():
+            try:
+                return self.shown()[0] == "other"
+            except urllib.error.HTTPError as e:  # the removed review, still shown: it can't be read
+                e.close()
+        wait_for("the review of other", moved)
+        self.assertEqual(self.mode(), "live", "what the removed review's mode was, nothing can say")
+
+    def test_a_review_another_folder_shows_keeps_its_mode(self):
+        worktree = os.path.join(self.tmp, "wt-detached")
+        git(self.repo, self.env, "worktree", "add", "-q", "--detach", worktree, "main")
+        self.start_watcher()
+        self.change_mode()
+        self.assertEqual(self.mode(worktree), "live")
+        shared = self.api("GET", "/api/review", folder=worktree)["id"]
+
+        self.move("--detach", "main")  # the same commit: the review the worktree shows
+
+        self.assertEqual(self.api("GET", "/api/review")["id"], shared)
+        self.assertEqual((self.mode(worktree), self.mode()), ("live", "live"))
+
+    def test_another_folders_mode_is_never_taken(self):
+        self.start_watcher()
+        self.change_mode()
+        worktree = self.add_worktree("wt-one")
+
+        self.assertEqual(self.mode(worktree), "live", "a folder's first review is live")
+        self.move("-b", "wt-two", "same-base", folder=worktree)
+        self.assertEqual(self.mode(worktree), "live")
+        self.assertEqual(self.mode(), "batched")
+
+
 if __name__ == "__main__":
     unittest.main()
