@@ -286,7 +286,7 @@ PAGE_FILES = {
        for name in ("actions", "api", "banners", "claims", "conversation", "cursor", "diff_rows", "dom", "draw_claims", "draw_conversation",
                     "draw_files", "draw_header", "draw_markdown", "draw_place", "draw_settings", "draw_threads", "draw_toasts",
                     "draw_tree", "draw_views", "draw_vim", "drafts", "file_tree", "files_changed", "focus", "frames", "held_open", "highlight", "keymap", "keys", "long_threads", "main",
-                    "markdown", "marked_picture", "page", "picker", "poll", "reach", "scroll", "settings", "state", "submit", "tabs", "threads",
+                    "markdown", "marked_picture", "page", "picker", "poll", "reach", "reading_place", "scroll", "settings", "state", "submit", "tabs", "threads",
                     "toasts", "unread", "views", "vim", "words")},
 }
 # The core's errors, as HTTP statuses. A bad view is the request's fault (400),

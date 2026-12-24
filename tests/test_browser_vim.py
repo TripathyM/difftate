@@ -40,6 +40,7 @@ const screen = {
   isShown: () => !OFF,
   isThreadShown: () => !SCROLLED_AWAY,
   fileInView: () => "a.py",
+  toTop: (path) => note("toTop", path),
   halfScreen: () => 3,
   reveal: (target) => note("reveal", target),
   scrollLines: (n) => note("scrollLines", n),

@@ -313,5 +313,23 @@ class Batched(ClaimThreads):
                                   "comments": ["About Greets in an f-string"]}])
 
 
+class ClosingFromTheDeskCheck(ClaimThreads):
+    def test_resolved_its_card_folds_under_its_ac_at_once_and_reopened_it_reads_open(self):
+        steps = """
+import { setStatus } from "{ACTIONS}";
+const patched = { ...use, api: async (method, path, payload) => (method === "PATCH"
+  ? { id: "a", status: payload.status, statusBy: "Ada" } : { id: s.server.review.id }) };
+const card = () => { const t = claim(1).threads[0]; return [t.folded, t.labels.map((l) => l.text), claim(1).count]; };
+const before = card();
+await setStatus(patched, "a", "resolved");
+const resolved = card();
+await setStatus(patched, "a", "open");"""
+
+        got = self.page("[before, resolved, card()]", steps,
+                        given=poll([claim_thread("a", "Greets in an f-string")]))
+
+        self.assertEqual(got, [[False, ["Waiting"], 1], [True, ["Resolved by Ada"], 1], [False, ["Open"], 1]])
+
+
 if __name__ == "__main__":
     unittest.main()
