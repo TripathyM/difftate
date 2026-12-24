@@ -80,18 +80,77 @@ def difftate_home():
     return os.environ.get("DIFFTATE_HOME") or os.path.join(os.path.expanduser("~"), ".difftate")
 
 
-def bind_review(store, code, history, about):
-    """One review: the core's use cases with its ports bound (functools.partial),
-    for the review API and Dispatch. <about> is the review's {"id", "branch",
-    "base"}.
+class OpenReview:
+    """What every folder on one review shares. A second store would take what
+    the first one writes for a change from outside difftate, and put its own
+    lines back over it."""
+
+    def __init__(self, store):
+        self.store = store
+        self.notes = NotesInProgress()  # the notes that aren't final yet
+        # {thread id: its queued note}: one folder's run queues a thread, another's may pick it up
+        self.queued = {}
+        self.lock = threading.Lock()
+        self.recovered = False  # whether the runs a killed watcher left on it were ended
+        self.folders = set()  # the folders that have it open
+
+    def recover_once(self, history):
+        """A run that never ended was left by a killed watcher only when the
+        review is first opened: later, it may be another folder's run."""
+        with self.lock:
+            if self.recovered:
+                return []
+            failed = recover_runs(self.store, self.notes, history)
+            self.recovered = True
+            return failed
+
+
+class OpenReviews:
+    """One OpenReview for each review that a folder of this process has open,
+    kept while one of those folders does."""
+
+    def __init__(self):
+        self._open = {}  # (reviews folder, branch, base): its OpenReview
+        self._lock = threading.Lock()
+
+    def take(self, folder, cwd, branch, base, on_tamper):
+        """The review of <branch> against <base> kept in <folder>, for the
+        checked-out folder <cwd>. <on_tamper> is used when no other folder has
+        it open."""
+        key = (folder, branch, base)
+        with self._lock:
+            if key not in self._open:
+                self._open[key] = OpenReview(STORE.open(folder, branch, base, on_tamper=on_tamper))
+            self._open[key].folders.add(cwd)
+            return self._open[key]
+
+    def close_folder(self, cwd):
+        """The checked-out folder <cwd> is served no more. A review no other
+        folder has open is read again by the next one that opens it."""
+        with self._lock:
+            for key, opened in list(self._open.items()):
+                opened.folders.discard(cwd)
+                if not opened.folders:
+                    del self._open[key]
+
+
+OPEN_REVIEWS = OpenReviews()
+
+
+def bind_review(store, code, history, about, common=None):
+    """One review as one folder sees it: the core's use cases with its ports
+    bound (functools.partial), for the review API and Dispatch. <common> is
+    what all folders on the review have in common, <store> included (None: this is the
+    only one); <code> and <history> are this folder's. <about> is the review's
+    {"id", "branch", "base"}.
 
     The review API serves each request on its own thread while Dispatch runs,
     and a use case reads the store, decides and appends: so the use cases that
     keep something run one at a time on a review, or two could decide on the
     same events. Reading the changeset, the checkout or the commit messages
     keeps nothing, so it doesn't wait."""
-    notes = NotesInProgress()  # the notes that aren't final yet, this review's
-    lock = threading.Lock()
+    common = common or OpenReview(store)
+    notes, lock = common.notes, common.lock
 
     def one_at_a_time(use_case, *ports):
         bound = functools.partial(use_case, *ports)
@@ -111,6 +170,7 @@ def bind_review(store, code, history, about):
 
     return SimpleNamespace(
         about=about,
+        queued=common.queued,
         # For reviewing (the review API)
         list_threads=one_at_a_time(list_threads, store, notes, code),
         open_thread=one_at_a_time(open_thread, store, notes, code, history),
@@ -140,21 +200,23 @@ def bind_review(store, code, history, about):
         commit_messages=functools.partial(commit_messages, code),
         start_run=one_at_a_time(start_run, store, notes, history),
         end_run=one_at_a_time(end_run, store, notes, history),
-        recover_runs=one_at_a_time(recover_runs, store, notes, history),
+        recover_runs=functools.partial(common.recover_once, history),
     )
 
 
 def open_review(folder, cwd, branch, base, on_tamper):
-    """The review of <branch> against <base>, kept in <folder>, with every
-    line of its review history saying which review it came from."""
-    store = STORE.open(folder, branch, base, on_tamper=on_tamper)
-    about = store.review()
+    """The review of <branch> against <base>, kept in <folder>, as the
+    checked-out folder <cwd> sees it, with every line of its review history
+    saying which review it came from."""
+    opened = OPEN_REVIEWS.take(folder, cwd, branch, base, on_tamper)
+    about = opened.store.review()
     repo = {"path": os.path.realpath(cwd), "remote": REPOSITORY.remote_url(cwd)}
     history = REVIEW_HISTORY({"repo": repo, "branch": branch, "base": base, "review": about["id"]},
                              os.path.join(difftate_home(), "history"))
     # The snapshots of a review whose folder was removed can go
     REPOSITORY.forget_kept_snapshots(cwd, STORE.review_ids(folder))
-    return bind_review(store, CODE_READER(cwd, base, branch, about["id"]), history, about)
+    code = CODE_READER(cwd, base, branch, about["id"])
+    return bind_review(opened.store, code, history, about, opened)
 
 
 def read_agent_list():
@@ -283,11 +345,11 @@ def start_watcher(args):
 
 def loop(review, coding_agent):
     report = REPORTER()
-    dispatch = Dispatch(review)
+    dispatch = Dispatch(review, queued=review.queued)
     coding_agent = coding_agent.for_review(lambda: dispatch.review.read_agent_override())
 
     def switch_review(review):
-        dispatch.review = review
+        dispatch.review, dispatch.queued = review, review.queued
 
     def busy():
         """A run holds the review, or the last run's end isn't kept yet (poll)."""
@@ -346,6 +408,7 @@ def wiring():
         need_view=REPOSITORY.need_view,
         review_branch=REPOSITORY.review_branch,
         open_review=open_review,
+        close_folder=OPEN_REVIEWS.close_folder,
         shown_view=shown_view,
         review_api=review_api,
         loop=loop,

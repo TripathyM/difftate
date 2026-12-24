@@ -47,7 +47,7 @@ class FolderEntry:
         self.folder = found.reviews  # its reviews' folder
         self.base = base
         self.agent = agent
-        self.on_tamper = on_tamper  # called with this entry and the threads restored
+        self.on_tamper = on_tamper  # called with the reviews folder, the threads restored, the review and what was replaced
         self.lock = threading.RLock()  # one thing at a time on the entry: a poll, a switch, a stop
         self.shown = None  # the view viewers show (a ShownView)
         self.review = None  # the review it serves now
@@ -74,8 +74,11 @@ class FolderEntry:
         before, or the store's."""
         key = (branch, base)
         if key not in self.reviews:
-            self.reviews[key] = self.wiring.open_review(self.folder, self.root, branch, base,
-                                                        lambda thread_ids: self.on_tamper(self, thread_ids, key))
+            # Not about this entry: another folder's entry may share the review
+            on_tamper, folder = self.on_tamper, self.folder
+            self.reviews[key] = self.wiring.open_review(
+                folder, self.root, branch, base,
+                lambda thread_ids, kept: on_tamper(folder, thread_ids, key, kept))
         return self.reviews[key]
 
     def warn(self, text, key=None):
@@ -312,6 +315,7 @@ class Watcher:
                     del self._tops[path]
                 print(f"{entry.root} is gone: no longer served")
                 entry.stop(False)
+                self.wiring.close_folder(entry.root)
                 self.remember()
         return True
 
@@ -348,7 +352,11 @@ class Watcher:
         entry.shown_elsewhere = self.shown_elsewhere  # asked as it starts
         if self.log:
             self.log.about(entry.label)
-        entry.start("")
+        try:
+            entry.start("")
+        except BaseException:
+            self.wiring.close_folder(entry.root)  # never served: it keeps no review open
+            raise
         entry.gone = self.check_gone
         entry.served_elsewhere = self.served_elsewhere
         entry.on_new_review = self.remember
@@ -374,15 +382,21 @@ class Watcher:
         while not self.stopping.wait(0.5):
             pass
 
-    def tampered(self, entry, thread_ids, key=None):
-        """The stored review of <entry> was changed outside difftate: say so in
-        its log lines, and tell its run in progress. No other entry is told."""
+    def tampered(self, folder, thread_ids, key, kept=None):
+        """The stored review <key> of the reviews in <folder> was changed
+        outside difftate: say so in the log, to the viewers of every entry
+        that has it open and to their runs in progress. No other entry is
+        told. <kept>: the file that holds what the restore replaced."""
         names = ", ".join(t[:8] for t in thread_ids) or "no thread named"
         text = f"The stored review was changed outside difftate ({names}): restored it"
+        if kept:
+            text += f" (what it replaced is in {kept})"
         print(f"Warning: {text[0].lower()}{text[1:]}")
-        entry.warn(text, key)
-        if entry.loop:
-            entry.loop.warn_tampered(thread_ids)
+        for entry in list(self.folders.values()):
+            if entry.folder == folder and key in entry.reviews:
+                entry.warn(text, key)
+                if entry.loop:
+                    entry.loop.warn_tampered(thread_ids)
 
     def stop(self, say=True):
         """Stop every entry's run and every process it started, then the API."""

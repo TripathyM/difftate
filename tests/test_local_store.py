@@ -56,9 +56,14 @@ class TheLocalStore(unittest.TestCase):
         self.today_file = os.path.join(self.today_folder, "events.jsonl")
         self.folder = os.path.join(self.tmp, "git", "difftate")
         self.warnings = []
+        self.replaced = []  # for each warning, the file that holds what the restore replaced
+
+    def tampered(self, thread_ids, kept):
+        self.warnings.append(thread_ids)
+        self.replaced.append(kept)
 
     def open_store(self, base="main"):
-        return LocalStore.open(self.folder, branch="feature", base=base, on_tamper=self.warnings.append)
+        return LocalStore.open(self.folder, branch="feature", base=base, on_tamper=self.tampered)
 
     def events_file(self, store):
         return os.path.join(store.folder, "events.jsonl")
@@ -236,7 +241,7 @@ class TheLocalStore(unittest.TestCase):
     # ── Lines it didn't write ────────────────────────────────────────────────
     def test_lines_the_store_didnt_write_are_restored_and_reported(self):
         shutil.copytree(self.today_folder, os.path.join(self.folder, "copy"))
-        store = LocalStore(os.path.join(self.folder, "copy"), on_tamper=self.warnings.append)
+        store = LocalStore(os.path.join(self.folder, "copy"), on_tamper=self.tampered)
         events = store.load()
         kept = read(self.events_file(store))
         moved, general, outdated = self.threads
@@ -275,6 +280,30 @@ class TheLocalStore(unittest.TestCase):
         self.assertEqual(store.load(), [ThreadOpened("t1", None, TIME)])
         self.assertEqual(read(self.events_file(store)), kept)
         self.assertEqual(self.warnings, [["t1"]])
+
+    def test_what_each_restore_replaces_is_kept_beside_the_review(self):
+        store = self.open_store()
+        store.append([ThreadOpened("t1", None, TIME)])
+        theirs = [b"written by someone else\n", b"and again\n"]
+
+        for content in theirs:
+            with open(self.events_file(store), "wb") as f:
+                f.write(content)
+            store.load()
+
+        self.assertEqual([read(path) for path in self.replaced], theirs)
+        self.assertEqual({os.path.dirname(path) for path in self.replaced}, {store.folder})
+        self.assertEqual(store.load(), [ThreadOpened("t1", None, TIME)])
+
+    def test_a_restore_of_a_deleted_events_file_has_nothing_to_keep(self):
+        store = self.open_store()
+        store.append([ThreadOpened("t1", None, TIME)])
+        os.remove(self.events_file(store))
+
+        store.load()
+
+        self.assertEqual(self.replaced, [None])
+        self.assertEqual(sorted(os.listdir(store.folder)), ["events.jsonl", "review.json"])
 
     def test_a_file_touched_but_unchanged_is_not_reported(self):
         store = self.open_store()
