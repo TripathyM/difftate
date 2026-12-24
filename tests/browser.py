@@ -18,8 +18,8 @@ const noticeOf = (page) => toastText(page, (t) => t.id === "notice");
 def run_js(module, body):
     """Run <body> in node with web/<module>.js imported as m; "{DIFF}",
     "{STATE}", "{API}", "{DRAFTS}", "{ACTIONS}", "{PAGE}", "{POLL}", "{FILES}", "{SETTINGS}",
-    "{PICKER}" and "{UNREAD}" in it name web/diff.js and web/state.js, api.js, drafts.js,
-    actions.js, page.js, poll.js, files_changed.js, settings.js, picker.js and unread.js. <body> may use TOASTED's functions, and prints
+    "{PICKER}", "{UNREAD}" and "{LONG}" in it name web/diff.js and web/state.js, api.js, drafts.js,
+    actions.js, page.js, poll.js, files_changed.js, settings.js, picker.js, unread.js and long_threads.js. <body> may use TOASTED's functions, and prints
     JSON: what it printed."""
     path = "file://" + os.path.join(WEB, module + ".js")
     for name, other in (("DIFF", "diff.js"), ("STATE", "state.js"),
@@ -27,7 +27,7 @@ def run_js(module, body):
                         ("ACTIONS", "actions.js"), ("PAGE", "page.js"),
                         ("POLL", "poll.js"), ("FILES", "files_changed.js"),
                         ("SETTINGS", "settings.js"), ("PICKER", "picker.js"),
-                        ("UNREAD", "unread.js")):
+                        ("UNREAD", "unread.js"), ("LONG", "long_threads.js")):
         body = body.replace(f'"{{{name}}}"', json.dumps("file://" + os.path.join(WEB, other)))
     script = f"import * as m from {json.dumps(path)};\n{TOASTED}{body}"
     run = subprocess.run(["node", "--input-type=module", "-e", script], capture_output=True, text=True, timeout=30)

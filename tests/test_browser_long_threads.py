@@ -125,3 +125,48 @@ console.log(JSON.stringify(cards.map((c) => [c.comments.map((x) => x.id), c.more
     def test_a_long_thread_collapses_in_conversation_and_under_its_lines_in_files_changed(self):
         self.assertEqual(self.comments_of_cards("conversation"), [[["r1", "r5"], 3]])
         self.assertEqual(self.comments_of_cards("files"), [[["r1", "r5"], 3]])
+
+
+@unittest.skipUnless(shutil.which("node"), "needs node")
+class ALongThreadAPollAddsTo(unittest.TestCase):
+    """What a poll brings hides nothing the reviewer has on the tab (#400): the bar takes it in
+    when the tab is opened again."""
+
+    def page(self, thread, steps, show):
+        """As ALongThread's, with what the page keeps after every change (main.js)."""
+        keep = "const shownNow = () => { s = longs.keepShown(s); };\nshownNow();\n"
+        body = HARNESS.replace("THREAD", json.dumps(thread)).replace("ANSWERS", json.dumps(answers(threads=[thread])))
+        return run_js("threads", f'const longs = await import("{{LONG}}");\n{body}{keep}'
+                                 f"{steps}\nconsole.log(JSON.stringify({show}));")
+
+    def replied_again(self):
+        more = SIX + [comment("c7"), comment("c8", "agent")]
+        return f"poll({{ comments: {json.dumps(more)} }}); shownNow();"
+
+    def test_a_newer_reply_hides_no_comment_that_was_shown(self):
+        got = self.page(long_thread(*SIX), self.replied_again(), "[ids(), card().more.count]")
+
+        self.assertEqual(got, [["c1", "c6", "c7", "c8"], 4])
+
+    def test_a_thread_that_gets_long_gets_no_bar(self):
+        got = self.page(long_thread(*SIX[:3]), self.replied_again(), "[ids().length, card().more]")
+
+        self.assertEqual(got, [8, None])
+
+    def test_the_bar_takes_it_in_when_the_tab_is_opened_again(self):
+        steps = (self.replied_again()
+                 + ' s = st.showTab(s, "conversation"); shownNow(); s = st.showTab(s, "files"); shownNow();')
+
+        got = self.page(long_thread(*SIX), steps, "[ids(), card().more.count]")
+
+        self.assertEqual(got, [["c1", "c8"], 6])
+
+    def test_a_bar_that_went_while_the_reviewer_wrote_stays_away(self):
+        steps = """
+const key = drafts.replyKey(thread.id);
+s = drafts.typeIn(s, key, "Mine"); shownNow();
+s = drafts.dropBox(s, key); shownNow();"""
+
+        got = self.page(long_thread(*SIX), steps, "[ids().length, card().more]")
+
+        self.assertEqual(got, [6, None])
