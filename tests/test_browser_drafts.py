@@ -268,6 +268,26 @@ await m.setStatus(use, "a/b", "dismissed");""", show="calls")
             ["PATCH", "/api/threads/t1/status", {"status": "open"}], "refresh",
             ["PATCH", "/api/threads/a%2Fb/status", {"status": "dismissed"}], "refresh"])
 
+    def test_a_new_status_shows_from_the_answer_before_the_review_is_read_again(self):
+        got = self.run_page("""
+const { pageModel } = await import("{PAGE}");
+const id = s.server.threads[0].id;
+const api = use.api;
+use.api = async (method, path, payload) => {
+  await api(method, path, payload);
+  return method === "PATCH" ? { id, status: payload.status, statusBy: "Test" } : s.server.review;
+};
+const card = () => {
+  const t = s.server.threads.find((t) => t.id === id);
+  return [t.status, t.statusBy, t.state, t.held, t.comments.some((c) => c.held)];
+};
+const seen = [];
+use.refresh = async () => seen.push(card());
+await m.setStatus(use, id, "resolved");
+await m.setStatus(use, id, "open");""", show="seen")
+
+        self.assertEqual(got, [["resolved", "Test", None, False, False], ["open", "Test", "open", False, False]])
+
     def test_a_refused_status_change_says_why_on_its_thread_until_one_is_taken(self):
         got = self.run_page("""
 import { ApiError } from "{API}";
