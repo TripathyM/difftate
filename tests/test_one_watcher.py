@@ -377,6 +377,94 @@ class TwoWorktrees(Harness, unittest.TestCase):
         self.assertEqual(theirs, self.in_worktree("GET", "/api/threads")[0]["id"])
 
 
+class ABranchMovingBetweenFolders(Harness, unittest.TestCase):
+    """The repository starts on "feature" and moves to main; a worktree then
+    takes "feature"."""
+
+    def setUp(self):
+        super().setUp()
+        git(self.repo, self.env, "commit", "-q", "-am", "Say hello")
+        self.worktree = os.path.join(self.tmp, "wt")
+
+    def shows(self, folder, branch):
+        wait_for(f"the review of {branch} in {folder}",
+                 lambda: self.api("GET", "/api/review", folder=folder)["branch"] == branch)
+
+    def move_to_the_worktree(self):
+        """The repository leaves "feature" for main, and a worktree takes it."""
+        git(self.repo, self.env, "checkout", "-q", "main")
+        git(self.repo, self.env, "worktree", "add", "-q", self.worktree, "feature")
+
+    def move_back(self):
+        git(self.worktree, self.env, "checkout", "-q", "--detach")
+        git(self.repo, self.env, "checkout", "-q", "feature")
+        self.shows(self.repo, "feature")
+
+    def mode_and_bodies(self, folder):
+        return (self.api("GET", "/api/mode", folder=folder)["mode"],
+                [c["body"] for t in self.api("GET", "/api/threads", folder=folder) for c in t["comments"]])
+
+    def test_what_one_folder_writes_is_there_when_another_takes_the_branch_back(self):
+        self.start_watcher()
+        self.move_to_the_worktree()
+        self.shows(self.worktree, "feature")
+        self.api("PUT", "/api/mode", {"mode": "batched"}, folder=self.worktree)
+        self.api("POST", "/api/threads", {"body": "Why hello?"}, folder=self.worktree)
+
+        self.move_back()
+
+        self.assertEqual(self.mode_and_bodies(self.repo), ("batched", ["Why hello?"]))
+        git(self.repo, self.env, "checkout", "-q", "main")
+        git(self.worktree, self.env, "checkout", "-q", "feature")
+        self.shows(self.worktree, "feature")
+        self.assertEqual(self.mode_and_bodies(self.worktree), ("batched", ["Why hello?"]))
+        self.assertNotIn("changed outside difftate", self.terminal())
+
+    def test_a_folder_that_takes_the_branch_during_a_run_shares_the_run_and_its_notes(self):
+        self.start_watcher()
+        first = self.open_thread("Why an f-string here?")["id"]
+        wait_for("a working note", lambda: self.note(first, "progress", "Working"))
+        second = self.open_thread("Rename greet?", line=1)["id"]
+        wait_for("a queued note", lambda: self.note(second, "queued"))
+
+        self.move_to_the_worktree()
+
+        def in_worktree():
+            return {t["id"]: t for t in self.api("GET", "/api/threads", folder=self.worktree)}
+
+        self.assertEqual(in_worktree()[first]["state"], "working", "the run is still in progress")
+        self.assertEqual([c["kind"] for c in in_worktree()[first]["comments"]], ["comment", "progress"])
+        self.release_agent()
+        wait_for("both replied", lambda: all(t["state"] == "replied" for t in in_worktree().values()))
+        for tid in (first, second):  # the queued note became the second run's progress note
+            comments = in_worktree()[tid]["comments"]
+            self.assertEqual([c["kind"] for c in comments], ["comment", "progress", "reply"])
+            wait_for("the run's last line", lambda: in_worktree()[tid]["comments"][1]["body"].startswith("✅ **Done** in "))
+        self.assertNotIn("changed outside difftate", self.terminal())
+
+    def test_a_review_that_no_served_folder_has_open_is_read_again(self):
+        self.start_watcher()
+        worktree = self.add_worktree("other")  # only the worktree ever shows its review
+        review = self.api("GET", "/api/review", folder=worktree)
+        self.api("PUT", "/api/mode", {"mode": "batched"}, folder=worktree)  # no run
+        self.api("POST", "/api/threads", {"body": "Why hey?"}, folder=worktree)
+        listed = f'"{os.path.realpath(worktree)}"'
+        git(self.repo, self.env, "worktree", "remove", "--force", worktree)
+        folders = os.path.join(self.difftate_home, "folders.json")  # written once the folder is dropped
+        wait_for("the folder to drop out", lambda: listed not in read(folders))
+        events = os.path.join(self.repo, ".git", "difftate", "reviews", review["id"], "events.jsonl")
+        with open(events) as f:
+            text = f.read()
+        with open(events, "w") as f:  # while no folder has it: no copy in memory to hold against it
+            f.write(text.replace("Why hey?", "Why not?"))
+
+        git(self.repo, self.env, "checkout", "-q", "other")
+        self.shows(self.repo, "other")
+
+        self.assertEqual(self.mode_and_bodies(self.repo), ("batched", ["Why not?"]))
+        self.assertNotIn("changed outside difftate", self.terminal())
+
+
 class Restarting(Harness, unittest.TestCase):
     def setUp(self):
         super().setUp()
@@ -524,30 +612,33 @@ def git(repo, env, *args):
     subprocess.run(["git", "-C", repo, *args], check=True, capture_output=True, env=env)
 
 
-class TamperingIsRoutedToTheEntryWhoseReviewWasTampered(unittest.TestCase):
+class TamperingIsRoutedToTheEntriesThatHaveTheReview(unittest.TestCase):
     """The watcher's own wiring, on fakes: no process, no git."""
+
+    KEY = ("feature", "main")
 
     def watcher(self):
         warned = []
         watcher = Watcher({"interval": 1}, SimpleNamespace())
 
-        def entry(name):
+        def entry(name, reviews=None):
             loop = SimpleNamespace(warn_tampered=lambda ids, name=name: warned.append((name, list(ids))))
-            made = FolderEntry(SimpleNamespace(), SimpleNamespace(root="/" + name, reviews="/" + name), "main", None,
-                               watcher.tampered)
-            made.loop = loop
+            made = FolderEntry(SimpleNamespace(), SimpleNamespace(root="/" + name, reviews=reviews or "/" + name),
+                               "main", None, watcher.tampered)
+            made.loop, made.key, made.reviews = loop, self.KEY, {self.KEY: None}
+            watcher.folders["/" + name] = made
             return made
 
         return watcher, entry, warned
 
-    def test_only_the_entry_whose_review_was_tampered_is_warned(self):
+    def test_only_the_entries_that_have_the_tampered_review_are_warned(self):
         watcher, entry, warned = self.watcher()
-        first, second = entry("first"), entry("second")
-        watcher.folders = {"/a": first, "/b": second}
+        entry("first"), entry("second"), entry("worktree", reviews="/second")
+        entry("elsewhere", reviews="/second").reviews = {("other", "main"): None}
 
-        watcher.tampered(second, ["abcdef123456"])
+        watcher.tampered("/second", ["abcdef123456"], self.KEY)
 
-        self.assertEqual(warned, [("second", ["abcdef123456"])])
+        self.assertEqual(warned, [("second", ["abcdef123456"]), ("worktree", ["abcdef123456"])])
 
     def test_a_branch_is_served_elsewhere_only_by_another_folder_of_the_same_repository(self):
         branches = {"/a": "feature", "/b": "feature", "/c": "other", "/d": "feature"}
@@ -568,22 +659,26 @@ class TamperingIsRoutedToTheEntryWhoseReviewWasTampered(unittest.TestCase):
     def test_an_entry_with_no_loop_yet_is_not_an_error(self):
         watcher, _, warned = self.watcher()
 
-        watcher.tampered(FolderEntry(SimpleNamespace(), SimpleNamespace(root="/a", reviews="/a"), "main", None, None),
-                         ["abcdef123456"])
+        made = FolderEntry(SimpleNamespace(), SimpleNamespace(root="/a", reviews="/a"), "main", None, None)
+        made.reviews = {self.KEY: None}
+        watcher.folders["/a"] = made
+
+        watcher.tampered("/a", ["abcdef123456"], self.KEY)
 
         self.assertEqual(warned, [])
 
     def test_the_warning_is_kept_with_the_review_it_is_about_with_an_id_and_a_time(self):
         watcher, entry, _ = self.watcher()
         first = entry("first")
-        first.key = ("feature", "main")
-        watcher.tampered(first, ["abcdef123456", "123456abcdef"])
-        watcher.tampered(first, [], ("other", "main"))
+        first.reviews[("other", "main")] = None
+        watcher.tampered("/first", ["abcdef123456", "123456abcdef"], self.KEY, "/kept/replaced.jsonl")
+        watcher.tampered("/first", [], ("other", "main"))
 
         (warning,) = first.shown_warnings()
         self.assertEqual(set(warning), {"id", "time", "text"})
         self.assertIn("changed outside difftate", warning["text"])
         self.assertIn("abcdef12", warning["text"])
+        self.assertIn("/kept/replaced.jsonl", warning["text"])
         self.assertRegex(warning["time"], r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d")
         first.key = ("other", "main")
         self.assertEqual(len(first.shown_warnings()), 1, "the other review has its own")

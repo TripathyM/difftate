@@ -248,9 +248,9 @@ class Dispatch:
     review    the review's use cases it works on (bound by the watcher); it
               changes only between runs
     run       the run in progress, or None
-    queued    {thread id: its queued note}, for queued notes not yet picked up.
-              Thread ids are unique across reviews, so it outlasts a review
-              switch
+    queued    {thread id: its queued note}, for the review's queued notes not
+              yet picked up. It is the review's: a switch brings the other
+              review's
     unended   a run whose end the store couldn't keep: () -> True once kept
     warned    the last warning about the store, so it isn't repeated every poll
     """

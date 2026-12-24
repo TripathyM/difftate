@@ -66,8 +66,13 @@ class Wiring:
     base(cwd, given): the review's base; raises the core's NotFound.
     need_view(cwd, view): <view>, once it is a view; raises NotFound.
     review_branch(cwd, base): what the review is of, or None with no commit.
-    open_review(folder, cwd, branch, base, on_tamper): one review, its use
-        cases bound; raises the core's CouldNotRead, or OSError.
+    open_review(folder, cwd, branch, base, on_tamper): one review as the
+        checked-out folder <cwd> sees it, its use cases bound. Folders that
+        open the same one share what it keeps; on_tamper(thread_ids, kept) is
+        the first one's (see LocalStore). Raises the core's CouldNotRead, or
+        OSError.
+    close_folder(cwd): the folder <cwd> is served no more: its reviews are
+        forgotten, unless another folder has them open.
     shown_view(view, check, on_switch): the view viewers show of a review.
     review_api(folders, home, on_stop): the review API (not started), with its
         running files and token in <home>, serving what folders(folder, base)
@@ -94,6 +99,7 @@ class Wiring:
     need_view: Callable[[str, Any], str]
     review_branch: Callable[[str, str], Optional[str]]
     open_review: Callable[..., Any]
+    close_folder: Callable[[str], None]
     shown_view: Callable[..., Any]
     review_api: Callable[..., Any]
     loop: Callable[[Any, Any], Loop]
