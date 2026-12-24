@@ -8,14 +8,15 @@ from browser import run_js
 
 # A button drawn with data-focus <focus>. ringed: it matches :focus-visible as the focus arrives
 BUTTON = """
-const button = (focus, { ringed = false, pressed = null, tag = "button" } = {}) => ({
+const button = (focus, { ringed = false, pressed = null, tag = "button", dialog = false } = {}) => ({
+  closest: () => (dialog ? {} : null),
   dataset: focus ? { focus } : {},
   getAttribute: (name) => (name === "aria-pressed" ? pressed : null),
   matches: (selector) => (selector === ":focus-visible" ? ringed : selector.split(", ").includes(tag)),
 });
 const reach = m.keyboardReach();
 // The redraw: <node> has the focus, <drawn> is in its place after, and takes it with the keyboard's ring
-const redraw = (node, drawn) => { const was = reach.held(node); reach.arrived(drawn); reach.gaveBack(was, drawn); };
+const redraw = (node, drawn) => { const was = reach.beforeRedraw(node); reach.arrived(drawn); reach.afterRedraw(was, drawn); };
 const out = (...of) => console.log(JSON.stringify(of));"""
 
 
@@ -53,6 +54,20 @@ redraw(tabbed, drawn);
 out(reach.has(drawn), reach.blocks(" ", drawn), reach.blocks("Enter", drawn));""")
 
         self.assertEqual(got, [False, True, True])
+
+    def test_a_dialog_that_hands_the_focus_back_does_not_make_a_clicked_button_reached(self):
+        got = self.run_reach("""
+const through = (first) => {
+  const node = button("mode:live", { ringed: first });
+  reach.arrived(node);
+  reach.arrived(button(null, { dialog: true, ringed: true }));
+  node.matches = button("mode:live", { ringed: true }).matches; // back after Escape, with the ring
+  reach.arrived(node);
+  return reach.has(node);
+};
+out(through(false), through(true));""")
+
+        self.assertEqual(got, [False, True])
 
     def test_a_toggle_the_reviewer_pressed_with_the_keyboard_can_be_pressed_again(self):
         got = self.run_reach("""
