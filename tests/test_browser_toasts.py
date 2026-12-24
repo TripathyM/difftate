@@ -149,6 +149,37 @@ s = st.closeToast(st.refused(s, "no such view"), "refused");""", address="files"
 
         self.assertEqual(said, [])
 
+    def moved(self, was, now, steps=""):
+        """The toasts once a poll answers another review: <was> and <now> are each review's (branch,
+        base, mode), with <steps> between the two polls."""
+        def poll(branch, base, mode):
+            return json.dumps(answers(threads=[], review=dict(answers()["review"], id=f"{branch}-{base}", branch=branch, base=base),
+                                      mode={"mode": mode, "held": []}))
+        return self.toasts(f"""
+s = st.polled(st.initialState("files"), {poll(*was)});
+{steps}
+s = st.polled(s, {poll(*now)});""")
+
+    def test_another_review_under_the_page_is_an_info_toast_naming_it_and_its_mode(self):
+        said = self.moved(("demo-languages", "main", "batched"), ("demo-languages", "same-base", "batched"))
+
+        self.assertEqual(said, [["notice", "info", "Now showing demo-languages → same-base, another review. "
+                                                   "It is batched, as the last one was."]])
+
+    def test_another_review_in_another_mode_says_only_its_own(self):
+        said = self.moved(("feature", "main", "batched"), ("other", "main", "live"))
+
+        self.assertEqual(said, [["notice", "info", "Now showing other → main, another review. It is live."]])
+
+    def test_what_was_said_of_the_review_left_goes_with_it(self):
+        said = self.moved(("feature", "main", "live"), ("other", "main", "live"),
+                          steps='s = st.refused(st.noted(s, "Export copied"), "no");')
+
+        self.assertEqual(said, [["notice", "info", "Now showing other → main, another review. It is live, as the last one was."]])
+
+    def test_the_same_review_polled_again_says_nothing_of_it(self):
+        self.assertEqual(self.moved(("feature", "main", "live"), ("feature", "main", "batched")), [])
+
     def timed(self, steps):
         """What happens as the toasts shown change: <steps> calls shown([[id, kind, text]]) and
         pass(ms); gives [[ms, id]] for each toast whose time was up."""
