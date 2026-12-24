@@ -33,11 +33,14 @@ _Avoid_: setting, flag
 The review mode in which each comment is dispatched as soon as the reviewer writes it.
 
 **Batched**:
-The review mode in which comments are held until the reviewer submits the review, like a pending review on a pull request.
+The review mode in which each new comment is held until the reviewer submits, like a pending review on a pull request.
 _Avoid_: draft, pending
 
+**Held comment**:
+A reviewer's comment in a batched review that waits for a submit: no run has been sent it, and no submit covers it. No run is shown it. A thread a run is working on, or one that still waits with a comment submitted before, keeps that state and says it has a held comment. On a resolved or dismissed thread it is neither listed nor sent, and it is held again when the thread is opened.
+
 **Submit**:
-The reviewer sends a batched review's held threads to the coding agent, as one run: all of them, or one thread alone, which leaves the others held. Changing a review from batched to live submits them all.
+The reviewer sends a batched review's held comments to the coding agent, as one run: all of them, or one thread's alone, which leaves the others held. A submit sends what was held when it was made, and nothing else: what is sent can't be taken back. Changing a review from batched to live submits them all.
 _Avoid_: publish, send, finish
 
 **Done**:
@@ -84,7 +87,7 @@ Open, resolved or dismissed. Only a reviewer changes it.
 _Avoid_: state (that is where the thread stands in the loop)
 
 **Thread state**:
-Where an open thread stands in the loop: **held** (it has a reviewer's comment that waits for the reviewer to submit a batched review; no run sees the thread until then), **waiting** (it has a reviewer's comment that no run has been sent yet), **queued** (waiting while a run handles other threads), **working** (a run has it), **replied** (the coding agent spoke last) or **failed** (its run ended with no reply to it).
+Where an open thread stands in the loop: **held** (it has a held comment, no run has it and nothing submitted in it still waits; no run sees the thread until the reviewer submits), **waiting** (it has a reviewer's comment that no run has been sent yet), **queued** (waiting while a run handles other threads), **working** (a run has it), **replied** (the coding agent spoke last) or **failed** (its run ended with no reply to it).
 _Avoid_: pending, status
 
 ### Changes
@@ -111,7 +114,7 @@ One action the coding agent takes during a run, such as reading a file or runnin
 _Avoid_: tool, tool call
 
 **Queued note**:
-The note on a thread that became waiting while a run was busy with other threads.
+The note on a thread that became waiting while a run was busy with other threads. While its thread is held, it says that instead.
 
 **Progress note**:
 The note a run keeps on each of its threads: its steps while it works, then one line that says it finished or failed.
@@ -150,7 +153,7 @@ A reviewer writes a review's open threads to a file for another reviewer of the 
 _Avoid_: export (that is for an agent session), publish, sync
 
 **Import**:
-A reviewer adds the threads and comments of a shared file to their own batched review. Only what the review doesn't have yet is added, and nothing already there changes. An open thread that gets an imported comment is held. While the review is batched, no run sees an imported comment until a submit names its thread. A thread whose code isn't in this checkout is outdated from the start. The reviewer name of an imported comment ends with "(imported)": the name is what the file says, not proof of who wrote it.
+A reviewer adds the threads and comments of a shared file to their own batched review. Only what the review doesn't have yet is added, and nothing already there changes. An open thread that gets an imported comment has a held comment. While the review is batched, no run sees an imported comment until a submit names its thread. A thread whose code isn't in this checkout is outdated from the start. The reviewer name of an imported comment ends with "(imported)": the name is what the file says, not proof of who wrote it.
 _Avoid_: load, merge, sync
 
 ### Review path

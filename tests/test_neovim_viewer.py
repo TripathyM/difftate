@@ -2723,6 +2723,26 @@ class ReviewModeAndSubmit(NeovimHarness, unittest.TestCase):
             "held until you submit" not in "\n".join(t["lines"]) for t in nvim.threads()))
         self.release_agent()
 
+    def test_a_comment_on_a_thread_a_run_works_on_is_counted_marked_and_submitted(self):
+        self.commit()
+        self.start_watcher()
+        tid = self.a_thread_in_a_run()
+        self.batched()
+        self.api("POST", f"/api/threads/{tid}/comments", {"body": "And the tests?"})
+        nvim = self.nvim()
+
+        nvim.command("DifftateOpen")
+
+        lines = self.drawn(nvim)[0]["lines"]
+        self.assertEqual(lines[0], "│ ● open · agent working · held until you submit")
+        marked = [i for i, line in enumerate(lines) if line.endswith("· held")]
+        self.assertEqual([lines[i + 1] for i in marked], ["│   And the tests?"], "only the follow-up is marked")
+        wait_for("the note", lambda: nvim.status() == self.batched_note(1))
+        nvim.keys("<leader>rS")
+        wait_for("the message", lambda: "Submitted 1 held thread" in nvim.messages())
+        wait_for("the mark to go", lambda: "held" not in "\n".join(nvim.threads()[0]["lines"]))
+        self.release_agent()
+
     def test_submitting_one_held_thread_is_said_in_the_singular(self):
         nvim = self.a_review_with_threads(1)
         nvim.command("messages clear")

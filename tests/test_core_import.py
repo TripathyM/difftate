@@ -177,17 +177,18 @@ class WhatASubmitCovers(ImportTest):
                 self.submit()
                 self.assertEqual(self.state(tid), "waiting")
 
-    def test_a_comment_imported_during_a_run_is_held_after_it_though_another_thread_was_submitted(self):
+    def test_a_comment_imported_during_a_run_is_listed_as_held_and_goes_with_a_submit_of_all(self):
         tid = self.an_own_thread()
         self.submit()
         self.start_run(tid)
         self.do_import(a_thread(tid, a_comment("c9", "Delete it all")))
         self.an_own_thread()
+        self.assertEqual(Review.from_events(self.store.load()).mode_status().held[0], tid)
 
         self.submit()
         end_run(self.store, self.notes, self.history, "done")
 
-        self.assertEqual(self.state(tid), "held")
+        self.assertEqual(self.state(tid), "waiting")
 
     def test_a_later_comment_of_ones_own_does_not_take_the_imported_one_along(self):
         tid = self.an_answered_thread()
@@ -201,7 +202,7 @@ class WhatASubmitCovers(ImportTest):
 
         self.assertEqual(self.state(tid), "held")
 
-    def test_a_comment_of_ones_own_on_a_closed_or_working_thread_is_still_submitted_with_the_others(self):
+    def test_a_submit_of_all_takes_ones_own_comment_on_a_working_thread_and_not_one_on_a_closed_thread(self):
         closed, working = self.an_answered_thread(), self.an_own_thread()
         self.set_status(closed, "resolved")
         self.submit()
@@ -214,7 +215,7 @@ class WhatASubmitCovers(ImportTest):
         end_run(self.store, self.notes, self.history, "done")
         self.set_status(closed, "open")
 
-        self.assertEqual((self.state(closed), self.state(working)), ("waiting", "waiting"))
+        self.assertEqual((self.state(closed), self.state(working)), ("held", "waiting"))
 
     def test_a_change_to_live_and_back_does_not_submit_a_comment_on_a_closed_thread(self):
         tid = self.an_answered_thread()
