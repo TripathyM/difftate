@@ -9,6 +9,9 @@ existing reviews hold):
   mode → ModeChanged         submitted → ReviewSubmitted
   agent → AgentOverridden
 A "done" line has "reviewPath", the review path's text, only when there was a file.
+A "mode" line has "carried": true only when the review took the mode from the
+review its folder showed before: no reviewer chose it (a line with no
+"carried", as every line was before, is a reviewer's choice).
 A "submitted" line has "comments", the ids of the comments it sent, and
 "alone": true when one thread was submitted alone. A line with no "comments",
 as every line was before, sends every comment until then: of its threads when
@@ -83,7 +86,8 @@ def event_from_line(line: Dict[str, Any]) -> Event:
     if kind == "done-cleared":
         return DoneCleared(line["commit"], line["time"])
     if kind == "mode":
-        return ModeChanged(line["mode"], line["time"], line.get("listedOnly") is True)
+        return ModeChanged(line["mode"], line["time"], listed_only=line.get("listedOnly") is True,
+                           carried=line.get("carried") is True)
     if kind == "agent":
         return AgentOverridden(line["agent"], line["time"])
     if kind == "submitted":
@@ -161,7 +165,11 @@ def line_from_event(event: Event) -> Dict[str, Any]:
         return {"type": "done-cleared", "commit": event.commit, "time": event.time}
     if isinstance(event, ModeChanged):
         line = {"type": "mode", "mode": event.mode, "time": event.time}
-        return dict(line, listedOnly=True) if event.listed_only else line
+        if event.listed_only:
+            line["listedOnly"] = True
+        if event.carried:
+            line["carried"] = True
+        return line
     if isinstance(event, AgentOverridden):
         return {"type": "agent", "agent": event.agent, "time": event.time}
     if isinstance(event, ReviewSubmitted):

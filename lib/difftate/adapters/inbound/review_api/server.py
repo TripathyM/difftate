@@ -78,7 +78,9 @@ watcher serves. Naming another base switches the folder's review to it.
                                         403. 409 while another branch is checked out
   GET   /api/mode                       the review mode: {"mode": "live"|"batched", "held" (the ids
                                         of the threads with a held comment, oldest first: the held
-                                        ones, and waiting, queued or working ones with one)}
+                                        ones, and waiting, queued or working ones with one)}. A
+                                        review whose mode no reviewer chose has the mode of the
+                                        review its folder showed before it, live for a folder's first
   PUT   /api/mode                       change it: {"mode", "author"?}: {"mode", "held", "submitted"
                                         (the ids of the threads a change to live submitted: [] for
                                         none)}. "author" must be "reviewer", as for Done

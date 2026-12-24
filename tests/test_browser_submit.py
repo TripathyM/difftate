@@ -209,7 +209,8 @@ use.api = async (method, path, payload) => {{
 use.refresh = async () => {{}};
 await m.setMode(use, "batched");""", show="[page().header.branch, page().header.modes[0].current, noticeOf(page())]")
 
-        self.assertEqual(got, ["other", True, ""])
+        # What is said is that the review changed, not what the change did to the one left
+        self.assertEqual(got, ["other", True, "Now showing other → main, another review. It is live, as the last one was."])
 
     def test_a_refused_change_says_why_and_the_mode_stays(self):
         problem, modes = self.run_actions(
