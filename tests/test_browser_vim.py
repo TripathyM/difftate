@@ -328,9 +328,9 @@ out(vim().line);""", threads=[thread("t1")])
 FIRST = { file: "a.py", row: 4 };
 await press("j"); await leader("g");
 const notice = noticeOf(page());
-state = polled(state, { ...state.server, threads: [{ ...state.server.threads[0], state: "waiting" }] });
+state = polled(state, { ...state.server, threads: [{ ...state.server.threads[0], state: "waiting", held: false }] });
 await leader("g");
-out([calls, notice, vim().line]);""", threads=[thread("t1", state="held")], mode={"mode": "batched", "held": ["t1", "t2"]})
+out([calls, notice, vim().line]);""", threads=[thread("t1", state="held", held=True)], mode={"mode": "batched", "held": ["t1", "t2"]})
 
         self.assertEqual(calls, [["POST", "/api/submit", {"thread": "t1"}]])
         self.assertEqual((notice, said), ("Submitted 1 held thread to the coding agent.", "No held thread on this line"))

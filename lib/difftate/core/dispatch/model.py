@@ -25,6 +25,7 @@ if TYPE_CHECKING:
 QUEUED_NOTE = "🕒 **Queued** — agent is busy with another comment, will pick this up next."
 NO_BRANCH_NOTE = ("🕒 **Waiting** — branch `{branch}` is checked out in no folder difftate serves: "
                   "check it out to get a reply.")
+HELD_NOTE = "🕒 **Held** — waits until you submit the review."
 PICKED_UP_NOTE = "🕒 **Queued** — picked up by the next run (below)."
 THINKING_NOTE = "⏳ **Thinking…** (0s)"
 TAMPERED = ("⚠️ The stored review was changed outside difftate during this run "
@@ -183,11 +184,11 @@ def waiting(listed: Sequence[ListedThread]) -> List[Thread]:
 
 def not_held(listed: Sequence[ListedThread]) -> List[Thread]:
     """The threads a run's prompt may show: a held one is left out in full,
-    its earlier conversation too, until the reviewer submits it. So is an
-    imported comment that wasn't submitted, on a resolved or dismissed thread
-    (ADR 0013), and a thread with nothing else."""
-    shown = [t.thread if not t.unsubmitted else
-             replace(t.thread, comments=tuple(c for c in t.thread.comments if c.id not in t.unsubmitted))
+    its earlier conversation too, until the reviewer submits it. So are the
+    held comments of one that waits, the comments hidden on a resolved or
+    dismissed one (ADR 0013), and a thread with nothing else."""
+    shown = [replace(t.thread, comments=tuple(c for c in t.thread.comments if c.id not in t.held | t.hidden))
+             if t.held or t.hidden else t.thread
              for t in listed if t.state != "held"]
     return [t for t in shown if t.comments]
 
