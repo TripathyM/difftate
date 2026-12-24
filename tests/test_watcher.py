@@ -2070,6 +2070,19 @@ class CarriedModeTest(Harness, unittest.TestCase):
         wait_for("the review of other", moved)
         self.assertEqual(self.mode(), "live", "what the removed review's mode was, nothing can say")
 
+    def test_a_review_another_folder_shows_keeps_its_mode(self):
+        worktree = os.path.join(self.tmp, "wt-detached")
+        git(self.repo, self.env, "worktree", "add", "-q", "--detach", worktree, "main")
+        self.start_watcher()
+        self.change_mode()
+        self.assertEqual(self.mode(worktree), "live")
+        shared = self.api("GET", "/api/review", folder=worktree)["id"]
+
+        self.move("--detach", "main")  # the same commit: the review the worktree shows
+
+        self.assertEqual(self.api("GET", "/api/review")["id"], shared)
+        self.assertEqual((self.mode(worktree), self.mode()), ("live", "live"))
+
     def test_another_folders_mode_is_never_taken(self):
         self.start_watcher()
         self.change_mode()

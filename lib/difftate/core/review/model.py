@@ -18,11 +18,11 @@ The rules:
   5. Only a reviewer marks the review Done or undoes it. It is Done at one
      commit: a new commit on the branch clears it, and a thread, a comment or
      a status change doesn't.
-  6. Only a reviewer changes the review mode, chooses the agent of the review
-     or submits. A review has no agent of its own until a reviewer chooses one,
-     and is live until a reviewer changes it, or it takes the mode of the review
-     its folder showed before it (carry_mode). Only a reviewer's own choice is
-     kept against a later carry, and a carried mode sends nothing.
+  6. Only a reviewer chooses the review mode, chooses the agent of the review
+     or submits. A review has no agent of its own until a reviewer chooses one.
+     Until a reviewer chooses its mode, it is live, or has the one carried from
+     the review its folder showed before it (carry_mode). A carried mode sends
+     nothing, and only a reviewer's choice is kept against a later carry.
   7. A run's reply to a held thread is refused. Dispatch gives no run a held
      thread.
   8. Only a reviewer imports a shared review, and only into a batched one:
@@ -53,6 +53,7 @@ VIA = (RUN, SESSION)  # where a reply came from: a run of difftate's, or an agen
 NOTE_KINDS = ("queued", "progress")
 LIVE, BATCHED = "live", "batched"
 MODES = (LIVE, BATCHED)
+CARRIED = "carried"  # who set the mode, beside REVIEWER: it came with the review shown before
 
 
 def _new_id() -> str:
@@ -339,9 +340,9 @@ class DoneCleared:
 
 @dataclass(frozen=True)
 class ModeChanged:
-    """The review mode changed to <mode>, live or batched (the "mode" line). A
-    reviewer changed it, or with <carried> the review took it from the review
-    its folder showed before: no reviewer chose it for this one."""
+    """The review mode was set to <mode>, live or batched (the "mode" line). A
+    reviewer chose it, or with <carried> the review took it from the review its
+    folder showed before: no reviewer chose it for this one."""
     mode: str
     time: str
     carried: bool = False
@@ -450,8 +451,7 @@ class Review:
         self._done: Optional[DoneMark] = None  # the mark that made the review Done, while it is
         self._last_mark: Optional[DoneMark] = None  # the last Done mark of any kind
         self._mode = LIVE  # a review with no mode event is live
-        self._mode_chosen = False  # whether a reviewer chose the mode of this review
-        self._mode_carried = False  # whether it has the mode of the review shown before it
+        self._mode_by: Optional[str] = None  # who set the mode: REVIEWER, CARRIED, or None for nobody
         self._agent = ""  # the agent chosen for this review: "" for none
         self._submitted_at = 0  # the last comment's place in the review at the latest submit of all threads
         self._submitted_by_name: Dict[str, int] = {}  # thread id: the same, at the latest submit that named it
@@ -869,13 +869,13 @@ class Review:
         does. A change to live submits the held threads first. A change to
         batched leaves a run in progress alone, and holds every other thread
         with a comment no run has been sent yet, until the reviewer submits.
-        Nothing when the review is in <mode> already, unless it was carried:
-        naming it then is choosing it. ValueError for a mode that isn't one."""
+        Naming the mode the review is in already chooses it: nothing only when a
+        reviewer chose it before. ValueError for a mode that isn't one."""
         if author != REVIEWER:
             raise NotAllowed("only a reviewer changes the review mode")
         if mode not in MODES:
             raise ValueError(f"no review mode {mode!r}: {LIVE} or {BATCHED}")
-        if mode == self._mode and not self._mode_carried:
+        if mode == self._mode and self._mode_by == REVIEWER:
             return []
         events = self.submit(author) if mode == LIVE else []
         event = ModeChanged(mode, _now())
@@ -885,11 +885,11 @@ class Review:
     def carry_mode(self, mode: str) -> List[Event]:
         """The review takes <mode>, the mode of the review its folder showed
         before it. Nothing when a reviewer chose this one's mode, or it is in
-        <mode> already. Nothing either for a live that would send a comment the
-        reviewer has not submitted: what is sent can't be taken back."""
-        if self._mode_chosen or mode == self._mode:
+        <mode> already. Nothing either for a live that would send a held thread:
+        what is sent can't be taken back."""
+        if self._mode_by == REVIEWER or mode == self._mode:
             return []
-        if mode == LIVE and any(self._held(t, self.unsent(t.id)) for t in self.threads()):
+        if mode == LIVE and any(self._held(t, self.unsent(t.id)) for t in self.threads("open")):
             return []
         event = ModeChanged(mode, _now(), carried=True)
         self.apply(event)
@@ -999,7 +999,6 @@ class Review:
                 self._submitted_at = self._seq
         elif isinstance(event, ModeChanged):
             self._mode = event.mode
-            self._mode_carried = event.carried
-            self._mode_chosen = self._mode_chosen or not event.carried
+            self._mode_by = CARRIED if event.carried else REVIEWER
             if event.mode == LIVE:  # a change to live submits
                 self._submitted_at = self._seq

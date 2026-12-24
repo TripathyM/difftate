@@ -402,18 +402,29 @@ class ACarriedMode(BatchedTest):
 
         self.assertEqual(read_mode(self.store).mode, "batched")
 
-    def test_a_carried_live_never_sends_what_the_reviewer_has_not_submitted(self):
+    def test_a_reviewer_who_names_live_on_a_review_never_set_has_chosen_it(self):
+        self.change_mode("live")
+
+        self.carry()
+
+        self.assertEqual(read_mode(self.store).mode, "live")
+
+    def test_a_carried_live_never_sends_a_held_thread(self):
         self.carry()
         held = self.a_thread()
-        resolved = self.a_thread("And this?")
-        set_status(self.store, self.notes, self.history, "reviewer", resolved, "resolved")
 
         self.carry("live")
+
         self.assertEqual((read_mode(self.store).mode, self.states()[held]), ("batched", "held"))
 
-        set_status(self.store, self.notes, self.history, "reviewer", held, "resolved")
+    def test_a_carried_live_is_taken_when_only_a_closed_thread_has_a_comment_not_submitted(self):
+        self.carry()
+        tid = self.a_thread()
+        set_status(self.store, self.notes, self.history, "reviewer", tid, "resolved")
+
         self.carry("live")
-        self.assertEqual(read_mode(self.store).mode, "batched", "a resolved thread's comment was not submitted")
+
+        self.assertEqual(read_mode(self.store).mode, "live")
 
     def test_a_carried_live_is_taken_once_every_comment_was_submitted(self):
         self.carry()

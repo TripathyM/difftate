@@ -7,8 +7,9 @@ interval, on a thread of its own, so runs of different reviews can overlap
 (one review has one run at a time). It follows the checked-out branch:
 between runs, it moves to that branch's review (started if new), and back
 again. A review it moves to takes the mode of the one it leaves, unless a
-reviewer chose its own (Review.carry_mode); so that this holds after a
-restart, the list of served folders names the branch each one shows.
+reviewer chose its own (Review.carry_mode) or another folder shows it; so that
+this holds after a restart, the list of served folders names the branch each
+one shows.
 
 It runs on what main.py wired (wiring.Wiring): it knows no store, git, coding
 agent or HTTP of its own. It runs in the background: what it says goes to its
@@ -40,7 +41,7 @@ class FolderEntry:
     """What the watcher holds for one checked-out folder: its reviews, the
     branch whose review it shows, the view shown, and its Dispatch loop."""
 
-    def __init__(self, wiring, found, base, agent, on_tamper, before=None):
+    def __init__(self, wiring, found, base, agent, on_tamper, shown_before=None):
         self.wiring = wiring
         self.root = found.root  # the checked-out folder's top: where its runs work
         self.folder = found.reviews  # its reviews' folder
@@ -54,8 +55,9 @@ class FolderEntry:
         self.reviews = {}  # (branch, base): its review, once opened
         self.branch = None  # the branch whose review the entry shows
         self.key = None  # (branch, base) of the review shown
-        self.before = before  # (branch, base) of the review shown before the watcher last stopped
-        self.moved = lambda: None  # called once the entry shows another review
+        self.shown_before = shown_before  # (branch, base) of the review shown before the watcher last stopped
+        self.on_new_review = lambda: None  # called once the entry shows another review
+        self.shown_elsewhere = lambda entry, key: False  # whether another entry shows the review <key>
         self.wanted_base = None  # a base asked for while a run held the review: shown once it ends
         self.unreadable = None  # (branch, base) whose review couldn't be read (warned once)
         self.warnings = {}  # (branch, base): the warnings about that review, shown by its viewers
@@ -103,15 +105,19 @@ class FolderEntry:
         self.loop = w.loop(self.review, self.agent)
         self.loop.recover_runs(self.review)
         # After the recovery: a thread a killed watcher left working may hold a comment not submitted
-        if self.before and self.before != self.key:
-            self.take_mode(self.review, lambda: w.mode_of(self.folder, *self.before))
+        if self.shown_before and self.shown_before != self.key:
+            self.take_mode(self.review, self.key, lambda: w.mode_of(self.folder, *self.shown_before))
 
-    def take_mode(self, review, mode_left):
-        """<review> takes the mode of the review the entry showed before it,
-        which <mode_left>() reads (None for none): see Review.carry_mode. A left
-        review that can't be read (its folder removed, say) hands on none, or
-        the entry could never leave it. Raises the core's CouldNotRead when
-        <review> can't keep the mode: it is not shown then."""
+    def take_mode(self, review, key, mode_left):
+        """<review>, the review <key>, takes the mode of the review the entry
+        showed before it, which <mode_left>() reads (None for none): see
+        Review.carry_mode. Not while another folder shows it: that would change
+        that folder's mode. A left review that can't be read (its folder
+        removed, say) hands on none, or the entry could never leave it. Raises
+        the core's CouldNotRead when <review> can't keep the mode: it is not
+        shown then."""
+        if self.shown_elsewhere(self, key):
+            return
         try:
             mode = mode_left()
         except (CouldNotRead, OSError) as e:
@@ -135,8 +141,12 @@ class FolderEntry:
             review = self.open_review(branch, base)
             if new:
                 self.loop.recover_runs(review)
-            # Before it is shown: no request or run finds it in another mode
-            self.take_mode(review, lambda: self.review.read_mode().mode)
+            # git, asked before the mode is read
+            holds = (self.branch and self.branch != branch
+                     and not self.served_elsewhere(self, self.branch))
+            # Last before it is shown: no request or run finds it in another mode, and a
+            # mode chosen on the review left while the above ran is the one carried
+            self.take_mode(review, key, lambda: self.review.read_mode().mode)
         except (CouldNotRead, OSError) as e:
             if new:
                 self.reviews.pop(key, None)  # opened again, and recovered, on the next try
@@ -145,6 +155,7 @@ class FolderEntry:
                       f"still showing the review of {self.branch} against {self.base}")
             self.unreadable = key
             return
+        self.review = review
         left, self.branch = self.branch, branch
         self.base, self.key, self.wanted_base, self.unreadable = base, key, None, None
         shown = self.shown
@@ -154,13 +165,12 @@ class FolderEntry:
         except NotFound:
             print(f"{self.banner(branch, shown.current())}: not on this branch")
             shown.switch("")
-        if left and left != branch and not self.served_elsewhere(self, left):
+        if holds:
             # No served folder has the branch it leaves: its waiting threads wait, and say so
             self.loop.hold_for_branch(left)
             print(f"The review of {left} waits: no served folder has the branch checked out")
-        self.review = review
         self.loop.switch_review(review)
-        self.moved()
+        self.on_new_review()
 
     def use_base(self, given):
         """A request named a base: show the review against it. While a run holds
@@ -223,7 +233,7 @@ class Watcher:
         self.wiring = wiring
         self.folders = {}  # the folder's top: its FolderEntry
         self._tops = {}  # a path a request named: the top of the checked-out folder it is in
-        self._before = {}  # the top of a folder not served yet: (branch, base) it showed before the watcher stopped
+        self._shown_before = {}  # the top of a folder not served yet: (branch, base) it showed before the watcher stopped
         self.stopping = threading.Event()
         self.api = None
         self.log = None
@@ -267,13 +277,18 @@ class Watcher:
                     print(f"{root} is gone: no longer served")
                     continue
                 if branch:
-                    self._before[root] = (branch, base)
+                    self._shown_before[root] = (branch, base)
                 with self._adding:
                     if root not in self.folders:
                         self.add(found, base)
             except (NotFound, CouldNotRead, OSError) as e:
                 print(f"Warning: could not serve {root} again ({e}): dropped it")
         self.remember()
+
+    def shown_elsewhere(self, entry, key):
+        """Whether a folder of <entry>'s repository, served besides it, shows the review <key>."""
+        return any(other is not entry and other.folder == entry.folder and other.key == key
+                   for other in list(self.folders.values()))
 
     def served_elsewhere(self, entry, branch):
         """Whether a folder of <entry>'s repository, served besides it, has <branch> checked out now."""
@@ -320,8 +335,7 @@ class Watcher:
                     entry = self.add(found, base)
             self._tops[path] = found.root
         if base:
-            entry.use_base(base)
-            self.remember()
+            entry.use_base(base)  # a move to the review against it is remembered
         if self.log:
             self.log.about(entry.label)  # a request's thread: what it prints is about this folder
         return entry
@@ -330,15 +344,16 @@ class Watcher:
         """Serve the checked-out folder <found> (a DifftateFolders)."""
         entry = FolderEntry(self.wiring, found, self.wiring.base(found.root, base),
                             self.wiring.coding_agent(found.root, found.reviews), self.tampered,
-                            self._before.get(found.root))
+                            self._shown_before.get(found.root))
+        entry.shown_elsewhere = self.shown_elsewhere  # asked as it starts
         if self.log:
             self.log.about(entry.label)
         entry.start("")
         entry.gone = self.check_gone
         entry.served_elsewhere = self.served_elsewhere
-        entry.moved = self.remember
+        entry.on_new_review = self.remember
         self.folders[found.root] = entry
-        self._before.pop(found.root, None)
+        self._shown_before.pop(found.root, None)
         self.remember()
         entry.thread = threading.Thread(target=entry.run, args=(self.opts["interval"], self.stopping, self.log),
                                         daemon=True)

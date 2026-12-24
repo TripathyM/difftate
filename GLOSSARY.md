@@ -26,7 +26,7 @@ A file of the changeset that the reviewer marked as read. It stays viewed in eve
 _Avoid_: seen, reviewed, read
 
 **Review mode**:
-How a review sends the reviewer's comments to the coding agent: live or batched. Each review has one. While the reviewer hasn't chosen it, a review takes the mode of the review its folder showed before it, never another folder's; a folder's first review is live. A mode taken that way sends nothing: a review with a comment the reviewer hasn't submitted stays batched.
+How a review sends the reviewer's comments to the coding agent: live or batched. Each review has one. While the reviewer hasn't chosen it, a review takes the mode of the review its folder showed before it, never another folder's; a folder's first review is live. A mode taken that way is **carried**. It sends nothing: a review with a held thread stays batched.
 _Avoid_: setting, flag
 
 **Live**:

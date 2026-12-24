@@ -9,7 +9,7 @@ def set_mode(store: ForKeepingTheReview, notes: NotesInProgress, history: ForRec
              author: str, mode: str) -> ModeStatus:
     """The review in <mode>, as <author> says. A change from batched to live
     submits the held threads: the answer names them. Nothing is kept for a
-    review in <mode> already. Raises NotAllowed for anyone but a reviewer,
+    review whose reviewer chose <mode> already. Raises NotAllowed for anyone but a reviewer,
     ValueError for a mode that isn't one, and CouldNotRead when the change
     can't be kept; nothing is kept then."""
     review = Review.from_events(store.load() + notes.events())
