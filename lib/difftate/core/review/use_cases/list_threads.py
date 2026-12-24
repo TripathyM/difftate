@@ -7,7 +7,8 @@ from typing import Dict, List, Optional, Tuple
 
 from ...changes.model import FileInView, lines_in_view
 from ...changes.ports import ForReadingTheCode
-from ..model import Anchor, CouldNotRead, ListedThread, NotesInProgress, Review
+from ..claims import BadClaims, Claims, parse
+from ..model import Anchor, CouldNotRead, ListedThread, NotesInProgress, Review, as_of
 from ..ports import ForKeepingTheReview
 
 
@@ -19,14 +20,29 @@ def list_threads(store: ForKeepingTheReview, notes: NotesInProgress, code: ForRe
     view, or listed not in the view.
 
     While another branch is checked out, the code on disk is that branch's:
-    no thread with an anchor is placed in it, whatever the view."""
+    no thread with an anchor is placed in it, whatever the view.
+
+    A claim thread is Outdated when desk-check.md as it is now no longer has its
+    claim or its proof (claims.as_of), or is gone: worked out here, never kept."""
     review = Review.from_events(store.load() + notes.events())
     listed = review.listed(status)
+    if any(t.thread.claim_anchor for t in listed):
+        claims = _claims_now(code)
+        listed = [t._replace(thread=as_of(t.thread, claims)) for t in listed]
     if not code.on_branch():
         return [t._replace(in_view=False) if t.thread.anchor else t for t in listed]
     if view is None:
         return listed
     return _placed(code, listed, view)
+
+
+def _claims_now(code: ForReadingTheCode) -> Optional[Claims]:
+    """desk-check.md as it is now; None when it is gone, or can't be read as claims."""
+    try:
+        text = code.claims_text()
+        return None if text is None else parse(text)
+    except (CouldNotRead, BadClaims):
+        return None
 
 
 def _placed(code: ForReadingTheCode, listed: List[ListedThread], view: str) -> List[ListedThread]:

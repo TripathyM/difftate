@@ -237,6 +237,7 @@
     "view": "",
     "commit": "<hash-8>"
    },
+   "acAnchor": null,
    "outdated": false,
    "status": "open",
    "statusBy": null,
@@ -270,6 +271,7 @@
   "answer": {
    "id": "<id-3>",
    "anchor": null,
+   "acAnchor": null,
    "outdated": false,
    "status": "open",
    "statusBy": null,
@@ -318,6 +320,7 @@
     "view": "unstaged",
     "commit": "<hash-8>"
    },
+   "acAnchor": null,
    "outdated": false,
    "status": "open",
    "statusBy": null,
@@ -365,6 +368,7 @@
     "view": "",
     "commit": "<hash-8>"
    },
+   "acAnchor": null,
    "outdated": true,
    "status": "open",
    "statusBy": null,
@@ -412,6 +416,7 @@
     "view": "",
     "commit": "<hash-8>"
    },
+   "acAnchor": null,
    "outdated": false,
    "status": "open",
    "statusBy": null,
@@ -459,6 +464,7 @@
     "view": "",
     "commit": "<hash-8>"
    },
+   "acAnchor": null,
    "outdated": false,
    "status": "open",
    "statusBy": null,
@@ -505,6 +511,7 @@
     "view": "",
     "commit": "<hash-8>"
    },
+   "acAnchor": null,
    "outdated": false,
    "status": "open",
    "statusBy": null,
@@ -936,6 +943,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -977,6 +985,7 @@
    {
     "id": "<id-3>",
     "anchor": null,
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -1017,6 +1026,7 @@
      "view": "unstaged",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -1047,6 +1057,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": true,
     "status": "open",
     "statusBy": null,
@@ -1077,6 +1088,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -1117,6 +1129,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -1147,6 +1160,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -1200,6 +1214,7 @@
   "answer": {
    "id": "<id-20>",
    "anchor": null,
+   "acAnchor": null,
    "outdated": false,
    "status": "open",
    "statusBy": null,
@@ -1239,6 +1254,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -1290,6 +1306,7 @@
    {
     "id": "<id-3>",
     "anchor": null,
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -1330,6 +1347,7 @@
      "view": "unstaged",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -1360,6 +1378,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": true,
     "status": "open",
     "statusBy": null,
@@ -1390,6 +1409,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -1430,6 +1450,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -1460,6 +1481,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -1481,6 +1503,7 @@
    {
     "id": "<id-20>",
     "anchor": null,
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -1521,6 +1544,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -1572,6 +1596,7 @@
    {
     "id": "<id-3>",
     "anchor": null,
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -1612,6 +1637,7 @@
      "view": "unstaged",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -1642,6 +1668,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": true,
     "status": "open",
     "statusBy": null,
@@ -1672,6 +1699,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -1712,6 +1740,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -1742,6 +1771,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -1763,6 +1793,7 @@
    {
     "id": "<id-20>",
     "anchor": null,
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -1906,6 +1937,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -1966,6 +1998,7 @@
      "view": "unstaged",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -1996,6 +2029,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": true,
     "status": "open",
     "statusBy": null,
@@ -2026,6 +2060,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -2056,6 +2091,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -2077,6 +2113,7 @@
    {
     "id": "<id-20>",
     "anchor": null,
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -2108,6 +2145,7 @@
    {
     "id": "<id-3>",
     "anchor": null,
+    "acAnchor": null,
     "outdated": false,
     "status": "resolved",
     "statusBy": "Test",
@@ -2158,6 +2196,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "dismissed",
     "statusBy": "Test",
@@ -2244,6 +2283,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -2295,6 +2335,7 @@
    {
     "id": "<id-3>",
     "anchor": null,
+    "acAnchor": null,
     "outdated": false,
     "status": "resolved",
     "statusBy": "Test",
@@ -2335,6 +2376,7 @@
      "view": "unstaged",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -2365,6 +2407,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": true,
     "status": "open",
     "statusBy": null,
@@ -2395,6 +2438,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": "Test",
@@ -2445,6 +2489,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -2475,6 +2520,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -2496,6 +2542,7 @@
    {
     "id": "<id-20>",
     "anchor": null,
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -2536,6 +2583,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -2587,6 +2635,7 @@
    {
     "id": "<id-3>",
     "anchor": null,
+    "acAnchor": null,
     "outdated": false,
     "status": "resolved",
     "statusBy": "Test",
@@ -2627,6 +2676,7 @@
      "view": "unstaged",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -2657,6 +2707,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": true,
     "status": "open",
     "statusBy": null,
@@ -2687,6 +2738,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": "Test",
@@ -2737,6 +2789,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -2767,6 +2820,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -2788,6 +2842,7 @@
    {
     "id": "<id-20>",
     "anchor": null,
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -2828,6 +2883,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -2879,6 +2935,7 @@
    {
     "id": "<id-3>",
     "anchor": null,
+    "acAnchor": null,
     "outdated": false,
     "status": "resolved",
     "statusBy": "Test",
@@ -2919,6 +2976,7 @@
      "view": "unstaged",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -2949,6 +3007,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": true,
     "status": "open",
     "statusBy": null,
@@ -2979,6 +3038,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": "Test",
@@ -3030,6 +3090,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -3060,6 +3121,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -3081,6 +3143,7 @@
    {
     "id": "<id-20>",
     "anchor": null,
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -3121,6 +3184,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -3172,6 +3236,7 @@
    {
     "id": "<id-3>",
     "anchor": null,
+    "acAnchor": null,
     "outdated": false,
     "status": "resolved",
     "statusBy": "Test",
@@ -3212,6 +3277,7 @@
      "view": "unstaged",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -3243,6 +3309,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": true,
     "status": "open",
     "statusBy": null,
@@ -3273,6 +3340,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": "Test",
@@ -3324,6 +3392,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -3354,6 +3423,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -3375,6 +3445,7 @@
    {
     "id": "<id-20>",
     "anchor": null,
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -3415,6 +3486,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -3466,6 +3538,7 @@
    {
     "id": "<id-3>",
     "anchor": null,
+    "acAnchor": null,
     "outdated": false,
     "status": "resolved",
     "statusBy": "Test",
@@ -3506,6 +3579,7 @@
      "view": "unstaged",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -3536,6 +3610,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": true,
     "status": "open",
     "statusBy": null,
@@ -3566,6 +3641,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": "Test",
@@ -3617,6 +3693,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -3647,6 +3724,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -3668,6 +3746,7 @@
    {
     "id": "<id-20>",
     "anchor": null,
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -3708,6 +3787,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -3768,6 +3848,7 @@
      "view": "unstaged",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -3799,6 +3880,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": true,
     "status": "open",
     "statusBy": null,
@@ -3829,6 +3911,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": "Test",
@@ -3880,6 +3963,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -3910,6 +3994,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -3931,6 +4016,7 @@
    {
     "id": "<id-20>",
     "anchor": null,
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -4107,6 +4193,215 @@
  {
   "request": [
    "GET",
+   "/api/feedback",
+   null
+  ],
+  "status": 200,
+  "answer": {
+   "branch": "feature",
+   "base": "main",
+   "recorded": false,
+   "minutes": 0,
+   "idleMinutes": 0,
+   "estimateMinutes": null,
+   "files": [
+    {
+     "file": "README.md",
+     "minutes": 0,
+     "stop": null,
+     "sideFileOf": null,
+     "depth": null,
+     "estimate": null,
+     "key": false,
+     "stopMinutes": null,
+     "mark": null
+    },
+    {
+     "file": "app.py",
+     "minutes": 0,
+     "stop": null,
+     "sideFileOf": null,
+     "depth": null,
+     "estimate": null,
+     "key": false,
+     "stopMinutes": null,
+     "mark": null
+    },
+    {
+     "file": "long.py",
+     "minutes": 0,
+     "stop": null,
+     "sideFileOf": null,
+     "depth": null,
+     "estimate": null,
+     "key": false,
+     "stopMinutes": null,
+     "mark": null
+    }
+   ]
+  }
+ },
+ {
+  "request": [
+   "PUT",
+   "/api/focus",
+   {
+    "file": "app.py"
+   }
+  ],
+  "status": 200,
+  "answer": {
+   "file": "app.py",
+   "time": "<time>"
+  }
+ },
+ {
+  "request": [
+   "PUT",
+   "/api/focus",
+   {
+    "file": "long.py",
+    "reviewer": "Ada"
+   }
+  ],
+  "status": 200,
+  "answer": {
+   "file": "long.py",
+   "time": "<time>"
+  }
+ },
+ {
+  "request": [
+   "PUT",
+   "/api/focus",
+   {
+    "file": null
+   }
+  ],
+  "status": 200,
+  "answer": {
+   "file": null,
+   "time": "<time>"
+  }
+ },
+ {
+  "request": [
+   "PUT",
+   "/api/focus",
+   {
+    "file": "nope.py"
+   }
+  ],
+  "status": 400,
+  "answer": {
+   "error": "nope.py is not in the changeset"
+  }
+ },
+ {
+  "request": [
+   "PUT",
+   "/api/focus",
+   {}
+  ],
+  "status": 400,
+  "answer": {
+   "error": "missing file"
+  }
+ },
+ {
+  "request": [
+   "PUT",
+   "/api/focus",
+   {
+    "file": ""
+   }
+  ],
+  "status": 400,
+  "answer": {
+   "error": "need file"
+  }
+ },
+ {
+  "request": [
+   "PUT",
+   "/api/focus",
+   {
+    "file": 5
+   }
+  ],
+  "status": 400,
+  "answer": {
+   "error": "need file"
+  }
+ },
+ {
+  "request": [
+   "PUT",
+   "/api/focus",
+   {
+    "file": "app.py",
+    "reviewer": ""
+   }
+  ],
+  "status": 400,
+  "answer": {
+   "error": "reviewer must be a name: one line of text, at most 100 characters"
+  }
+ },
+ {
+  "request": [
+   "GET",
+   "/api/feedback",
+   null
+  ],
+  "status": 200,
+  "answer": {
+   "branch": "feature",
+   "base": "main",
+   "recorded": true,
+   "minutes": 0,
+   "idleMinutes": 0,
+   "estimateMinutes": null,
+   "files": [
+    {
+     "file": "README.md",
+     "minutes": 0,
+     "stop": null,
+     "sideFileOf": null,
+     "depth": null,
+     "estimate": null,
+     "key": false,
+     "stopMinutes": null,
+     "mark": null
+    },
+    {
+     "file": "app.py",
+     "minutes": 0,
+     "stop": null,
+     "sideFileOf": null,
+     "depth": null,
+     "estimate": null,
+     "key": false,
+     "stopMinutes": null,
+     "mark": null
+    },
+    {
+     "file": "long.py",
+     "minutes": 0,
+     "stop": null,
+     "sideFileOf": null,
+     "depth": null,
+     "estimate": null,
+     "key": false,
+     "stopMinutes": null,
+     "mark": null
+    }
+   ]
+  }
+ },
+ {
+  "request": [
+   "GET",
    "/api/threads",
    null
   ],
@@ -4124,6 +4419,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -4175,6 +4471,7 @@
    {
     "id": "<id-3>",
     "anchor": null,
+    "acAnchor": null,
     "outdated": false,
     "status": "resolved",
     "statusBy": "Test",
@@ -4215,6 +4512,7 @@
      "view": "unstaged",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -4245,6 +4543,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": true,
     "status": "open",
     "statusBy": null,
@@ -4275,6 +4574,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": "Test",
@@ -4325,6 +4625,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -4355,6 +4656,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -4376,6 +4678,7 @@
    {
     "id": "<id-20>",
     "anchor": null,
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -4416,6 +4719,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -4467,6 +4771,7 @@
    {
     "id": "<id-3>",
     "anchor": null,
+    "acAnchor": null,
     "outdated": false,
     "status": "resolved",
     "statusBy": "Test",
@@ -4507,6 +4812,7 @@
      "view": "unstaged",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -4538,6 +4844,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": true,
     "status": "open",
     "statusBy": null,
@@ -4568,6 +4875,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": "Test",
@@ -4619,6 +4927,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -4649,6 +4958,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -4670,6 +4980,7 @@
    {
     "id": "<id-20>",
     "anchor": null,
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -4723,6 +5034,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -4774,6 +5086,7 @@
    {
     "id": "<id-3>",
     "anchor": null,
+    "acAnchor": null,
     "outdated": false,
     "status": "resolved",
     "statusBy": "Test",
@@ -4814,6 +5127,7 @@
      "view": "unstaged",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -4844,6 +5158,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": true,
     "status": "open",
     "statusBy": null,
@@ -4874,6 +5189,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": "Test",
@@ -4925,6 +5241,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": true,
     "status": "open",
     "statusBy": null,
@@ -4955,6 +5272,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -4976,6 +5294,7 @@
    {
     "id": "<id-20>",
     "anchor": null,
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -5163,6 +5482,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -5215,6 +5535,7 @@
    {
     "id": "<id-3>",
     "anchor": null,
+    "acAnchor": null,
     "outdated": false,
     "status": "resolved",
     "statusBy": "Test",
@@ -5255,6 +5576,7 @@
      "view": "unstaged",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -5286,6 +5608,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": true,
     "status": "open",
     "statusBy": null,
@@ -5317,6 +5640,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": "Test",
@@ -5368,6 +5692,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": true,
     "status": "open",
     "statusBy": null,
@@ -5399,6 +5724,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -5421,6 +5747,7 @@
    {
     "id": "<id-20>",
     "anchor": null,
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -5479,6 +5806,44 @@
    "files": [
     "app.py"
    ]
+  }
+ },
+ {
+  "request": [
+   "PUT",
+   "/api/focus",
+   {
+    "file": "app.py"
+   }
+  ],
+  "status": 409,
+  "answer": {
+   "error": "another branch is checked out: the watcher moves to its review once the run in progress ends"
+  }
+ },
+ {
+  "request": [
+   "PUT",
+   "/api/focus",
+   {
+    "file": null
+   }
+  ],
+  "status": 200,
+  "answer": {
+   "file": null,
+   "time": "<time>"
+  }
+ },
+ {
+  "request": [
+   "GET",
+   "/api/feedback",
+   null
+  ],
+  "status": 409,
+  "answer": {
+   "error": "another branch is checked out: the watcher moves to its review once the run in progress ends"
   }
  },
  {
@@ -5559,6 +5924,7 @@
     "view": "",
     "commit": "<hash-8>"
    },
+   "acAnchor": null,
    "outdated": false,
    "status": "open",
    "statusBy": null,
@@ -5668,6 +6034,7 @@
   "answer": {
    "id": "<id-25>",
    "anchor": null,
+   "acAnchor": null,
    "outdated": false,
    "status": "open",
    "statusBy": null,
@@ -5755,6 +6122,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -5825,6 +6193,7 @@
      "view": "unstaged",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -5855,6 +6224,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": true,
     "status": "open",
     "statusBy": null,
@@ -5885,6 +6255,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": "Test",
@@ -5935,6 +6306,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": true,
     "status": "open",
     "statusBy": null,
@@ -5965,6 +6337,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -5986,6 +6359,7 @@
    {
     "id": "<id-20>",
     "anchor": null,
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -6016,6 +6390,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -6037,6 +6412,7 @@
    {
     "id": "<id-25>",
     "anchor": null,
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -6241,6 +6617,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -6311,6 +6688,7 @@
      "view": "unstaged",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -6341,6 +6719,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": true,
     "status": "open",
     "statusBy": null,
@@ -6371,6 +6750,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": "Test",
@@ -6421,6 +6801,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": true,
     "status": "open",
     "statusBy": null,
@@ -6451,6 +6832,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -6472,6 +6854,7 @@
    {
     "id": "<id-20>",
     "anchor": null,
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -6502,6 +6885,7 @@
      "view": "",
      "commit": "<hash-8>"
     },
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -6523,6 +6907,7 @@
    {
     "id": "<id-25>",
     "anchor": null,
+    "acAnchor": null,
     "outdated": false,
     "status": "open",
     "statusBy": null,
@@ -6584,6 +6969,7 @@
   "answer": {
    "id": "<id-28>",
    "anchor": null,
+   "acAnchor": null,
    "outdated": false,
    "status": "open",
    "statusBy": null,
@@ -6610,7 +6996,7 @@
    null
   ],
   "status": 200,
-  "answer": "# Review export\n\nA copy of a code review as it stands now: its commit messages, then every thread in full. The reviewer tells you what to do with it.\n\nLines starting 'reviewer' are reviewers' comments, with the reviewer's name when it has one ('reviewer security-bot:'). Lines starting 'coding agent:' are replies, and lines starting 'agent' are replies with the agent's name ('agent opus:'). A thread's heading names its thread status (open, resolved or dismissed) and, for an open one, its thread state in parentheses: held, waiting, queued, working, replied or failed. A thread marked 'outdated' was written on code that changed since: its code block is the code then, not the file now.\n\n## The decisions behind the code: the review's commit messages (1), oldest first\n\nEach commit from the base to the branch. Read them to know why the code is as it is.\n\n### Commit 1\nsecond\n\n## Threads that need an answer (10)\n\n### Thread <id-1:8> — app.py:2 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: Why an f-string?\nreviewer Test: And the name?\ncoding agent: It reads better.\nreviewer Test: A follow-up, held too\n\n### Thread <id-5:8> — long.py:20 — open (waiting)\nCode:\n```\nline_18 = 180\n```\nreviewer Test: Why 180?\n\n### Thread <id-7:8> — app.py:1 — open (waiting) — outdated: its code changed after the thread was written\nCode when the thread was written:\n```\ndef greet(nam):\n```\nreviewer Test: Typo?\n\n### Thread <id-9:8> — app.py:2 (old side, before the change) — open (waiting)\nCode:\n```\n    return 'hi ' + name\n```\nreviewer Test: Why was this concatenated?\nagent security-pass: It was dead code.\n\n### Thread <id-11:8> — long.py:7-8 — open (waiting) — outdated: its code changed after the thread was written\nCode when the thread was written:\n```\nline_5 = 5\nline_6 = 6\n```\nreviewer Test: Why 5 and 6?\n\n### Thread <id-13:8> — app.py:2 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: No code sent\n\n### Thread <id-20:8> — general thread (not tied to a line) — open (waiting)\nreviewer Test: Opened during a run\n\n### Thread <id-23:8> — app.py:4 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: Shown before the import\n\n### Thread <id-25:8> — general thread (not tied to a line) — open (waiting)\nreviewer Test: Held until I submit\n\n### Thread <id-28:8> — general thread (not tied to a line) — open (held)\nreviewer Test: Held, then live\n\n## Other threads (1)\n\n### Thread <id-3:8> — general thread (not tied to a line) — resolved\nreviewer Test: Is this ready?\nreviewer Test: Still?\n\n## How to reply\n\nReply to a thread with: <dt-reply> <thread> \"<answer>\"\n<thread> is the 8 characters after 'Thread'. Write only the answer: difftate posts it as a reply. A reply changes no thread status.\nFor an answer with quotes or several lines, pass it on stdin: <dt-reply> <thread> <<'EOF' … EOF\n"
+  "answer": "# Review export\n\nA copy of a code review as it stands now: its commit messages, then every thread in full. The reviewer tells you what to do with it.\n\nLines starting 'reviewer' are reviewers' comments, with the reviewer's name when it has one ('reviewer security-bot:'). Lines starting 'coding agent:' are replies, and lines starting 'agent' are replies with the agent's name ('agent opus:'). A thread's heading names its thread status (open, resolved or dismissed) and, for an open one, its thread state in parentheses: held, waiting, queued, working, replied or failed. A thread marked 'outdated' was written on code that changed since: its code block is the code then, not the file now. A thread on an 'AC' is about an acceptance criterion (AC) of desk-check.md, the desk check: its lines say the AC, its code and the proof the reviewer asks about; one marked 'outdated' shows what the reviewer saw then. A 'Picture:' line names a PNG of the AC's media with the reviewer's box drawn on it: open it to see the spot they ask about. On a video, 'Frame:' or 'Frames:' gives the time (m:ss.ss) of the frame or the range of frames they ask about, and the picture is one frame of it: to see more frames, take them from the 'Media:' video yourself (ffmpeg -ss <time>).\n\n## The decisions behind the code: the review's commit messages (1), oldest first\n\nEach commit from the base to the branch. Read them to know why the code is as it is.\n\n### Commit 1\nsecond\n\n## Threads that need an answer (10)\n\n### Thread <id-1:8> — app.py:2 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: Why an f-string?\nreviewer Test: And the name?\ncoding agent: It reads better.\nreviewer Test: A follow-up, held too\n\n### Thread <id-5:8> — long.py:20 — open (waiting)\nCode:\n```\nline_18 = 180\n```\nreviewer Test: Why 180?\n\n### Thread <id-7:8> — app.py:1 — open (waiting) — outdated: its code changed after the thread was written\nCode when the thread was written:\n```\ndef greet(nam):\n```\nreviewer Test: Typo?\n\n### Thread <id-9:8> — app.py:2 (old side, before the change) — open (waiting)\nCode:\n```\n    return 'hi ' + name\n```\nreviewer Test: Why was this concatenated?\nagent security-pass: It was dead code.\n\n### Thread <id-11:8> — long.py:7-8 — open (waiting) — outdated: its code changed after the thread was written\nCode when the thread was written:\n```\nline_5 = 5\nline_6 = 6\n```\nreviewer Test: Why 5 and 6?\n\n### Thread <id-13:8> — app.py:2 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: No code sent\n\n### Thread <id-20:8> — general thread (not tied to a line) — open (waiting)\nreviewer Test: Opened during a run\n\n### Thread <id-23:8> — app.py:4 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: Shown before the import\n\n### Thread <id-25:8> — general thread (not tied to a line) — open (waiting)\nreviewer Test: Held until I submit\n\n### Thread <id-28:8> — general thread (not tied to a line) — open (held)\nreviewer Test: Held, then live\n\n## Other threads (1)\n\n### Thread <id-3:8> — general thread (not tied to a line) — resolved\nreviewer Test: Is this ready?\nreviewer Test: Still?\n\n## How to reply\n\nReply to a thread with: <dt-reply> <thread> \"<answer>\"\n<thread> is the 8 characters after 'Thread'. Write only the answer: difftate posts it as a reply. A reply changes no thread status.\nFor an answer with quotes or several lines, pass it on stdin: <dt-reply> <thread> <<'EOF' … EOF\n"
  },
  {
   "request": [
@@ -6619,7 +7005,7 @@
    null
   ],
   "status": 200,
-  "answer": "# Review export\n\nA copy of a code review as it stands now: its commit messages, then every thread in full. The reviewer tells you what to do with it.\n\nLines starting 'reviewer' are reviewers' comments, with the reviewer's name when it has one ('reviewer security-bot:'). Lines starting 'coding agent:' are replies, and lines starting 'agent' are replies with the agent's name ('agent opus:'). A thread's heading names its thread status (open, resolved or dismissed) and, for an open one, its thread state in parentheses: held, waiting, queued, working, replied or failed. A thread marked 'outdated' was written on code that changed since: its code block is the code then, not the file now.\n\n## The decisions behind the code: the review's commit messages (1), oldest first\n\nEach commit from the base to the branch. Read them to know why the code is as it is.\n\n### Commit 1\nsecond\n\n## Threads that need an answer (10)\n\n### Thread <id-1:8> — app.py:2 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: Why an f-string?\nreviewer Test: And the name?\ncoding agent: It reads better.\nreviewer Test: A follow-up, held too\n\n### Thread <id-5:8> — long.py:20 — open (waiting)\nCode:\n```\nline_18 = 180\n```\nreviewer Test: Why 180?\n\n### Thread <id-7:8> — app.py:1 — open (waiting) — outdated: its code changed after the thread was written\nCode when the thread was written:\n```\ndef greet(nam):\n```\nreviewer Test: Typo?\n\n### Thread <id-9:8> — app.py:2 (old side, before the change) — open (waiting)\nCode:\n```\n    return 'hi ' + name\n```\nreviewer Test: Why was this concatenated?\nagent security-pass: It was dead code.\n\n### Thread <id-11:8> — long.py:7-8 — open (waiting) — outdated: its code changed after the thread was written\nCode when the thread was written:\n```\nline_5 = 5\nline_6 = 6\n```\nreviewer Test: Why 5 and 6?\n\n### Thread <id-13:8> — app.py:2 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: No code sent\n\n### Thread <id-20:8> — general thread (not tied to a line) — open (waiting)\nreviewer Test: Opened during a run\n\n### Thread <id-23:8> — app.py:4 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: Shown before the import\n\n### Thread <id-25:8> — general thread (not tied to a line) — open (waiting)\nreviewer Test: Held until I submit\n\n### Thread <id-28:8> — general thread (not tied to a line) — open (held)\nreviewer Test: Held, then live\n\n## Other threads (1)\n\n### Thread <id-3:8> — general thread (not tied to a line) — resolved\nreviewer Test: Is this ready?\nreviewer Test: Still?\n\n## How to reply\n\nReply to a thread with: <dt-reply> --folder <repo> <thread> \"<answer>\"\n<thread> is the 8 characters after 'Thread'. Write only the answer: difftate posts it as a reply. A reply changes no thread status.\nFor an answer with quotes or several lines, pass it on stdin: <dt-reply> --folder <repo> <thread> <<'EOF' … EOF\n"
+  "answer": "# Review export\n\nA copy of a code review as it stands now: its commit messages, then every thread in full. The reviewer tells you what to do with it.\n\nLines starting 'reviewer' are reviewers' comments, with the reviewer's name when it has one ('reviewer security-bot:'). Lines starting 'coding agent:' are replies, and lines starting 'agent' are replies with the agent's name ('agent opus:'). A thread's heading names its thread status (open, resolved or dismissed) and, for an open one, its thread state in parentheses: held, waiting, queued, working, replied or failed. A thread marked 'outdated' was written on code that changed since: its code block is the code then, not the file now. A thread on an 'AC' is about an acceptance criterion (AC) of desk-check.md, the desk check: its lines say the AC, its code and the proof the reviewer asks about; one marked 'outdated' shows what the reviewer saw then. A 'Picture:' line names a PNG of the AC's media with the reviewer's box drawn on it: open it to see the spot they ask about. On a video, 'Frame:' or 'Frames:' gives the time (m:ss.ss) of the frame or the range of frames they ask about, and the picture is one frame of it: to see more frames, take them from the 'Media:' video yourself (ffmpeg -ss <time>).\n\n## The decisions behind the code: the review's commit messages (1), oldest first\n\nEach commit from the base to the branch. Read them to know why the code is as it is.\n\n### Commit 1\nsecond\n\n## Threads that need an answer (10)\n\n### Thread <id-1:8> — app.py:2 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: Why an f-string?\nreviewer Test: And the name?\ncoding agent: It reads better.\nreviewer Test: A follow-up, held too\n\n### Thread <id-5:8> — long.py:20 — open (waiting)\nCode:\n```\nline_18 = 180\n```\nreviewer Test: Why 180?\n\n### Thread <id-7:8> — app.py:1 — open (waiting) — outdated: its code changed after the thread was written\nCode when the thread was written:\n```\ndef greet(nam):\n```\nreviewer Test: Typo?\n\n### Thread <id-9:8> — app.py:2 (old side, before the change) — open (waiting)\nCode:\n```\n    return 'hi ' + name\n```\nreviewer Test: Why was this concatenated?\nagent security-pass: It was dead code.\n\n### Thread <id-11:8> — long.py:7-8 — open (waiting) — outdated: its code changed after the thread was written\nCode when the thread was written:\n```\nline_5 = 5\nline_6 = 6\n```\nreviewer Test: Why 5 and 6?\n\n### Thread <id-13:8> — app.py:2 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: No code sent\n\n### Thread <id-20:8> — general thread (not tied to a line) — open (waiting)\nreviewer Test: Opened during a run\n\n### Thread <id-23:8> — app.py:4 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: Shown before the import\n\n### Thread <id-25:8> — general thread (not tied to a line) — open (waiting)\nreviewer Test: Held until I submit\n\n### Thread <id-28:8> — general thread (not tied to a line) — open (held)\nreviewer Test: Held, then live\n\n## Other threads (1)\n\n### Thread <id-3:8> — general thread (not tied to a line) — resolved\nreviewer Test: Is this ready?\nreviewer Test: Still?\n\n## How to reply\n\nReply to a thread with: <dt-reply> --folder <repo> <thread> \"<answer>\"\n<thread> is the 8 characters after 'Thread'. Write only the answer: difftate posts it as a reply. A reply changes no thread status.\nFor an answer with quotes or several lines, pass it on stdin: <dt-reply> --folder <repo> <thread> <<'EOF' … EOF\n"
  },
  {
   "request": [
@@ -6628,7 +7014,7 @@
    null
   ],
   "status": 200,
-  "answer": "# Review export\n\nA copy of a code review as it stands now: its commit messages, then every thread in full. The reviewer tells you what to do with it.\n\nLines starting 'reviewer' are reviewers' comments, with the reviewer's name when it has one ('reviewer security-bot:'). Lines starting 'coding agent:' are replies, and lines starting 'agent' are replies with the agent's name ('agent opus:'). A thread's heading names its thread status (open, resolved or dismissed) and, for an open one, its thread state in parentheses: held, waiting, queued, working, replied or failed. A thread marked 'outdated' was written on code that changed since: its code block is the code then, not the file now.\n\n## The decisions behind the code: the review's commit messages (1), oldest first\n\nEach commit from the base to the branch. Read them to know why the code is as it is.\n\n### Commit 1\nsecond\n\n## Threads that need an answer (10)\n\n### Thread <id-1:8> — app.py:2 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: Why an f-string?\nreviewer Test: And the name?\ncoding agent: It reads better.\nreviewer Test: A follow-up, held too\n\n### Thread <id-5:8> — long.py:20 — open (waiting)\nCode:\n```\nline_18 = 180\n```\nreviewer Test: Why 180?\n\n### Thread <id-7:8> — app.py:1 — open (waiting) — outdated: its code changed after the thread was written\nCode when the thread was written:\n```\ndef greet(nam):\n```\nreviewer Test: Typo?\n\n### Thread <id-9:8> — app.py:2 (old side, before the change) — open (waiting)\nCode:\n```\n    return 'hi ' + name\n```\nreviewer Test: Why was this concatenated?\nagent security-pass: It was dead code.\n\n### Thread <id-11:8> — long.py:7-8 — open (waiting) — outdated: its code changed after the thread was written\nCode when the thread was written:\n```\nline_5 = 5\nline_6 = 6\n```\nreviewer Test: Why 5 and 6?\n\n### Thread <id-13:8> — app.py:2 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: No code sent\n\n### Thread <id-20:8> — general thread (not tied to a line) — open (waiting)\nreviewer Test: Opened during a run\n\n### Thread <id-23:8> — app.py:4 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: Shown before the import\n\n### Thread <id-25:8> — general thread (not tied to a line) — open (waiting)\nreviewer Test: Held until I submit\n\n### Thread <id-28:8> — general thread (not tied to a line) — open (held)\nreviewer Test: Held, then live\n\n## Other threads (1)\n\n### Thread <id-3:8> — general thread (not tied to a line) — resolved\nreviewer Test: Is this ready?\nreviewer Test: Still?\n\n## How to reply\n\nReply to a thread with: <dt-reply> --by security-pass <thread> \"<answer>\"\n<thread> is the 8 characters after 'Thread'. Write only the answer: difftate posts it as a reply. A reply changes no thread status.\nFor an answer with quotes or several lines, pass it on stdin: <dt-reply> --by security-pass <thread> <<'EOF' … EOF\n"
+  "answer": "# Review export\n\nA copy of a code review as it stands now: its commit messages, then every thread in full. The reviewer tells you what to do with it.\n\nLines starting 'reviewer' are reviewers' comments, with the reviewer's name when it has one ('reviewer security-bot:'). Lines starting 'coding agent:' are replies, and lines starting 'agent' are replies with the agent's name ('agent opus:'). A thread's heading names its thread status (open, resolved or dismissed) and, for an open one, its thread state in parentheses: held, waiting, queued, working, replied or failed. A thread marked 'outdated' was written on code that changed since: its code block is the code then, not the file now. A thread on an 'AC' is about an acceptance criterion (AC) of desk-check.md, the desk check: its lines say the AC, its code and the proof the reviewer asks about; one marked 'outdated' shows what the reviewer saw then. A 'Picture:' line names a PNG of the AC's media with the reviewer's box drawn on it: open it to see the spot they ask about. On a video, 'Frame:' or 'Frames:' gives the time (m:ss.ss) of the frame or the range of frames they ask about, and the picture is one frame of it: to see more frames, take them from the 'Media:' video yourself (ffmpeg -ss <time>).\n\n## The decisions behind the code: the review's commit messages (1), oldest first\n\nEach commit from the base to the branch. Read them to know why the code is as it is.\n\n### Commit 1\nsecond\n\n## Threads that need an answer (10)\n\n### Thread <id-1:8> — app.py:2 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: Why an f-string?\nreviewer Test: And the name?\ncoding agent: It reads better.\nreviewer Test: A follow-up, held too\n\n### Thread <id-5:8> — long.py:20 — open (waiting)\nCode:\n```\nline_18 = 180\n```\nreviewer Test: Why 180?\n\n### Thread <id-7:8> — app.py:1 — open (waiting) — outdated: its code changed after the thread was written\nCode when the thread was written:\n```\ndef greet(nam):\n```\nreviewer Test: Typo?\n\n### Thread <id-9:8> — app.py:2 (old side, before the change) — open (waiting)\nCode:\n```\n    return 'hi ' + name\n```\nreviewer Test: Why was this concatenated?\nagent security-pass: It was dead code.\n\n### Thread <id-11:8> — long.py:7-8 — open (waiting) — outdated: its code changed after the thread was written\nCode when the thread was written:\n```\nline_5 = 5\nline_6 = 6\n```\nreviewer Test: Why 5 and 6?\n\n### Thread <id-13:8> — app.py:2 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: No code sent\n\n### Thread <id-20:8> — general thread (not tied to a line) — open (waiting)\nreviewer Test: Opened during a run\n\n### Thread <id-23:8> — app.py:4 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: Shown before the import\n\n### Thread <id-25:8> — general thread (not tied to a line) — open (waiting)\nreviewer Test: Held until I submit\n\n### Thread <id-28:8> — general thread (not tied to a line) — open (held)\nreviewer Test: Held, then live\n\n## Other threads (1)\n\n### Thread <id-3:8> — general thread (not tied to a line) — resolved\nreviewer Test: Is this ready?\nreviewer Test: Still?\n\n## How to reply\n\nReply to a thread with: <dt-reply> --by security-pass <thread> \"<answer>\"\n<thread> is the 8 characters after 'Thread'. Write only the answer: difftate posts it as a reply. A reply changes no thread status.\nFor an answer with quotes or several lines, pass it on stdin: <dt-reply> --by security-pass <thread> <<'EOF' … EOF\n"
  },
  {
   "request": [
@@ -6846,6 +7232,7 @@
    "leftOut": {
     "resolved": 1,
     "dismissed": 0,
+    "deskCheck": 0,
     "replies": 2,
     "notes": 2
    }
@@ -6899,7 +7286,7 @@
    null
   ],
   "status": 200,
-  "answer": "# Review export\n\nA copy of a code review as it stands now: its commit messages, then every thread in full. The reviewer tells you what to do with it.\n\nLines starting 'reviewer' are reviewers' comments, with the reviewer's name when it has one ('reviewer security-bot:'). Lines starting 'coding agent:' are replies, and lines starting 'agent' are replies with the agent's name ('agent opus:'). A thread's heading names its thread status (open, resolved or dismissed) and, for an open one, its thread state in parentheses: held, waiting, queued, working, replied or failed. A thread marked 'outdated' was written on code that changed since: its code block is the code then, not the file now.\n\n## The decisions behind the code: the review's commit messages (1), oldest first\n\nEach commit from the base to the branch. Read them to know why the code is as it is.\n\n### Commit 1\nsecond\n\n## Threads that need an answer (10)\n\n### Thread <id-1:8> — app.py:2 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: Why an f-string?\nreviewer Test: And the name?\ncoding agent: It reads better.\nreviewer Test: A follow-up, held too\n\n### Thread <id-5:8> — long.py:20 — open (waiting)\nCode:\n```\nline_18 = 180\n```\nreviewer Test: Why 180?\n\n### Thread <id-7:8> — app.py:1 — open (waiting) — outdated: its code changed after the thread was written\nCode when the thread was written:\n```\ndef greet(nam):\n```\nreviewer Test: Typo?\n\n### Thread <id-9:8> — app.py:2 (old side, before the change) — open (waiting)\nCode:\n```\n    return 'hi ' + name\n```\nreviewer Test: Why was this concatenated?\nagent security-pass: It was dead code.\n\n### Thread <id-11:8> — long.py:7-8 — open (waiting) — outdated: its code changed after the thread was written\nCode when the thread was written:\n```\nline_5 = 5\nline_6 = 6\n```\nreviewer Test: Why 5 and 6?\n\n### Thread <id-13:8> — app.py:2 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: No code sent\n\n### Thread <id-20:8> — general thread (not tied to a line) — open (waiting)\nreviewer Test: Opened during a run\n\n### Thread <id-23:8> — app.py:4 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: Shown before the import\n\n### Thread <id-25:8> — general thread (not tied to a line) — open (waiting)\nreviewer Test: Held until I submit\n\n### Thread <id-28:8> — general thread (not tied to a line) — open (waiting)\nreviewer Test: Held, then live\n\n## Other threads (1)\n\n### Thread <id-3:8> — general thread (not tied to a line) — resolved\nreviewer Test: Is this ready?\nreviewer Test: Still?\n\n## How to reply\n\nReply to a thread with: <dt-reply> <thread> \"<answer>\"\n<thread> is the 8 characters after 'Thread'. Write only the answer: difftate posts it as a reply. A reply changes no thread status.\nFor an answer with quotes or several lines, pass it on stdin: <dt-reply> <thread> <<'EOF' … EOF\n"
+  "answer": "# Review export\n\nA copy of a code review as it stands now: its commit messages, then every thread in full. The reviewer tells you what to do with it.\n\nLines starting 'reviewer' are reviewers' comments, with the reviewer's name when it has one ('reviewer security-bot:'). Lines starting 'coding agent:' are replies, and lines starting 'agent' are replies with the agent's name ('agent opus:'). A thread's heading names its thread status (open, resolved or dismissed) and, for an open one, its thread state in parentheses: held, waiting, queued, working, replied or failed. A thread marked 'outdated' was written on code that changed since: its code block is the code then, not the file now. A thread on an 'AC' is about an acceptance criterion (AC) of desk-check.md, the desk check: its lines say the AC, its code and the proof the reviewer asks about; one marked 'outdated' shows what the reviewer saw then. A 'Picture:' line names a PNG of the AC's media with the reviewer's box drawn on it: open it to see the spot they ask about. On a video, 'Frame:' or 'Frames:' gives the time (m:ss.ss) of the frame or the range of frames they ask about, and the picture is one frame of it: to see more frames, take them from the 'Media:' video yourself (ffmpeg -ss <time>).\n\n## The decisions behind the code: the review's commit messages (1), oldest first\n\nEach commit from the base to the branch. Read them to know why the code is as it is.\n\n### Commit 1\nsecond\n\n## Threads that need an answer (10)\n\n### Thread <id-1:8> — app.py:2 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: Why an f-string?\nreviewer Test: And the name?\ncoding agent: It reads better.\nreviewer Test: A follow-up, held too\n\n### Thread <id-5:8> — long.py:20 — open (waiting)\nCode:\n```\nline_18 = 180\n```\nreviewer Test: Why 180?\n\n### Thread <id-7:8> — app.py:1 — open (waiting) — outdated: its code changed after the thread was written\nCode when the thread was written:\n```\ndef greet(nam):\n```\nreviewer Test: Typo?\n\n### Thread <id-9:8> — app.py:2 (old side, before the change) — open (waiting)\nCode:\n```\n    return 'hi ' + name\n```\nreviewer Test: Why was this concatenated?\nagent security-pass: It was dead code.\n\n### Thread <id-11:8> — long.py:7-8 — open (waiting) — outdated: its code changed after the thread was written\nCode when the thread was written:\n```\nline_5 = 5\nline_6 = 6\n```\nreviewer Test: Why 5 and 6?\n\n### Thread <id-13:8> — app.py:2 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: No code sent\n\n### Thread <id-20:8> — general thread (not tied to a line) — open (waiting)\nreviewer Test: Opened during a run\n\n### Thread <id-23:8> — app.py:4 — open (waiting)\nCode:\n```\n    return f'hello {name}'\n```\nreviewer Test: Shown before the import\n\n### Thread <id-25:8> — general thread (not tied to a line) — open (waiting)\nreviewer Test: Held until I submit\n\n### Thread <id-28:8> — general thread (not tied to a line) — open (waiting)\nreviewer Test: Held, then live\n\n## Other threads (1)\n\n### Thread <id-3:8> — general thread (not tied to a line) — resolved\nreviewer Test: Is this ready?\nreviewer Test: Still?\n\n## How to reply\n\nReply to a thread with: <dt-reply> <thread> \"<answer>\"\n<thread> is the 8 characters after 'Thread'. Write only the answer: difftate posts it as a reply. A reply changes no thread status.\nFor an answer with quotes or several lines, pass it on stdin: <dt-reply> <thread> <<'EOF' … EOF\n"
  },
  {
   "request": [
@@ -7115,6 +7502,90 @@
  {
   "request": [
    "GET",
+   "/api/feedback",
+   null
+  ],
+  "status": 200,
+  "answer": {
+   "branch": "feature",
+   "base": "main",
+   "recorded": true,
+   "minutes": 0,
+   "idleMinutes": 0,
+   "estimateMinutes": 0,
+   "files": [
+    {
+     "file": "app.py",
+     "minutes": 0,
+     "stop": "1",
+     "sideFileOf": null,
+     "depth": null,
+     "estimate": null,
+     "key": true,
+     "stopMinutes": 0,
+     "mark": null
+    },
+    {
+     "file": "README.md",
+     "minutes": 0,
+     "stop": "1",
+     "sideFileOf": "app.py",
+     "depth": null,
+     "estimate": null,
+     "key": false,
+     "stopMinutes": null,
+     "mark": null
+    },
+    {
+     "file": "lib.py",
+     "minutes": 0,
+     "stop": "1.1",
+     "sideFileOf": null,
+     "depth": null,
+     "estimate": null,
+     "key": false,
+     "stopMinutes": 0,
+     "mark": null
+    },
+    {
+     "file": "long.py",
+     "minutes": 0,
+     "stop": null,
+     "sideFileOf": null,
+     "depth": null,
+     "estimate": null,
+     "key": false,
+     "stopMinutes": null,
+     "mark": null
+    },
+    {
+     "file": "notes.md",
+     "minutes": 0,
+     "stop": null,
+     "sideFileOf": null,
+     "depth": null,
+     "estimate": null,
+     "key": false,
+     "stopMinutes": null,
+     "mark": null
+    },
+    {
+     "file": "review-path.md",
+     "minutes": 0,
+     "stop": null,
+     "sideFileOf": null,
+     "depth": null,
+     "estimate": null,
+     "key": false,
+     "stopMinutes": null,
+     "mark": null
+    }
+   ]
+  }
+ },
+ {
+  "request": [
+   "GET",
    "/api/review",
    null
   ],
@@ -7151,6 +7622,2801 @@
  {
   "request": [
    "GET",
+   "/api/feedback",
+   null
+  ],
+  "status": 200,
+  "answer": {
+   "branch": "feature",
+   "base": "main",
+   "recorded": true,
+   "minutes": 0,
+   "idleMinutes": 0,
+   "estimateMinutes": null,
+   "files": [
+    {
+     "file": "README.md",
+     "minutes": 0,
+     "stop": null,
+     "sideFileOf": null,
+     "depth": null,
+     "estimate": null,
+     "key": false,
+     "stopMinutes": null,
+     "mark": null
+    },
+    {
+     "file": "app.py",
+     "minutes": 0,
+     "stop": null,
+     "sideFileOf": null,
+     "depth": null,
+     "estimate": null,
+     "key": false,
+     "stopMinutes": null,
+     "mark": null
+    },
+    {
+     "file": "lib.py",
+     "minutes": 0,
+     "stop": null,
+     "sideFileOf": null,
+     "depth": null,
+     "estimate": null,
+     "key": false,
+     "stopMinutes": null,
+     "mark": null
+    },
+    {
+     "file": "long.py",
+     "minutes": 0,
+     "stop": null,
+     "sideFileOf": null,
+     "depth": null,
+     "estimate": null,
+     "key": false,
+     "stopMinutes": null,
+     "mark": null
+    },
+    {
+     "file": "notes.md",
+     "minutes": 0,
+     "stop": null,
+     "sideFileOf": null,
+     "depth": null,
+     "estimate": null,
+     "key": false,
+     "stopMinutes": null,
+     "mark": null
+    },
+    {
+     "file": "review-path.md",
+     "minutes": 0,
+     "stop": null,
+     "sideFileOf": null,
+     "depth": null,
+     "estimate": null,
+     "key": false,
+     "stopMinutes": null,
+     "mark": null
+    }
+   ]
+  }
+ },
+ {
+  "request": [
+   "GET",
+   "/api/desk-check",
+   null
+  ],
+  "status": 200,
+  "answer": {
+   "deskCheck": null,
+   "problem": null
+  }
+ },
+ {
+  "request": [
+   "GET",
+   "/api/desk-check",
+   null
+  ],
+  "status": 200,
+  "answer": {
+   "problem": null,
+   "deskCheck": {
+    "branch": "feature",
+    "commit": "<hash-8>",
+    "report": "/tmp/runs/report.html",
+    "commitsBehind": 0,
+    "checkedOut": "feature",
+    "anotherBranch": false,
+    "trackedByGit": false,
+    "items": [
+     {
+      "number": 1,
+      "title": "Greets in an f-string",
+      "source": "ticket line 1",
+      "result": "VERIFIED",
+      "stale": false,
+      "proofs": [
+       {
+        "verdict": "PASS",
+        "text": "the unit tests"
+       },
+       {
+        "verdict": "MODEL-OK",
+        "text": "reads right"
+       }
+      ],
+      "code": [
+       {
+        "file": "app.py",
+        "ranges": [
+         [
+          1,
+          2
+         ]
+        ]
+       }
+      ],
+      "thumbnail": "/tmp/runs/greet.png",
+      "ac": {
+       "number": 1,
+       "scenarios": [
+        "S1",
+        "S2"
+       ]
+      }
+     },
+     {
+      "number": 2,
+      "title": "Long numbers",
+      "source": "ticket line 2",
+      "result": "OPEN",
+      "stale": false,
+      "proofs": [
+       {
+        "verdict": "NOT RUN",
+        "text": "e2e, no browser"
+       }
+      ],
+      "code": [],
+      "thumbnail": null,
+      "ac": null
+     }
+    ]
+   }
+  }
+ },
+ {
+  "request": [
+   "GET",
+   "/api/desk-check",
+   null
+  ],
+  "status": 200,
+  "answer": {
+   "problem": null,
+   "deskCheck": {
+    "branch": "feature",
+    "commit": "0000000",
+    "report": "/tmp/runs/report.html",
+    "commitsBehind": null,
+    "checkedOut": "feature",
+    "anotherBranch": false,
+    "trackedByGit": false,
+    "items": [
+     {
+      "number": 1,
+      "title": "Greets in an f-string",
+      "source": "ticket line 1",
+      "result": "VERIFIED",
+      "stale": true,
+      "proofs": [
+       {
+        "verdict": "PASS",
+        "text": "the unit tests"
+       },
+       {
+        "verdict": "MODEL-OK",
+        "text": "reads right"
+       }
+      ],
+      "code": [
+       {
+        "file": "app.py",
+        "ranges": [
+         [
+          1,
+          2
+         ]
+        ]
+       }
+      ],
+      "thumbnail": "/tmp/runs/greet.png",
+      "ac": {
+       "number": 1,
+       "scenarios": [
+        "S1",
+        "S2"
+       ]
+      }
+     },
+     {
+      "number": 2,
+      "title": "Long numbers",
+      "source": "ticket line 2",
+      "result": "OPEN",
+      "stale": true,
+      "proofs": [
+       {
+        "verdict": "NOT RUN",
+        "text": "e2e, no browser"
+       }
+      ],
+      "code": [],
+      "thumbnail": null,
+      "ac": null
+     }
+    ]
+   }
+  }
+ },
+ {
+  "request": [
+   "GET",
+   "/api/desk-check",
+   null
+  ],
+  "status": 200,
+  "answer": {
+   "deskCheck": null,
+   "problem": "desk-check.md can't be read: no Branch: line before the first AC"
+  }
+ },
+ {
+  "request": [
+   "GET",
+   "/api/desk-check/media?path=greet.png",
+   null
+  ],
+  "status": 200,
+  "answer": "<image/png, 15 bytes>"
+ },
+ {
+  "request": [
+   "GET",
+   "/api/desk-check/media?path=other.png",
+   null
+  ],
+  "status": 404,
+  "answer": {
+   "error": "not found"
+  }
+ },
+ {
+  "request": [
+   "GET",
+   "/api/desk-check/media?path=run.log",
+   null
+  ],
+  "status": 404,
+  "answer": {
+   "error": "not found"
+  }
+ },
+ {
+  "request": [
+   "POST",
+   "/api/threads",
+   {
+    "anchor": null,
+    "acAnchor": {
+     "commit": "<hash-8>",
+     "title": "Greets in an f-string",
+     "source": "ticket line 1",
+     "result": "VERIFIED",
+     "proof": null
+    },
+    "body": "Is a greeting enough?"
+   }
+  ],
+  "status": 200,
+  "answer": {
+   "id": "<id-30>",
+   "anchor": null,
+   "acAnchor": {
+    "commit": "<hash-8>",
+    "title": "Greets in an f-string",
+    "source": "ticket line 1",
+    "result": "VERIFIED",
+    "proof": null,
+    "media": null,
+    "box": null,
+    "picture": null,
+    "frame": null
+   },
+   "outdated": false,
+   "status": "open",
+   "statusBy": null,
+   "comments": [
+    {
+     "id": "<id-31>",
+     "author": "reviewer",
+     "by": "Test",
+     "via": null,
+     "kind": "comment",
+     "body": "Is a greeting enough?",
+     "time": "<time>",
+     "held": false
+    }
+   ],
+   "state": "waiting",
+   "held": false
+  }
+ },
+ {
+  "request": [
+   "POST",
+   "/api/threads",
+   {
+    "anchor": null,
+    "acAnchor": {
+     "commit": "<hash-8>",
+     "title": "Long numbers",
+     "source": "ticket line 2",
+     "result": "OPEN",
+     "proof": {
+      "verdict": "PASS",
+      "text": "the page [shot](/tmp/runs/1/greet.png)"
+     }
+    },
+    "body": "Which page?"
+   }
+  ],
+  "status": 200,
+  "answer": {
+   "id": "<id-32>",
+   "anchor": null,
+   "acAnchor": {
+    "commit": "<hash-8>",
+    "title": "Long numbers",
+    "source": "ticket line 2",
+    "result": "OPEN",
+    "proof": {
+     "verdict": "PASS",
+     "text": "the page [shot](/tmp/runs/1/greet.png)"
+    },
+    "media": null,
+    "box": null,
+    "picture": null,
+    "frame": null
+   },
+   "outdated": false,
+   "status": "open",
+   "statusBy": null,
+   "comments": [
+    {
+     "id": "<id-33>",
+     "author": "reviewer",
+     "by": "Test",
+     "via": null,
+     "kind": "comment",
+     "body": "Which page?",
+     "time": "<time>",
+     "held": false
+    }
+   ],
+   "state": "waiting",
+   "held": false
+  }
+ },
+ {
+  "request": [
+   "POST",
+   "/api/threads",
+   {
+    "anchor": null,
+    "acAnchor": {
+     "commit": "<hash-8>",
+     "title": " ",
+     "source": "ticket line 1",
+     "result": "VERIFIED",
+     "proof": null
+    },
+    "body": "Hi"
+   }
+  ],
+  "status": 403,
+  "answer": {
+   "error": "an AC anchor needs the entry's title and result"
+  }
+ },
+ {
+  "request": [
+   "POST",
+   "/api/threads",
+   {
+    "anchor": null,
+    "acAnchor": {
+     "commit": "<hash-8>",
+     "title": "Greets in an f-string",
+     "source": "ticket line 1",
+     "result": "",
+     "proof": null
+    },
+    "body": "Hi"
+   }
+  ],
+  "status": 403,
+  "answer": {
+   "error": "an AC anchor needs the entry's title and result"
+  }
+ },
+ {
+  "request": [
+   "POST",
+   "/api/threads",
+   {
+    "anchor": null,
+    "acAnchor": {
+     "title": "Greets in an f-string"
+    },
+    "body": "Hi"
+   }
+  ],
+  "status": 400,
+  "answer": {
+   "error": "acAnchor needs title and result, commit and source as text, proof null or {verdict, text}, media null or {path}, box null or {x, y, w, h} as whole numbers, and frame null or {start, end} as seconds"
+  }
+ },
+ {
+  "request": [
+   "POST",
+   "/api/threads",
+   {
+    "anchor": null,
+    "acAnchor": {
+     "commit": "<hash-8>",
+     "title": "Greets in an f-string",
+     "source": "ticket line 1",
+     "result": "VERIFIED",
+     "proof": {
+      "verdict": "PASS"
+     }
+    },
+    "body": "Hi"
+   }
+  ],
+  "status": 400,
+  "answer": {
+   "error": "acAnchor needs title and result, commit and source as text, proof null or {verdict, text}, media null or {path}, box null or {x, y, w, h} as whole numbers, and frame null or {start, end} as seconds"
+  }
+ },
+ {
+  "request": [
+   "POST",
+   "/api/threads",
+   {
+    "anchor": null,
+    "acAnchor": {
+     "commit": "<hash-8>",
+     "title": 5,
+     "source": "ticket line 1",
+     "result": "VERIFIED",
+     "proof": null
+    },
+    "body": "Hi"
+   }
+  ],
+  "status": 400,
+  "answer": {
+   "error": "acAnchor needs title and result, commit and source as text, proof null or {verdict, text}, media null or {path}, box null or {x, y, w, h} as whole numbers, and frame null or {start, end} as seconds"
+  }
+ },
+ {
+  "request": [
+   "POST",
+   "/api/threads",
+   {
+    "anchor": {
+     "file": "app.py",
+     "side": "new",
+     "startLine": 2,
+     "endLine": 2,
+     "code": ""
+    },
+    "acAnchor": {
+     "commit": "<hash-8>",
+     "title": "Greets in an f-string",
+     "source": "ticket line 1",
+     "result": "VERIFIED",
+     "proof": null
+    },
+    "body": "Both?"
+   }
+  ],
+  "status": 403,
+  "answer": {
+   "error": "a thread has a code anchor or an AC anchor, not both"
+  }
+ },
+ {
+  "request": [
+   "POST",
+   "/api/threads",
+   {
+    "anchor": null,
+    "acAnchor": {
+     "commit": "<hash-8>",
+     "title": "Greets in an f-string",
+     "source": "ticket line 1",
+     "result": "VERIFIED",
+     "proof": null,
+     "media": {
+      "path": "/tmp/runs/greet.png"
+     },
+     "box": {
+      "x": 4,
+      "y": 8,
+      "w": 30,
+      "h": 20
+     }
+    },
+    "picture": "iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAIAAAAt/+nTbWFya2Vk",
+    "body": "Why this word?"
+   }
+  ],
+  "status": 200,
+  "answer": {
+   "id": "<id-34>",
+   "anchor": null,
+   "acAnchor": {
+    "commit": "<hash-8>",
+    "title": "Greets in an f-string",
+    "source": "ticket line 1",
+    "result": "VERIFIED",
+    "proof": null,
+    "media": {
+     "path": "/tmp/runs/greet.png"
+    },
+    "box": {
+     "x": 4,
+     "y": 8,
+     "w": 30,
+     "h": 20
+    },
+    "picture": "907cd110c1c7d33ff3b5b2ca8b7fb4be5eb83404ce307f3233d93a0c8fc85776",
+    "frame": null
+   },
+   "outdated": false,
+   "status": "open",
+   "statusBy": null,
+   "comments": [
+    {
+     "id": "<id-35>",
+     "author": "reviewer",
+     "by": "Test",
+     "via": null,
+     "kind": "comment",
+     "body": "Why this word?",
+     "time": "<time>",
+     "held": false
+    }
+   ],
+   "state": "waiting",
+   "held": false
+  }
+ },
+ {
+  "request": [
+   "POST",
+   "/api/threads",
+   {
+    "anchor": null,
+    "acAnchor": {
+     "commit": "<hash-8>",
+     "title": "Greets in an f-string",
+     "source": "ticket line 1",
+     "result": "VERIFIED",
+     "proof": null,
+     "media": {
+      "path": "/tmp/runs/other.png"
+     },
+     "box": {
+      "x": 4,
+      "y": 8,
+      "w": 30,
+      "h": 20
+     }
+    },
+    "picture": "iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAIAAAAt/+nTbWFya2Vk",
+    "body": "Hi"
+   }
+  ],
+  "status": 403,
+  "answer": {
+   "error": "a marked picture is of a picture desk-check.md names now, or with a frame time of a video"
+  }
+ },
+ {
+  "request": [
+   "POST",
+   "/api/threads",
+   {
+    "anchor": null,
+    "acAnchor": {
+     "commit": "<hash-8>",
+     "title": "Greets in an f-string",
+     "source": "ticket line 1",
+     "result": "VERIFIED",
+     "proof": null,
+     "media": {
+      "path": "/tmp/runs/greet.png"
+     },
+     "box": {
+      "x": 4,
+      "y": 8,
+      "w": 30,
+      "h": 20
+     }
+    },
+    "picture": "R0lGODlhIGdpZg==",
+    "body": "Hi"
+   }
+  ],
+  "status": 403,
+  "answer": {
+   "error": "a marked picture is a PNG"
+  }
+ },
+ {
+  "request": [
+   "POST",
+   "/api/threads",
+   {
+    "anchor": null,
+    "acAnchor": {
+     "commit": "<hash-8>",
+     "title": "Greets in an f-string",
+     "source": "ticket line 1",
+     "result": "VERIFIED",
+     "proof": null,
+     "media": {
+      "path": "/tmp/runs/greet.png"
+     },
+     "box": null
+    },
+    "picture": "iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAIAAAAt/+nTbWFya2Vk",
+    "body": "Hi"
+   }
+  ],
+  "status": 403,
+  "answer": {
+   "error": "a marked picture needs the media path, the box (or on a video the frame time) and the picture"
+  }
+ },
+ {
+  "request": [
+   "POST",
+   "/api/threads",
+   {
+    "anchor": null,
+    "acAnchor": {
+     "commit": "<hash-8>",
+     "title": "Greets in an f-string",
+     "source": "ticket line 1",
+     "result": "VERIFIED",
+     "proof": null,
+     "media": {
+      "path": "/tmp/runs/greet.png"
+     },
+     "box": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 5
+     }
+    },
+    "picture": "iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAIAAAAt/+nTbWFya2Vk",
+    "body": "Hi"
+   }
+  ],
+  "status": 403,
+  "answer": {
+   "error": "a box needs x and y of 0 or more, and w and h of 1 or more"
+  }
+ },
+ {
+  "request": [
+   "POST",
+   "/api/threads",
+   {
+    "anchor": null,
+    "acAnchor": {
+     "commit": "<hash-8>",
+     "title": "Greets in an f-string",
+     "source": "ticket line 1",
+     "result": "VERIFIED",
+     "proof": null,
+     "media": {
+      "path": "/tmp/runs/greet.png"
+     },
+     "box": {
+      "x": 40,
+      "y": 8,
+      "w": 30,
+      "h": 20
+     }
+    },
+    "picture": "iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAIAAAAt/+nTbWFya2Vk",
+    "body": "Hi"
+   }
+  ],
+  "status": 403,
+  "answer": {
+   "error": "a box is inside the picture"
+  }
+ },
+ {
+  "request": [
+   "POST",
+   "/api/threads",
+   {
+    "anchor": null,
+    "acAnchor": {
+     "commit": "<hash-8>",
+     "title": "Greets in an f-string",
+     "source": "ticket line 1",
+     "result": "VERIFIED",
+     "proof": null,
+     "media": {
+      "path": "/tmp/runs/greet.png"
+     },
+     "box": {
+      "x": "4"
+     }
+    },
+    "picture": "iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAIAAAAt/+nTbWFya2Vk",
+    "body": "Hi"
+   }
+  ],
+  "status": 400,
+  "answer": {
+   "error": "acAnchor needs title and result, commit and source as text, proof null or {verdict, text}, media null or {path}, box null or {x, y, w, h} as whole numbers, and frame null or {start, end} as seconds"
+  }
+ },
+ {
+  "request": [
+   "POST",
+   "/api/threads",
+   {
+    "anchor": null,
+    "acAnchor": {
+     "commit": "<hash-8>",
+     "title": "Greets in an f-string",
+     "source": "ticket line 1",
+     "result": "VERIFIED",
+     "proof": null,
+     "media": "/tmp/runs/greet.png",
+     "box": {
+      "x": 4,
+      "y": 8,
+      "w": 30,
+      "h": 20
+     }
+    },
+    "picture": "iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAIAAAAt/+nTbWFya2Vk",
+    "body": "Hi"
+   }
+  ],
+  "status": 400,
+  "answer": {
+   "error": "acAnchor needs title and result, commit and source as text, proof null or {verdict, text}, media null or {path}, box null or {x, y, w, h} as whole numbers, and frame null or {start, end} as seconds"
+  }
+ },
+ {
+  "request": [
+   "POST",
+   "/api/threads",
+   {
+    "anchor": null,
+    "acAnchor": {
+     "commit": "<hash-8>",
+     "title": "Greets in an f-string",
+     "source": "ticket line 1",
+     "result": "VERIFIED",
+     "proof": null,
+     "media": {
+      "path": "/tmp/runs/greet.png"
+     },
+     "box": {
+      "x": 4,
+      "y": 8,
+      "w": 30,
+      "h": 20
+     }
+    },
+    "picture": "not base64!",
+    "body": "Hi"
+   }
+  ],
+  "status": 400,
+  "answer": {
+   "error": "picture needs a PNG in base64"
+  }
+ },
+ {
+  "request": [
+   "POST",
+   "/api/threads",
+   {
+    "anchor": null,
+    "acAnchor": {
+     "commit": "<hash-8>",
+     "title": "Long numbers",
+     "source": "ticket line 2",
+     "result": "OPEN",
+     "proof": {
+      "verdict": "PASS",
+      "text": "the e2e [video](/tmp/runs/1/e2e.webm)"
+     },
+     "media": {
+      "path": "/tmp/runs/1/e2e.webm"
+     },
+     "box": {
+      "x": 4,
+      "y": 8,
+      "w": 30,
+      "h": 20
+     },
+     "frame": {
+      "start": 3.25,
+      "end": 3.25
+     }
+    },
+    "picture": "iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAIAAAAt/+nTbWFya2Vk",
+    "body": "What is this?"
+   }
+  ],
+  "status": 200,
+  "answer": {
+   "id": "<id-36>",
+   "anchor": null,
+   "acAnchor": {
+    "commit": "<hash-8>",
+    "title": "Long numbers",
+    "source": "ticket line 2",
+    "result": "OPEN",
+    "proof": {
+     "verdict": "PASS",
+     "text": "the e2e [video](/tmp/runs/1/e2e.webm)"
+    },
+    "media": {
+     "path": "/tmp/runs/1/e2e.webm"
+    },
+    "box": {
+     "x": 4,
+     "y": 8,
+     "w": 30,
+     "h": 20
+    },
+    "picture": "907cd110c1c7d33ff3b5b2ca8b7fb4be5eb83404ce307f3233d93a0c8fc85776",
+    "frame": {
+     "start": 3.25,
+     "end": 3.25
+    }
+   },
+   "outdated": false,
+   "status": "open",
+   "statusBy": null,
+   "comments": [
+    {
+     "id": "<id-37>",
+     "author": "reviewer",
+     "by": "Test",
+     "via": null,
+     "kind": "comment",
+     "body": "What is this?",
+     "time": "<time>",
+     "held": false
+    }
+   ],
+   "state": "waiting",
+   "held": false
+  }
+ },
+ {
+  "request": [
+   "POST",
+   "/api/threads",
+   {
+    "anchor": null,
+    "acAnchor": {
+     "commit": "<hash-8>",
+     "title": "Long numbers",
+     "source": "ticket line 2",
+     "result": "OPEN",
+     "proof": {
+      "verdict": "PASS",
+      "text": "the e2e [video](/tmp/runs/1/e2e.webm)"
+     },
+     "media": {
+      "path": "/tmp/runs/1/e2e.webm"
+     },
+     "box": null,
+     "frame": {
+      "start": 1,
+      "end": 4.5
+     }
+    },
+    "picture": "iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAIAAAAt/+nTbWFya2Vk",
+    "body": "Why does it jump?"
+   }
+  ],
+  "status": 200,
+  "answer": {
+   "id": "<id-38>",
+   "anchor": null,
+   "acAnchor": {
+    "commit": "<hash-8>",
+    "title": "Long numbers",
+    "source": "ticket line 2",
+    "result": "OPEN",
+    "proof": {
+     "verdict": "PASS",
+     "text": "the e2e [video](/tmp/runs/1/e2e.webm)"
+    },
+    "media": {
+     "path": "/tmp/runs/1/e2e.webm"
+    },
+    "box": null,
+    "picture": "907cd110c1c7d33ff3b5b2ca8b7fb4be5eb83404ce307f3233d93a0c8fc85776",
+    "frame": {
+     "start": 1,
+     "end": 4.5
+    }
+   },
+   "outdated": false,
+   "status": "open",
+   "statusBy": null,
+   "comments": [
+    {
+     "id": "<id-39>",
+     "author": "reviewer",
+     "by": "Test",
+     "via": null,
+     "kind": "comment",
+     "body": "Why does it jump?",
+     "time": "<time>",
+     "held": false
+    }
+   ],
+   "state": "waiting",
+   "held": false
+  }
+ },
+ {
+  "request": [
+   "POST",
+   "/api/threads",
+   {
+    "anchor": null,
+    "acAnchor": {
+     "commit": "<hash-8>",
+     "title": "Greets in an f-string",
+     "source": "ticket line 1",
+     "result": "VERIFIED",
+     "proof": null,
+     "media": {
+      "path": "/tmp/runs/greet.png"
+     },
+     "box": {
+      "x": 4,
+      "y": 8,
+      "w": 30,
+      "h": 20
+     },
+     "frame": {
+      "start": 1,
+      "end": 1
+     }
+    },
+    "picture": "iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAIAAAAt/+nTbWFya2Vk",
+    "body": "Hi"
+   }
+  ],
+  "status": 403,
+  "answer": {
+   "error": "a marked picture is of a picture desk-check.md names now, or with a frame time of a video"
+  }
+ },
+ {
+  "request": [
+   "POST",
+   "/api/threads",
+   {
+    "anchor": null,
+    "acAnchor": {
+     "commit": "<hash-8>",
+     "title": "Long numbers",
+     "source": "ticket line 2",
+     "result": "OPEN",
+     "proof": {
+      "verdict": "PASS",
+      "text": "the e2e [video](/tmp/runs/1/e2e.webm)"
+     },
+     "media": {
+      "path": "/tmp/runs/1/e2e.webm"
+     },
+     "box": {
+      "x": 4,
+      "y": 8,
+      "w": 30,
+      "h": 20
+     },
+     "frame": null
+    },
+    "picture": "iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAIAAAAt/+nTbWFya2Vk",
+    "body": "Hi"
+   }
+  ],
+  "status": 403,
+  "answer": {
+   "error": "a marked picture is of a picture desk-check.md names now, or with a frame time of a video"
+  }
+ },
+ {
+  "request": [
+   "POST",
+   "/api/threads",
+   {
+    "anchor": null,
+    "acAnchor": {
+     "commit": "<hash-8>",
+     "title": "Long numbers",
+     "source": "ticket line 2",
+     "result": "OPEN",
+     "proof": {
+      "verdict": "PASS",
+      "text": "the e2e [video](/tmp/runs/1/e2e.webm)"
+     },
+     "media": {
+      "path": "/tmp/runs/1/e2e.webm"
+     },
+     "box": {
+      "x": 4,
+      "y": 8,
+      "w": 30,
+      "h": 20
+     },
+     "frame": {
+      "start": 4.5,
+      "end": 1
+     }
+    },
+    "picture": "iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAIAAAAt/+nTbWFya2Vk",
+    "body": "Hi"
+   }
+  ],
+  "status": 403,
+  "answer": {
+   "error": "a frame time needs a start of 0 or more, and an end at or after it, at most 86400 seconds"
+  }
+ },
+ {
+  "request": [
+   "POST",
+   "/api/threads",
+   {
+    "anchor": null,
+    "acAnchor": {
+     "commit": "<hash-8>",
+     "title": "Long numbers",
+     "source": "ticket line 2",
+     "result": "OPEN",
+     "proof": {
+      "verdict": "PASS",
+      "text": "the e2e [video](/tmp/runs/1/e2e.webm)"
+     },
+     "media": {
+      "path": "/tmp/runs/1/e2e.webm"
+     },
+     "box": {
+      "x": 4,
+      "y": 8,
+      "w": 30,
+      "h": 20
+     },
+     "frame": {
+      "start": "1"
+     }
+    },
+    "picture": "iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAIAAAAt/+nTbWFya2Vk",
+    "body": "Hi"
+   }
+  ],
+  "status": 400,
+  "answer": {
+   "error": "acAnchor needs title and result, commit and source as text, proof null or {verdict, text}, media null or {path}, box null or {x, y, w, h} as whole numbers, and frame null or {start, end} as seconds"
+  }
+ },
+ {
+  "request": [
+   "GET",
+   "/api/threads/<id-34>/picture",
+   null
+  ],
+  "status": 200,
+  "answer": "<image/png, 39 bytes>"
+ },
+ {
+  "request": [
+   "GET",
+   "/api/threads/<id-34>/picture",
+   null
+  ],
+  "status": 401,
+  "answer": {
+   "error": "missing or wrong token"
+  }
+ },
+ {
+  "request": [
+   "GET",
+   "/api/threads/nope/picture",
+   null
+  ],
+  "status": 404,
+  "answer": {
+   "error": "no thread nope"
+  }
+ },
+ {
+  "request": [
+   "GET",
+   "/api/threads?status=open",
+   null
+  ],
+  "status": 200,
+  "answer": [
+   {
+    "id": "<id-1>",
+    "anchor": {
+     "file": "app.py",
+     "side": "new",
+     "startLine": 2,
+     "endLine": 2,
+     "code": "    return f'hello {name}'",
+     "snapshot": "<hash-5>",
+     "view": "",
+     "commit": "<hash-8>"
+    },
+    "acAnchor": null,
+    "outdated": false,
+    "status": "open",
+    "statusBy": null,
+    "comments": [
+     {
+      "id": "<id-2>",
+      "author": "reviewer",
+      "by": "Test",
+      "via": null,
+      "kind": "comment",
+      "body": "Why an f-string?",
+      "time": "<time>",
+      "held": false
+     },
+     {
+      "id": "<id-15>",
+      "author": "reviewer",
+      "by": "Test",
+      "via": null,
+      "kind": "comment",
+      "body": "And the name?",
+      "time": "<time>",
+      "held": false
+     },
+     {
+      "id": "<id-17>",
+      "author": "difftate",
+      "by": null,
+      "via": null,
+      "kind": "progress",
+      "body": "⏳ Read app.py",
+      "time": "<time>",
+      "held": false
+     },
+     {
+      "id": "<id-19>",
+      "author": "agent",
+      "by": null,
+      "via": "session",
+      "kind": "reply",
+      "body": "It reads better.",
+      "time": "<time>",
+      "held": false
+     },
+     {
+      "id": "<id-27>",
+      "author": "reviewer",
+      "by": "Test",
+      "via": null,
+      "kind": "comment",
+      "body": "A follow-up, held too",
+      "time": "<time>",
+      "held": false
+     }
+    ],
+    "state": "waiting",
+    "held": false
+   },
+   {
+    "id": "<id-5>",
+    "anchor": {
+     "file": "long.py",
+     "side": "new",
+     "startLine": 20,
+     "endLine": 20,
+     "code": "line_18 = 180",
+     "snapshot": "<hash-9>",
+     "view": "unstaged",
+     "commit": "<hash-8>"
+    },
+    "acAnchor": null,
+    "outdated": false,
+    "status": "open",
+    "statusBy": null,
+    "comments": [
+     {
+      "id": "<id-6>",
+      "author": "reviewer",
+      "by": "Test",
+      "via": null,
+      "kind": "comment",
+      "body": "Why 180?",
+      "time": "<time>",
+      "held": false
+     }
+    ],
+    "state": "waiting",
+    "held": false
+   },
+   {
+    "id": "<id-7>",
+    "anchor": {
+     "file": "app.py",
+     "side": "new",
+     "startLine": 1,
+     "endLine": 1,
+     "code": "def greet(nam):",
+     "snapshot": "<hash-5>",
+     "view": "",
+     "commit": "<hash-8>"
+    },
+    "acAnchor": null,
+    "outdated": true,
+    "status": "open",
+    "statusBy": null,
+    "comments": [
+     {
+      "id": "<id-8>",
+      "author": "reviewer",
+      "by": "Test",
+      "via": null,
+      "kind": "comment",
+      "body": "Typo?",
+      "time": "<time>",
+      "held": false
+     }
+    ],
+    "state": "waiting",
+    "held": false
+   },
+   {
+    "id": "<id-9>",
+    "anchor": {
+     "file": "app.py",
+     "side": "old",
+     "startLine": 2,
+     "endLine": 2,
+     "code": "    return 'hi ' + name",
+     "snapshot": "<hash-4>",
+     "view": "",
+     "commit": "<hash-8>"
+    },
+    "acAnchor": null,
+    "outdated": false,
+    "status": "open",
+    "statusBy": "Test",
+    "comments": [
+     {
+      "id": "<id-10>",
+      "author": "reviewer",
+      "by": "Test",
+      "via": null,
+      "kind": "comment",
+      "body": "Why was this concatenated?",
+      "time": "<time>",
+      "held": false
+     },
+     {
+      "id": "<id-18>",
+      "author": "difftate",
+      "by": null,
+      "via": null,
+      "kind": "progress",
+      "body": "⏳ Picked up",
+      "time": "<time>",
+      "held": false
+     },
+     {
+      "id": "<id-22>",
+      "author": "agent",
+      "by": "security-pass",
+      "via": "session",
+      "kind": "reply",
+      "body": "It was dead code.",
+      "time": "<time>",
+      "held": false
+     }
+    ],
+    "state": "waiting",
+    "held": false
+   },
+   {
+    "id": "<id-11>",
+    "anchor": {
+     "file": "long.py",
+     "side": "new",
+     "startLine": 7,
+     "endLine": 8,
+     "code": "line_5 = 5\nline_6 = 6",
+     "snapshot": "<hash-9>",
+     "view": "",
+     "commit": "<hash-8>"
+    },
+    "acAnchor": null,
+    "outdated": true,
+    "status": "open",
+    "statusBy": null,
+    "comments": [
+     {
+      "id": "<id-12>",
+      "author": "reviewer",
+      "by": "Test",
+      "via": null,
+      "kind": "comment",
+      "body": "Why 5 and 6?",
+      "time": "<time>",
+      "held": false
+     }
+    ],
+    "state": "waiting",
+    "held": false
+   },
+   {
+    "id": "<id-13>",
+    "anchor": {
+     "file": "app.py",
+     "side": "new",
+     "startLine": 2,
+     "endLine": 2,
+     "code": "    return f'hello {name}'",
+     "snapshot": "<hash-5>",
+     "view": "",
+     "commit": "<hash-8>"
+    },
+    "acAnchor": null,
+    "outdated": false,
+    "status": "open",
+    "statusBy": null,
+    "comments": [
+     {
+      "id": "<id-14>",
+      "author": "reviewer",
+      "by": "Test",
+      "via": null,
+      "kind": "comment",
+      "body": "No code sent",
+      "time": "<time>",
+      "held": false
+     }
+    ],
+    "state": "waiting",
+    "held": false
+   },
+   {
+    "id": "<id-20>",
+    "anchor": null,
+    "acAnchor": null,
+    "outdated": false,
+    "status": "open",
+    "statusBy": null,
+    "comments": [
+     {
+      "id": "<id-21>",
+      "author": "reviewer",
+      "by": "Test",
+      "via": null,
+      "kind": "comment",
+      "body": "Opened during a run",
+      "time": "<time>",
+      "held": false
+     }
+    ],
+    "state": "waiting",
+    "held": false
+   },
+   {
+    "id": "<id-23>",
+    "anchor": {
+     "file": "app.py",
+     "side": "new",
+     "startLine": 4,
+     "endLine": 4,
+     "code": "    return f'hello {name}'",
+     "snapshot": "<hash-11>",
+     "view": "",
+     "commit": "<hash-8>"
+    },
+    "acAnchor": null,
+    "outdated": false,
+    "status": "open",
+    "statusBy": null,
+    "comments": [
+     {
+      "id": "<id-24>",
+      "author": "reviewer",
+      "by": "Test",
+      "via": null,
+      "kind": "comment",
+      "body": "Shown before the import",
+      "time": "<time>",
+      "held": false
+     }
+    ],
+    "state": "waiting",
+    "held": false
+   },
+   {
+    "id": "<id-25>",
+    "anchor": null,
+    "acAnchor": null,
+    "outdated": false,
+    "status": "open",
+    "statusBy": null,
+    "comments": [
+     {
+      "id": "<id-26>",
+      "author": "reviewer",
+      "by": "Test",
+      "via": null,
+      "kind": "comment",
+      "body": "Held until I submit",
+      "time": "<time>",
+      "held": false
+     }
+    ],
+    "state": "waiting",
+    "held": false
+   },
+   {
+    "id": "<id-28>",
+    "anchor": null,
+    "acAnchor": null,
+    "outdated": false,
+    "status": "open",
+    "statusBy": null,
+    "comments": [
+     {
+      "id": "<id-29>",
+      "author": "reviewer",
+      "by": "Test",
+      "via": null,
+      "kind": "comment",
+      "body": "Held, then live",
+      "time": "<time>",
+      "held": false
+     }
+    ],
+    "state": "waiting",
+    "held": false
+   },
+   {
+    "id": "<id-30>",
+    "anchor": null,
+    "acAnchor": {
+     "commit": "<hash-8>",
+     "title": "Greets in an f-string",
+     "source": "ticket line 1",
+     "result": "VERIFIED",
+     "proof": null,
+     "media": null,
+     "box": null,
+     "picture": null,
+     "frame": null
+    },
+    "outdated": false,
+    "status": "open",
+    "statusBy": null,
+    "comments": [
+     {
+      "id": "<id-31>",
+      "author": "reviewer",
+      "by": "Test",
+      "via": null,
+      "kind": "comment",
+      "body": "Is a greeting enough?",
+      "time": "<time>",
+      "held": false
+     }
+    ],
+    "state": "waiting",
+    "held": false
+   },
+   {
+    "id": "<id-32>",
+    "anchor": null,
+    "acAnchor": {
+     "commit": "<hash-8>",
+     "title": "Long numbers",
+     "source": "ticket line 2",
+     "result": "OPEN",
+     "proof": {
+      "verdict": "PASS",
+      "text": "the page [shot](/tmp/runs/1/greet.png)"
+     },
+     "media": null,
+     "box": null,
+     "picture": null,
+     "frame": null
+    },
+    "outdated": false,
+    "status": "open",
+    "statusBy": null,
+    "comments": [
+     {
+      "id": "<id-33>",
+      "author": "reviewer",
+      "by": "Test",
+      "via": null,
+      "kind": "comment",
+      "body": "Which page?",
+      "time": "<time>",
+      "held": false
+     }
+    ],
+    "state": "waiting",
+    "held": false
+   },
+   {
+    "id": "<id-34>",
+    "anchor": null,
+    "acAnchor": {
+     "commit": "<hash-8>",
+     "title": "Greets in an f-string",
+     "source": "ticket line 1",
+     "result": "VERIFIED",
+     "proof": null,
+     "media": {
+      "path": "/tmp/runs/greet.png"
+     },
+     "box": {
+      "x": 4,
+      "y": 8,
+      "w": 30,
+      "h": 20
+     },
+     "picture": "907cd110c1c7d33ff3b5b2ca8b7fb4be5eb83404ce307f3233d93a0c8fc85776",
+     "frame": null
+    },
+    "outdated": false,
+    "status": "open",
+    "statusBy": null,
+    "comments": [
+     {
+      "id": "<id-35>",
+      "author": "reviewer",
+      "by": "Test",
+      "via": null,
+      "kind": "comment",
+      "body": "Why this word?",
+      "time": "<time>",
+      "held": false
+     }
+    ],
+    "state": "waiting",
+    "held": false
+   },
+   {
+    "id": "<id-36>",
+    "anchor": null,
+    "acAnchor": {
+     "commit": "<hash-8>",
+     "title": "Long numbers",
+     "source": "ticket line 2",
+     "result": "OPEN",
+     "proof": {
+      "verdict": "PASS",
+      "text": "the e2e [video](/tmp/runs/1/e2e.webm)"
+     },
+     "media": {
+      "path": "/tmp/runs/1/e2e.webm"
+     },
+     "box": {
+      "x": 4,
+      "y": 8,
+      "w": 30,
+      "h": 20
+     },
+     "picture": "907cd110c1c7d33ff3b5b2ca8b7fb4be5eb83404ce307f3233d93a0c8fc85776",
+     "frame": {
+      "start": 3.25,
+      "end": 3.25
+     }
+    },
+    "outdated": false,
+    "status": "open",
+    "statusBy": null,
+    "comments": [
+     {
+      "id": "<id-37>",
+      "author": "reviewer",
+      "by": "Test",
+      "via": null,
+      "kind": "comment",
+      "body": "What is this?",
+      "time": "<time>",
+      "held": false
+     }
+    ],
+    "state": "waiting",
+    "held": false
+   },
+   {
+    "id": "<id-38>",
+    "anchor": null,
+    "acAnchor": {
+     "commit": "<hash-8>",
+     "title": "Long numbers",
+     "source": "ticket line 2",
+     "result": "OPEN",
+     "proof": {
+      "verdict": "PASS",
+      "text": "the e2e [video](/tmp/runs/1/e2e.webm)"
+     },
+     "media": {
+      "path": "/tmp/runs/1/e2e.webm"
+     },
+     "box": null,
+     "picture": "907cd110c1c7d33ff3b5b2ca8b7fb4be5eb83404ce307f3233d93a0c8fc85776",
+     "frame": {
+      "start": 1,
+      "end": 4.5
+     }
+    },
+    "outdated": false,
+    "status": "open",
+    "statusBy": null,
+    "comments": [
+     {
+      "id": "<id-39>",
+      "author": "reviewer",
+      "by": "Test",
+      "via": null,
+      "kind": "comment",
+      "body": "Why does it jump?",
+      "time": "<time>",
+      "held": false
+     }
+    ],
+    "state": "waiting",
+    "held": false
+   }
+  ]
+ },
+ {
+  "request": [
+   "GET",
+   "/api/threads?status=open",
+   null
+  ],
+  "status": 200,
+  "answer": [
+   {
+    "id": "<id-1>",
+    "anchor": {
+     "file": "app.py",
+     "side": "new",
+     "startLine": 2,
+     "endLine": 2,
+     "code": "    return f'hello {name}'",
+     "snapshot": "<hash-5>",
+     "view": "",
+     "commit": "<hash-8>"
+    },
+    "acAnchor": null,
+    "outdated": false,
+    "status": "open",
+    "statusBy": null,
+    "comments": [
+     {
+      "id": "<id-2>",
+      "author": "reviewer",
+      "by": "Test",
+      "via": null,
+      "kind": "comment",
+      "body": "Why an f-string?",
+      "time": "<time>",
+      "held": false
+     },
+     {
+      "id": "<id-15>",
+      "author": "reviewer",
+      "by": "Test",
+      "via": null,
+      "kind": "comment",
+      "body": "And the name?",
+      "time": "<time>",
+      "held": false
+     },
+     {
+      "id": "<id-17>",
+      "author": "difftate",
+      "by": null,
+      "via": null,
+      "kind": "progress",
+      "body": "⏳ Read app.py",
+      "time": "<time>",
+      "held": false
+     },
+     {
+      "id": "<id-19>",
+      "author": "agent",
+      "by": null,
+      "via": "session",
+      "kind": "reply",
+      "body": "It reads better.",
+      "time": "<time>",
+      "held": false
+     },
+     {
+      "id": "<id-27>",
+      "author": "reviewer",
+      "by": "Test",
+      "via": null,
+      "kind": "comment",
+      "body": "A follow-up, held too",
+      "time": "<time>",
+      "held": false
+     }
+    ],
+    "state": "waiting",
+    "held": false
+   },
+   {
+    "id": "<id-5>",
+    "anchor": {
+     "file": "long.py",
+     "side": "new",
+     "startLine": 20,
+     "endLine": 20,
+     "code": "line_18 = 180",
+     "snapshot": "<hash-9>",
+     "view": "unstaged",
+     "commit": "<hash-8>"
+    },
+    "acAnchor": null,
+    "outdated": false,
+    "status": "open",
+    "statusBy": null,
+    "comments": [
+     {
+      "id": "<id-6>",
+      "author": "reviewer",
+      "by": "Test",
+      "via": null,
+      "kind": "comment",
+      "body": "Why 180?",
+      "time": "<time>",
+      "held": false
+     }
+    ],
+    "state": "waiting",
+    "held": false
+   },
+   {
+    "id": "<id-7>",
+    "anchor": {
+     "file": "app.py",
+     "side": "new",
+     "startLine": 1,
+     "endLine": 1,
+     "code": "def greet(nam):",
+     "snapshot": "<hash-5>",
+     "view": "",
+     "commit": "<hash-8>"
+    },
+    "acAnchor": null,
+    "outdated": true,
+    "status": "open",
+    "statusBy": null,
+    "comments": [
+     {
+      "id": "<id-8>",
+      "author": "reviewer",
+      "by": "Test",
+      "via": null,
+      "kind": "comment",
+      "body": "Typo?",
+      "time": "<time>",
+      "held": false
+     }
+    ],
+    "state": "waiting",
+    "held": false
+   },
+   {
+    "id": "<id-9>",
+    "anchor": {
+     "file": "app.py",
+     "side": "old",
+     "startLine": 2,
+     "endLine": 2,
+     "code": "    return 'hi ' + name",
+     "snapshot": "<hash-4>",
+     "view": "",
+     "commit": "<hash-8>"
+    },
+    "acAnchor": null,
+    "outdated": false,
+    "status": "open",
+    "statusBy": "Test",
+    "comments": [
+     {
+      "id": "<id-10>",
+      "author": "reviewer",
+      "by": "Test",
+      "via": null,
+      "kind": "comment",
+      "body": "Why was this concatenated?",
+      "time": "<time>",
+      "held": false
+     },
+     {
+      "id": "<id-18>",
+      "author": "difftate",
+      "by": null,
+      "via": null,
+      "kind": "progress",
+      "body": "⏳ Picked up",
+      "time": "<time>",
+      "held": false
+     },
+     {
+      "id": "<id-22>",
+      "author": "agent",
+      "by": "security-pass",
+      "via": "session",
+      "kind": "reply",
+      "body": "It was dead code.",
+      "time": "<time>",
+      "held": false
+     }
+    ],
+    "state": "waiting",
+    "held": false
+   },
+   {
+    "id": "<id-11>",
+    "anchor": {
+     "file": "long.py",
+     "side": "new",
+     "startLine": 7,
+     "endLine": 8,
+     "code": "line_5 = 5\nline_6 = 6",
+     "snapshot": "<hash-9>",
+     "view": "",
+     "commit": "<hash-8>"
+    },
+    "acAnchor": null,
+    "outdated": true,
+    "status": "open",
+    "statusBy": null,
+    "comments": [
+     {
+      "id": "<id-12>",
+      "author": "reviewer",
+      "by": "Test",
+      "via": null,
+      "kind": "comment",
+      "body": "Why 5 and 6?",
+      "time": "<time>",
+      "held": false
+     }
+    ],
+    "state": "waiting",
+    "held": false
+   },
+   {
+    "id": "<id-13>",
+    "anchor": {
+     "file": "app.py",
+     "side": "new",
+     "startLine": 2,
+     "endLine": 2,
+     "code": "    return f'hello {name}'",
+     "snapshot": "<hash-5>",
+     "view": "",
+     "commit": "<hash-8>"
+    },
+    "acAnchor": null,
+    "outdated": false,
+    "status": "open",
+    "statusBy": null,
+    "comments": [
+     {
+      "id": "<id-14>",
+      "author": "reviewer",
+      "by": "Test",
+      "via": null,
+      "kind": "comment",
+      "body": "No code sent",
+      "time": "<time>",
+      "held": false
+     }
+    ],
+    "state": "waiting",
+    "held": false
+   },
+   {
+    "id": "<id-20>",
+    "anchor": null,
+    "acAnchor": null,
+    "outdated": false,
+    "status": "open",
+    "statusBy": null,
+    "comments": [
+     {
+      "id": "<id-21>",
+      "author": "reviewer",
+      "by": "Test",
+      "via": null,
+      "kind": "comment",
+      "body": "Opened during a run",
+      "time": "<time>",
+      "held": false
+     }
+    ],
+    "state": "waiting",
+    "held": false
+   },
+   {
+    "id": "<id-23>",
+    "anchor": {
+     "file": "app.py",
+     "side": "new",
+     "startLine": 4,
+     "endLine": 4,
+     "code": "    return f'hello {name}'",
+     "snapshot": "<hash-11>",
+     "view": "",
+     "commit": "<hash-8>"
+    },
+    "acAnchor": null,
+    "outdated": false,
+    "status": "open",
+    "statusBy": null,
+    "comments": [
+     {
+      "id": "<id-24>",
+      "author": "reviewer",
+      "by": "Test",
+      "via": null,
+      "kind": "comment",
+      "body": "Shown before the import",
+      "time": "<time>",
+      "held": false
+     }
+    ],
+    "state": "waiting",
+    "held": false
+   },
+   {
+    "id": "<id-25>",
+    "anchor": null,
+    "acAnchor": null,
+    "outdated": false,
+    "status": "open",
+    "statusBy": null,
+    "comments": [
+     {
+      "id": "<id-26>",
+      "author": "reviewer",
+      "by": "Test",
+      "via": null,
+      "kind": "comment",
+      "body": "Held until I submit",
+      "time": "<time>",
+      "held": false
+     }
+    ],
+    "state": "waiting",
+    "held": false
+   },
+   {
+    "id": "<id-28>",
+    "anchor": null,
+    "acAnchor": null,
+    "outdated": false,
+    "status": "open",
+    "statusBy": null,
+    "comments": [
+     {
+      "id": "<id-29>",
+      "author": "reviewer",
+      "by": "Test",
+      "via": null,
+      "kind": "comment",
+      "body": "Held, then live",
+      "time": "<time>",
+      "held": false
+     }
+    ],
+    "state": "waiting",
+    "held": false
+   },
+   {
+    "id": "<id-30>",
+    "anchor": null,
+    "acAnchor": {
+     "commit": "<hash-8>",
+     "title": "Greets in an f-string",
+     "source": "ticket line 1",
+     "result": "VERIFIED",
+     "proof": null,
+     "media": null,
+     "box": null,
+     "picture": null,
+     "frame": null
+    },
+    "outdated": true,
+    "status": "open",
+    "statusBy": null,
+    "comments": [
+     {
+      "id": "<id-31>",
+      "author": "reviewer",
+      "by": "Test",
+      "via": null,
+      "kind": "comment",
+      "body": "Is a greeting enough?",
+      "time": "<time>",
+      "held": false
+     }
+    ],
+    "state": "waiting",
+    "held": false
+   },
+   {
+    "id": "<id-32>",
+    "anchor": null,
+    "acAnchor": {
+     "commit": "<hash-8>",
+     "title": "Long numbers",
+     "source": "ticket line 2",
+     "result": "OPEN",
+     "proof": {
+      "verdict": "PASS",
+      "text": "the page [shot](/tmp/runs/1/greet.png)"
+     },
+     "media": null,
+     "box": null,
+     "picture": null,
+     "frame": null
+    },
+    "outdated": true,
+    "status": "open",
+    "statusBy": null,
+    "comments": [
+     {
+      "id": "<id-33>",
+      "author": "reviewer",
+      "by": "Test",
+      "via": null,
+      "kind": "comment",
+      "body": "Which page?",
+      "time": "<time>",
+      "held": false
+     }
+    ],
+    "state": "waiting",
+    "held": false
+   },
+   {
+    "id": "<id-34>",
+    "anchor": null,
+    "acAnchor": {
+     "commit": "<hash-8>",
+     "title": "Greets in an f-string",
+     "source": "ticket line 1",
+     "result": "VERIFIED",
+     "proof": null,
+     "media": {
+      "path": "/tmp/runs/greet.png"
+     },
+     "box": {
+      "x": 4,
+      "y": 8,
+      "w": 30,
+      "h": 20
+     },
+     "picture": "907cd110c1c7d33ff3b5b2ca8b7fb4be5eb83404ce307f3233d93a0c8fc85776",
+     "frame": null
+    },
+    "outdated": true,
+    "status": "open",
+    "statusBy": null,
+    "comments": [
+     {
+      "id": "<id-35>",
+      "author": "reviewer",
+      "by": "Test",
+      "via": null,
+      "kind": "comment",
+      "body": "Why this word?",
+      "time": "<time>",
+      "held": false
+     }
+    ],
+    "state": "waiting",
+    "held": false
+   },
+   {
+    "id": "<id-36>",
+    "anchor": null,
+    "acAnchor": {
+     "commit": "<hash-8>",
+     "title": "Long numbers",
+     "source": "ticket line 2",
+     "result": "OPEN",
+     "proof": {
+      "verdict": "PASS",
+      "text": "the e2e [video](/tmp/runs/1/e2e.webm)"
+     },
+     "media": {
+      "path": "/tmp/runs/1/e2e.webm"
+     },
+     "box": {
+      "x": 4,
+      "y": 8,
+      "w": 30,
+      "h": 20
+     },
+     "picture": "907cd110c1c7d33ff3b5b2ca8b7fb4be5eb83404ce307f3233d93a0c8fc85776",
+     "frame": {
+      "start": 3.25,
+      "end": 3.25
+     }
+    },
+    "outdated": false,
+    "status": "open",
+    "statusBy": null,
+    "comments": [
+     {
+      "id": "<id-37>",
+      "author": "reviewer",
+      "by": "Test",
+      "via": null,
+      "kind": "comment",
+      "body": "What is this?",
+      "time": "<time>",
+      "held": false
+     }
+    ],
+    "state": "waiting",
+    "held": false
+   },
+   {
+    "id": "<id-38>",
+    "anchor": null,
+    "acAnchor": {
+     "commit": "<hash-8>",
+     "title": "Long numbers",
+     "source": "ticket line 2",
+     "result": "OPEN",
+     "proof": {
+      "verdict": "PASS",
+      "text": "the e2e [video](/tmp/runs/1/e2e.webm)"
+     },
+     "media": {
+      "path": "/tmp/runs/1/e2e.webm"
+     },
+     "box": null,
+     "picture": "907cd110c1c7d33ff3b5b2ca8b7fb4be5eb83404ce307f3233d93a0c8fc85776",
+     "frame": {
+      "start": 1,
+      "end": 4.5
+     }
+    },
+    "outdated": false,
+    "status": "open",
+    "statusBy": null,
+    "comments": [
+     {
+      "id": "<id-39>",
+      "author": "reviewer",
+      "by": "Test",
+      "via": null,
+      "kind": "comment",
+      "body": "Why does it jump?",
+      "time": "<time>",
+      "held": false
+     }
+    ],
+    "state": "waiting",
+    "held": false
+   }
+  ]
+ },
+ {
+  "request": [
+   "GET",
+   "/api/threads?status=open",
+   null
+  ],
+  "status": 200,
+  "answer": [
+   {
+    "id": "<id-1>",
+    "anchor": {
+     "file": "app.py",
+     "side": "new",
+     "startLine": 2,
+     "endLine": 2,
+     "code": "    return f'hello {name}'",
+     "snapshot": "<hash-5>",
+     "view": "",
+     "commit": "<hash-8>"
+    },
+    "acAnchor": null,
+    "outdated": false,
+    "status": "open",
+    "statusBy": null,
+    "comments": [
+     {
+      "id": "<id-2>",
+      "author": "reviewer",
+      "by": "Test",
+      "via": null,
+      "kind": "comment",
+      "body": "Why an f-string?",
+      "time": "<time>",
+      "held": false
+     },
+     {
+      "id": "<id-15>",
+      "author": "reviewer",
+      "by": "Test",
+      "via": null,
+      "kind": "comment",
+      "body": "And the name?",
+      "time": "<time>",
+      "held": false
+     },
+     {
+      "id": "<id-17>",
+      "author": "difftate",
+      "by": null,
+      "via": null,
+      "kind": "progress",
+      "body": "⏳ Read app.py",
+      "time": "<time>",
+      "held": false
+     },
+     {
+      "id": "<id-19>",
+      "author": "agent",
+      "by": null,
+      "via": "session",
+      "kind": "reply",
+      "body": "It reads better.",
+      "time": "<time>",
+      "held": false
+     },
+     {
+      "id": "<id-27>",
+      "author": "reviewer",
+      "by": "Test",
+      "via": null,
+      "kind": "comment",
+      "body": "A follow-up, held too",
+      "time": "<time>",
+      "held": false
+     }
+    ],
+    "state": "waiting",
+    "held": false
+   },
+   {
+    "id": "<id-5>",
+    "anchor": {
+     "file": "long.py",
+     "side": "new",
+     "startLine": 20,
+     "endLine": 20,
+     "code": "line_18 = 180",
+     "snapshot": "<hash-9>",
+     "view": "unstaged",
+     "commit": "<hash-8>"
+    },
+    "acAnchor": null,
+    "outdated": false,
+    "status": "open",
+    "statusBy": null,
+    "comments": [
+     {
+      "id": "<id-6>",
+      "author": "reviewer",
+      "by": "Test",
+      "via": null,
+      "kind": "comment",
+      "body": "Why 180?",
+      "time": "<time>",
+      "held": false
+     }
+    ],
+    "state": "waiting",
+    "held": false
+   },
+   {
+    "id": "<id-7>",
+    "anchor": {
+     "file": "app.py",
+     "side": "new",
+     "startLine": 1,
+     "endLine": 1,
+     "code": "def greet(nam):",
+     "snapshot": "<hash-5>",
+     "view": "",
+     "commit": "<hash-8>"
+    },
+    "acAnchor": null,
+    "outdated": true,
+    "status": "open",
+    "statusBy": null,
+    "comments": [
+     {
+      "id": "<id-8>",
+      "author": "reviewer",
+      "by": "Test",
+      "via": null,
+      "kind": "comment",
+      "body": "Typo?",
+      "time": "<time>",
+      "held": false
+     }
+    ],
+    "state": "waiting",
+    "held": false
+   },
+   {
+    "id": "<id-9>",
+    "anchor": {
+     "file": "app.py",
+     "side": "old",
+     "startLine": 2,
+     "endLine": 2,
+     "code": "    return 'hi ' + name",
+     "snapshot": "<hash-4>",
+     "view": "",
+     "commit": "<hash-8>"
+    },
+    "acAnchor": null,
+    "outdated": false,
+    "status": "open",
+    "statusBy": "Test",
+    "comments": [
+     {
+      "id": "<id-10>",
+      "author": "reviewer",
+      "by": "Test",
+      "via": null,
+      "kind": "comment",
+      "body": "Why was this concatenated?",
+      "time": "<time>",
+      "held": false
+     },
+     {
+      "id": "<id-18>",
+      "author": "difftate",
+      "by": null,
+      "via": null,
+      "kind": "progress",
+      "body": "⏳ Picked up",
+      "time": "<time>",
+      "held": false
+     },
+     {
+      "id": "<id-22>",
+      "author": "agent",
+      "by": "security-pass",
+      "via": "session",
+      "kind": "reply",
+      "body": "It was dead code.",
+      "time": "<time>",
+      "held": false
+     }
+    ],
+    "state": "waiting",
+    "held": false
+   },
+   {
+    "id": "<id-11>",
+    "anchor": {
+     "file": "long.py",
+     "side": "new",
+     "startLine": 7,
+     "endLine": 8,
+     "code": "line_5 = 5\nline_6 = 6",
+     "snapshot": "<hash-9>",
+     "view": "",
+     "commit": "<hash-8>"
+    },
+    "acAnchor": null,
+    "outdated": true,
+    "status": "open",
+    "statusBy": null,
+    "comments": [
+     {
+      "id": "<id-12>",
+      "author": "reviewer",
+      "by": "Test",
+      "via": null,
+      "kind": "comment",
+      "body": "Why 5 and 6?",
+      "time": "<time>",
+      "held": false
+     }
+    ],
+    "state": "waiting",
+    "held": false
+   },
+   {
+    "id": "<id-13>",
+    "anchor": {
+     "file": "app.py",
+     "side": "new",
+     "startLine": 2,
+     "endLine": 2,
+     "code": "    return f'hello {name}'",
+     "snapshot": "<hash-5>",
+     "view": "",
+     "commit": "<hash-8>"
+    },
+    "acAnchor": null,
+    "outdated": false,
+    "status": "open",
+    "statusBy": null,
+    "comments": [
+     {
+      "id": "<id-14>",
+      "author": "reviewer",
+      "by": "Test",
+      "via": null,
+      "kind": "comment",
+      "body": "No code sent",
+      "time": "<time>",
+      "held": false
+     }
+    ],
+    "state": "waiting",
+    "held": false
+   },
+   {
+    "id": "<id-20>",
+    "anchor": null,
+    "acAnchor": null,
+    "outdated": false,
+    "status": "open",
+    "statusBy": null,
+    "comments": [
+     {
+      "id": "<id-21>",
+      "author": "reviewer",
+      "by": "Test",
+      "via": null,
+      "kind": "comment",
+      "body": "Opened during a run",
+      "time": "<time>",
+      "held": false
+     }
+    ],
+    "state": "waiting",
+    "held": false
+   },
+   {
+    "id": "<id-23>",
+    "anchor": {
+     "file": "app.py",
+     "side": "new",
+     "startLine": 4,
+     "endLine": 4,
+     "code": "    return f'hello {name}'",
+     "snapshot": "<hash-11>",
+     "view": "",
+     "commit": "<hash-8>"
+    },
+    "acAnchor": null,
+    "outdated": false,
+    "status": "open",
+    "statusBy": null,
+    "comments": [
+     {
+      "id": "<id-24>",
+      "author": "reviewer",
+      "by": "Test",
+      "via": null,
+      "kind": "comment",
+      "body": "Shown before the import",
+      "time": "<time>",
+      "held": false
+     }
+    ],
+    "state": "waiting",
+    "held": false
+   },
+   {
+    "id": "<id-25>",
+    "anchor": null,
+    "acAnchor": null,
+    "outdated": false,
+    "status": "open",
+    "statusBy": null,
+    "comments": [
+     {
+      "id": "<id-26>",
+      "author": "reviewer",
+      "by": "Test",
+      "via": null,
+      "kind": "comment",
+      "body": "Held until I submit",
+      "time": "<time>",
+      "held": false
+     }
+    ],
+    "state": "waiting",
+    "held": false
+   },
+   {
+    "id": "<id-28>",
+    "anchor": null,
+    "acAnchor": null,
+    "outdated": false,
+    "status": "open",
+    "statusBy": null,
+    "comments": [
+     {
+      "id": "<id-29>",
+      "author": "reviewer",
+      "by": "Test",
+      "via": null,
+      "kind": "comment",
+      "body": "Held, then live",
+      "time": "<time>",
+      "held": false
+     }
+    ],
+    "state": "waiting",
+    "held": false
+   },
+   {
+    "id": "<id-30>",
+    "anchor": null,
+    "acAnchor": {
+     "commit": "<hash-8>",
+     "title": "Greets in an f-string",
+     "source": "ticket line 1",
+     "result": "VERIFIED",
+     "proof": null,
+     "media": null,
+     "box": null,
+     "picture": null,
+     "frame": null
+    },
+    "outdated": true,
+    "status": "open",
+    "statusBy": null,
+    "comments": [
+     {
+      "id": "<id-31>",
+      "author": "reviewer",
+      "by": "Test",
+      "via": null,
+      "kind": "comment",
+      "body": "Is a greeting enough?",
+      "time": "<time>",
+      "held": false
+     }
+    ],
+    "state": "waiting",
+    "held": false
+   },
+   {
+    "id": "<id-32>",
+    "anchor": null,
+    "acAnchor": {
+     "commit": "<hash-8>",
+     "title": "Long numbers",
+     "source": "ticket line 2",
+     "result": "OPEN",
+     "proof": {
+      "verdict": "PASS",
+      "text": "the page [shot](/tmp/runs/1/greet.png)"
+     },
+     "media": null,
+     "box": null,
+     "picture": null,
+     "frame": null
+    },
+    "outdated": true,
+    "status": "open",
+    "statusBy": null,
+    "comments": [
+     {
+      "id": "<id-33>",
+      "author": "reviewer",
+      "by": "Test",
+      "via": null,
+      "kind": "comment",
+      "body": "Which page?",
+      "time": "<time>",
+      "held": false
+     }
+    ],
+    "state": "waiting",
+    "held": false
+   },
+   {
+    "id": "<id-34>",
+    "anchor": null,
+    "acAnchor": {
+     "commit": "<hash-8>",
+     "title": "Greets in an f-string",
+     "source": "ticket line 1",
+     "result": "VERIFIED",
+     "proof": null,
+     "media": {
+      "path": "/tmp/runs/greet.png"
+     },
+     "box": {
+      "x": 4,
+      "y": 8,
+      "w": 30,
+      "h": 20
+     },
+     "picture": "907cd110c1c7d33ff3b5b2ca8b7fb4be5eb83404ce307f3233d93a0c8fc85776",
+     "frame": null
+    },
+    "outdated": true,
+    "status": "open",
+    "statusBy": null,
+    "comments": [
+     {
+      "id": "<id-35>",
+      "author": "reviewer",
+      "by": "Test",
+      "via": null,
+      "kind": "comment",
+      "body": "Why this word?",
+      "time": "<time>",
+      "held": false
+     }
+    ],
+    "state": "waiting",
+    "held": false
+   },
+   {
+    "id": "<id-36>",
+    "anchor": null,
+    "acAnchor": {
+     "commit": "<hash-8>",
+     "title": "Long numbers",
+     "source": "ticket line 2",
+     "result": "OPEN",
+     "proof": {
+      "verdict": "PASS",
+      "text": "the e2e [video](/tmp/runs/1/e2e.webm)"
+     },
+     "media": {
+      "path": "/tmp/runs/1/e2e.webm"
+     },
+     "box": {
+      "x": 4,
+      "y": 8,
+      "w": 30,
+      "h": 20
+     },
+     "picture": "907cd110c1c7d33ff3b5b2ca8b7fb4be5eb83404ce307f3233d93a0c8fc85776",
+     "frame": {
+      "start": 3.25,
+      "end": 3.25
+     }
+    },
+    "outdated": true,
+    "status": "open",
+    "statusBy": null,
+    "comments": [
+     {
+      "id": "<id-37>",
+      "author": "reviewer",
+      "by": "Test",
+      "via": null,
+      "kind": "comment",
+      "body": "What is this?",
+      "time": "<time>",
+      "held": false
+     }
+    ],
+    "state": "waiting",
+    "held": false
+   },
+   {
+    "id": "<id-38>",
+    "anchor": null,
+    "acAnchor": {
+     "commit": "<hash-8>",
+     "title": "Long numbers",
+     "source": "ticket line 2",
+     "result": "OPEN",
+     "proof": {
+      "verdict": "PASS",
+      "text": "the e2e [video](/tmp/runs/1/e2e.webm)"
+     },
+     "media": {
+      "path": "/tmp/runs/1/e2e.webm"
+     },
+     "box": null,
+     "picture": "907cd110c1c7d33ff3b5b2ca8b7fb4be5eb83404ce307f3233d93a0c8fc85776",
+     "frame": {
+      "start": 1,
+      "end": 4.5
+     }
+    },
+    "outdated": true,
+    "status": "open",
+    "statusBy": null,
+    "comments": [
+     {
+      "id": "<id-39>",
+      "author": "reviewer",
+      "by": "Test",
+      "via": null,
+      "kind": "comment",
+      "body": "Why does it jump?",
+      "time": "<time>",
+      "held": false
+     }
+    ],
+    "state": "waiting",
+    "held": false
+   }
+  ]
+ },
+ {
+  "request": [
+   "GET",
+   "/api/threads/<id-34>/picture",
+   null
+  ],
+  "status": 200,
+  "answer": "<image/png, 39 bytes>"
+ },
+ {
+  "request": [
+   "GET",
    "/api/done",
    null
   ],
@@ -7161,7 +10427,7 @@
    "commit": null,
    "lastMark": null,
    "head": "<hash-8>",
-   "openThreads": 10,
+   "openThreads": 15,
    "runsInFlight": 0
   }
  },
@@ -7184,7 +10450,7 @@
     "commit": "<hash-8>"
    },
    "head": "<hash-8>",
-   "openThreads": 10,
+   "openThreads": 15,
    "runsInFlight": 0
   }
  },
@@ -7205,7 +10471,7 @@
     "commit": "<hash-8>"
    },
    "head": "<hash-8>",
-   "openThreads": 10,
+   "openThreads": 15,
    "runsInFlight": 0
   }
  },
@@ -7229,7 +10495,7 @@
     "commit": "<hash-8>"
    },
    "head": "<hash-8>",
-   "openThreads": 10,
+   "openThreads": 15,
    "runsInFlight": 0
   }
  },
@@ -7371,7 +10637,7 @@
      "branch": "feature",
      "threads": [
       {
-       "id": "<id-30>",
+       "id": "<id-40>",
        "anchor": {
         "file": "app.py",
         "side": "new",
@@ -7383,7 +10649,7 @@
        },
        "comments": [
         {
-         "id": "<id-31>",
+         "id": "<id-41>",
          "body": "Why greet at all?",
          "time": "<time>",
          "reviewer": "Ann"
@@ -7410,7 +10676,13 @@
   "status": 200,
   "answer": {
    "mode": "batched",
-   "held": [],
+   "held": [
+    "<id-30>",
+    "<id-32>",
+    "<id-34>",
+    "<id-36>",
+    "<id-38>"
+   ],
    "submitted": []
   }
  },
@@ -7424,7 +10696,7 @@
      "branch": "feature",
      "threads": [
       {
-       "id": "<id-30>",
+       "id": "<id-40>",
        "anchor": {
         "file": "app.py",
         "side": "new",
@@ -7436,7 +10708,7 @@
        },
        "comments": [
         {
-         "id": "<id-31>",
+         "id": "<id-41>",
          "body": "Why greet at all?",
          "time": "<time>",
          "reviewer": "Ann"
@@ -7463,7 +10735,7 @@
      "branch": "other",
      "threads": [
       {
-       "id": "<id-30>",
+       "id": "<id-40>",
        "anchor": {
         "file": "app.py",
         "side": "new",
@@ -7475,7 +10747,7 @@
        },
        "comments": [
         {
-         "id": "<id-31>",
+         "id": "<id-41>",
          "body": "Why greet at all?",
          "time": "<time>",
          "reviewer": "Ann"
@@ -7501,7 +10773,7 @@
      "branch": "feature",
      "threads": [
       {
-       "id": "<id-30>",
+       "id": "<id-40>",
        "anchor": {
         "file": "app.py",
         "side": "new",
@@ -7513,7 +10785,7 @@
        },
        "comments": [
         {
-         "id": "<id-31>",
+         "id": "<id-41>",
          "body": "Why greet at all?",
          "time": "<time>",
          "reviewer": "Ann"
@@ -7539,7 +10811,7 @@
      "branch": "feature",
      "threads": [
       {
-       "id": "<id-30>",
+       "id": "<id-40>",
        "anchor": {
         "file": "app.py",
         "side": "new",
@@ -7551,7 +10823,7 @@
        },
        "comments": [
         {
-         "id": "<id-31>",
+         "id": "<id-41>",
          "body": "Why greet at all?",
          "time": "<time>",
          "reviewer": "Ann"
@@ -7583,7 +10855,12 @@
   "answer": {
    "mode": "batched",
    "held": [
-    "<id-30>"
+    "<id-30>",
+    "<id-32>",
+    "<id-34>",
+    "<id-36>",
+    "<id-38>",
+    "<id-40>"
    ]
   }
  },
@@ -7597,7 +10874,7 @@
      "branch": "feature",
      "threads": [
       {
-       "id": "<id-30>",
+       "id": "<id-40>",
        "anchor": {
         "file": "app.py",
         "side": "new",
@@ -7609,7 +10886,7 @@
        },
        "comments": [
         {
-         "id": "<id-31>",
+         "id": "<id-41>",
          "body": "Why greet at all?",
          "time": "<time>",
          "reviewer": "Ann"

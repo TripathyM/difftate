@@ -25,7 +25,7 @@ class ThePoll(unittest.TestCase):
         served = {"/api/review": poll["review"], "/api/mode": poll["mode"], "/api/agent": poll["agent"],
                   "/api/changeset": dict(poll["changeset"], view=view), "/api/threads": poll["threads"],
                   "/api/viewed": {"files": ["app.py"]}, "/api/review-path": {"path": {"stops": []}},
-                  "/api/done": poll["done"]}
+                  "/api/desk-check": {"deskCheck": {"items": []}, "problem": None}, "/api/done": poll["done"]}
         return run_js("poll", f"""
 const served = {json.dumps(served)};
 {FAKE_API}
@@ -38,10 +38,11 @@ console.log(JSON.stringify([calls, got]));""")
 
         self.assertEqual(calls[0], "GET /api/review", "first: the watcher follows the checked-out branch")
         self.assertEqual(sorted(calls[1:]), [
-            "GET /api/agent", "GET /api/changeset", "GET /api/done", "GET /api/mode",
+            "GET /api/agent", "GET /api/changeset", "GET /api/desk-check", "GET /api/done", "GET /api/mode",
             "GET /api/review-path?view=HEAD~2", "GET /api/threads?view=HEAD~2", "GET /api/viewed"])
         self.assertEqual((got["viewed"], got["reviewPath"], got["changeset"]["view"]),
                          (["app.py"], {"stops": []}, "HEAD~2"))
+        self.assertEqual(got["claims"], {"deskCheck": {"items": []}, "problem": None})
         self.assertEqual(sorted(got), sorted(answers()))
 
     def test_an_unreadable_agent_list_and_a_failed_review_path_call_do_not_fail_the_poll(self):
@@ -50,6 +51,14 @@ console.log(JSON.stringify([calls, got]));""")
         _, got = self.read(broken=["/api/agent", "/api/review-path"], last=last)
 
         self.assertEqual((got["agent"], got["reviewPath"]), (None, {"stops": ["the one shown"]}))
+
+    def test_a_failed_claims_call_keeps_the_claims_shown_and_does_not_fail_the_poll(self):
+        shown = {"deskCheck": {"items": ["the one shown"]}, "problem": None}
+
+        _, got = self.read(broken=["/api/desk-check"], last=answers(claims=shown))
+        _, first = self.read(broken=["/api/desk-check"])
+
+        self.assertEqual((got["claims"], first["claims"]), (shown, {"deskCheck": None, "problem": None}))
 
     def test_a_poll_that_a_newer_one_overtook_changes_nothing_nor_does_its_failure(self):
         got = run_js("poll", """

@@ -13,9 +13,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "lib"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from core_fakes import FakeCode, FakeHistory  # noqa: E402
+from core_fakes import FakeCode, FakeHistory, FakePictures, png  # noqa: E402
 from difftate.adapters.outbound.memory_store import MemoryStore  # noqa: E402
-from difftate.core.review.model import Anchor, CouldNotRead, NotesInProgress, NotFound  # noqa: E402
+from difftate.core.changes.model import ChangesSince  # noqa: E402
+from difftate.core.review.claims import Proof  # noqa: E402
+from difftate.core.review.model import Anchor, Box, ClaimAnchor, CouldNotRead, Frame, NotesInProgress, NotFound  # noqa: E402
 from difftate.core.review.use_cases.add_comment import add_comment  # noqa: E402
 from difftate.core.review.use_cases.end_run import end_run  # noqa: E402
 from difftate.core.review.use_cases.export_review import export_review  # noqa: E402
@@ -285,6 +287,58 @@ class OneThread(ExportTest):
 
         with self.assertRaises(NotFound):
             self.export(thread="")
+
+
+class AClaimThread(ExportTest):
+    def test_alone_has_its_claim_its_code_lines_and_its_proof_under_its_heading(self):
+        self.code.claims = ("Branch: feature\nCommit: 9c41e07\n\n## Greets\nAC: 3 (S2)\nSource: ticket line 1\nResult: VERIFIED\n"
+                            "Code: `app.py:1-2`\n\n- PASS: the unit tests\n")
+        self.code.since = {"9c41e07": ChangesSince((), 1)}
+        tid = open_thread(self.store, self.notes, self.code, self.history, "reviewer", "Which tests?",
+                          claim_anchor=ClaimAnchor("9c41e07", "Greets", "ticket line 1", "VERIFIED",
+                                                   Proof("PASS", "the unit tests"))).thread.id
+
+        text = self.export(thread=tid[:8])
+
+        self.assertIn(f"### Thread {tid[:8]} — AC 3 · Greets — open (waiting)\nTitle: Greets\n"
+                      "Source: ticket line 1\nResult: VERIFIED; verified at 9c41e07, 1 commit behind; not Stale\n"
+                      "Code: app.py:1-2\nProof 1: PASS: the unit tests\nreviewer: Which tests?", text)
+
+        self.code.claims = None
+        self.assertIn("— outdated: desk-check.md no longer has this AC or proof\n"
+                      "Outdated: what the reviewer saw then, at 9c41e07:", self.export(thread=tid[:8]))
+
+
+    def test_with_a_marked_picture_has_the_media_the_box_and_where_the_picture_is(self):
+        self.code.claims = ("Branch: feature\nCommit: 9c41e07\n\n## Greets\nSource: ticket line 1\nResult: VERIFIED\n"
+                            "Thumbnail: /tmp/run/greet.png\n")
+        pictures = FakePictures()
+        tid = open_thread(self.store, self.notes, self.code, self.history, "reviewer", "Why this word?",
+                          claim_anchor=ClaimAnchor("9c41e07", "Greets", "ticket line 1", "VERIFIED",
+                                                   media="/tmp/run/greet.png", box=Box(1, 2, 3, 4)),
+                          picture=png(10, 10), pictures=pictures).thread.id
+
+        text = export_review(self.store, self.notes, self.code, reply_command, thread=tid[:8], pictures=pictures)
+
+        sha = next(iter(pictures.kept))
+        self.assertIn("Media: /tmp/run/greet.png\nBox: 1 2 3 4 (x y w h, pixels of the media)\n"
+                      f"Picture: /pictures/{sha}.png (the media with the box drawn on it: open it)\n"
+                      "reviewer: Why this word?", text)
+
+
+    def test_on_a_video_frame_has_the_frame_time_and_says_more_frames_may_be_taken(self):
+        self.code.claims = ("Branch: feature\nCommit: 9c41e07\n\n## Greets\nSource: ticket line 1\nResult: VERIFIED\n\n"
+                            "- PASS: the e2e [video](/tmp/run/e2e.mp4)\n")
+        pictures = FakePictures()
+        tid = open_thread(self.store, self.notes, self.code, self.history, "reviewer", "What moves here?",
+                          claim_anchor=ClaimAnchor("9c41e07", "Greets", "ticket line 1", "VERIFIED",
+                                                   media="/tmp/run/e2e.mp4", frame=Frame(3.25, 3.25)),
+                          picture=png(10, 10), pictures=pictures).thread.id
+
+        text = export_review(self.store, self.notes, self.code, reply_command, thread=tid[:8], pictures=pictures)
+
+        self.assertIn("Media: /tmp/run/e2e.mp4\nFrame: 0:03.25\nPicture: ", text)
+        self.assertIn("'Frame:' or 'Frames:'", text)
 
 
 if __name__ == "__main__":

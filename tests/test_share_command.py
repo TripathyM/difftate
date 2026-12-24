@@ -105,7 +105,8 @@ class TheShareCommand(Harness, unittest.TestCase):
         [thread] = self.shared()["threads"]
         self.assertEqual((thread["id"], [c["body"] for c in thread["comments"]]), (answered, ["Why an f-string?"]))
         self.assertIn("Wrote 1 open thread (1 comment) of", out)
-        self.assertIn("Left out: 2 resolved threads, 1 dismissed thread; in the open threads, 1 reply and 1 note\n", out)
+        self.assertIn("Left out: 2 resolved threads, 1 dismissed thread, 0 desk check threads; in the open threads, "
+                      "1 reply and 1 note\n", out)
 
     def test_it_shares_a_live_review_and_a_relative_path_is_in_the_folder_it_runs_in(self):
         self.start_watcher()

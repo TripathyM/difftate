@@ -82,6 +82,8 @@ class Wiring:
         against <base> kept in <folder> is Done (a core DoneStatus), read
         without starting or changing anything; raises the core's NotFound
         for a branch with no commit and no review, or CouldNotRead.
+    week_feedback(): the feedback on the last 7 days' reviews (a core
+        WeekFeedback), read from the review history, never changed.
     mode_of(folder, branch, base): the review mode of that review, or None when
         it was never started; it starts and writes nothing."""
     viewers: Mapping[str, Callable[[str, str], bool]]
@@ -104,4 +106,5 @@ class Wiring:
     review_api: Callable[..., Any]
     loop: Callable[[Any, Any], Loop]
     done_status: Callable[[str, str, str, str], Any]
+    week_feedback: Callable[[], Any]
     mode_of: Callable[[str, str, str], Optional[str]]

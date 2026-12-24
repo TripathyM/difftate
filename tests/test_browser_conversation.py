@@ -192,6 +192,18 @@ RESOLVED = '{status: "resolved", state: null}'
 
 
 @unittest.skipUnless(shutil.which("node"), "needs node")
+class AThreadOnAnACKeepsItsPlace(unittest.TestCase):
+    def test_resolved_it_stays_under_open_with_its_link_to_the_desk_check(self):
+        anchor = {"commit": "abc1234", "title": "Greets", "source": "", "result": "OPEN", "proof": None}
+        threads = [at(general(), 1, id="ac", acAnchor=anchor), at(general(), 2, id="b")]
+
+        body = on_tab(f'poll({{ac: {RESOLVED}}});', threads=threads)
+
+        self.assertEqual(groups_of(body), [("Open (1)", ["ac", "b"])])
+        self.assertEqual(body["threads"][0]["where"]["text"], "Gone AC · Greets")
+
+
+@unittest.skipUnless(shutil.which("node"), "needs node")
 class AThreadKeepsItsPlace(unittest.TestCase):
     """#399: what the reviewer is on doesn't move to another group under them."""
 
