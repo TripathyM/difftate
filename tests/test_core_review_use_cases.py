@@ -477,7 +477,7 @@ class Runs(ForRunningTheLoop):
         return [t.state for t in list_threads(self.store, self.notes, self.code)]
 
     def start(self, threads):
-        return start_run(self.store, self.notes, self.history, threads)
+        return start_run(self.store, self.notes, self.history, threads).run
 
     def reply(self, tid):
         add_comment(self.store, self.notes, self.history, "agent", tid, "reply", "Because.")
@@ -493,15 +493,15 @@ class Runs(ForRunningTheLoop):
         self.assertEqual(self.rebuilt().runs(), [run])
         self.assertEqual(self.history.recorded, self.store.load())
 
-    def test_a_comment_written_after_the_threads_were_read_waits_for_the_next_run(self):
+    def test_a_comment_written_since_the_threads_were_read_is_in_the_answer_and_sent(self):
         threads = self.read()
         add_comment(self.store, self.notes, self.history, "reviewer", self.first, "comment", "And the tests?")
 
-        run = self.start(threads)
+        started = start_run(self.store, self.notes, self.history, threads)
+        self.assertIsNotNone(started)
 
-        self.assertEqual(run.sent, tuple(t.comments[0].id for t in threads))
-        end_run(self.store, self.notes, self.history, "done")
-        self.assertEqual(self.states()[0], "waiting")
+        shown = tuple(c.id for t in started.threads for c in t.thread.comments)
+        self.assertEqual((len(shown), sorted(started.run.sent)), (3, sorted(shown)))
 
     def test_a_run_the_store_cannot_keep_does_not_start(self):
         store = StoreThatCannotKeep()

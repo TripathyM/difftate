@@ -47,8 +47,10 @@ def copy_of_todays_review(test):
 
 
 def as_stored(thread):
-    """A thread in difftate's thread format, as a store kept it: no thread state."""
-    return {k: v for k, v in thread.items() if k != "state"}
+    """A thread in difftate's thread format, as a store kept it: no thread state,
+    and nothing held."""
+    comments = [{k: v for k, v in c.items() if k != "held"} for c in thread["comments"]]
+    return dict({k: v for k, v in thread.items() if k not in ("state", "held")}, comments=comments)
 
 
 def with_no_names(threads):

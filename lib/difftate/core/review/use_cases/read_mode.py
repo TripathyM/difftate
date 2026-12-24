@@ -1,4 +1,4 @@
-"""Reading the review mode and the held threads: for a viewer, or a reviewing
+"""Reading the review mode and the threads with a held comment: for a viewer, or a reviewing
 agent that wants to know whether its comments are answered now."""
 from __future__ import annotations
 
@@ -7,5 +7,5 @@ from ..ports import ForKeepingTheReview
 
 
 def read_mode(store: ForKeepingTheReview) -> ModeStatus:
-    """The review mode, and the threads held. It keeps nothing."""
+    """The review mode, and the threads with a held comment. It keeps nothing."""
     return Review.from_events(store.load()).mode_status()

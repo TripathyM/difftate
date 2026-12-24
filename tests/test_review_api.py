@@ -1282,6 +1282,21 @@ class TheModeRoutes(ServedOnFakes, unittest.TestCase):
         self.assertEqual(self.ask("GET", "/api/mode"), (200, {"mode": "batched", "held": [tid]}))
         self.assertEqual(self.ask("GET", "/api/review")[1]["held"], [tid])
 
+    def test_a_thread_and_its_comments_say_which_are_held(self):
+        self.serve()
+        tid = self.a_thread("Q1")
+        self.ask("PUT", "/api/mode", {"mode": "batched"})
+
+        def held():
+            [thread] = self.ask("GET", "/api/threads")[1]
+            return thread["held"], [c["held"] for c in thread["comments"]]
+        self.assertEqual(held(), (True, [True]))
+        self.ask("POST", "/api/submit", {})
+        self.ask("POST", f"/api/threads/{tid}/comments", {"body": "Q2"})
+        self.assertEqual(held(), (True, [False, True]))
+        opened = self.ask("POST", "/api/threads", {"body": "And this?"})[1]
+        self.assertEqual((opened["held"], opened["comments"][0]["held"]), (True, True))
+
     def test_submit_names_the_threads_it_sent_and_they_wait_for_a_run(self):
         self.serve()
         self.ask("PUT", "/api/mode", {"mode": "batched"})

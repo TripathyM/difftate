@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from ...review.model import DIFFTATE, ReviewError
 from ..model import NO_BRANCH_NOTE, Dispatch, queued, waiting
-from .dispatch_waiting import every_thread
+from .dispatch_waiting import every_thread, update_queued_notes
 
 
 def hold_for_branch(dispatch: Dispatch, branch: str) -> None:
@@ -13,6 +13,7 @@ def hold_for_branch(dispatch: Dispatch, branch: str) -> None:
     else changes: the next run takes the note as its progress note (or marks
     it picked up), as it does a queued note, so it goes when the run starts."""
     listed = every_thread(dispatch)
+    update_queued_notes(dispatch, listed)
     text = NO_BRANCH_NOTE.format(branch=branch)
     for t in waiting(listed) + queued(listed):
         try:
