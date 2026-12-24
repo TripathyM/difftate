@@ -102,9 +102,32 @@ class StartAReview(Actions):
             show="[calls, page().body.general]")
 
         self.assertEqual(calls, [
-            ["GET", "/api/review"], ["PUT", "/api/mode", {"mode": "batched"}],
+            ["GET", "/api/review"], ["PUT", "/api/mode", {"mode": "batched"}], "refresh",
             ["POST", "/api/threads", {"anchor": None, "body": "Why?", "view": "HEAD"}], "refresh"])
         self.assertEqual((box["text"], box["send"], box["start"]), ("", "Add review comment", None))
+
+    def test_a_poll_read_before_the_switch_is_not_drawn_after_it(self):
+        during_the_post = self.run_actions("""
+const { newestOnly } = await import("{POLL}");
+const before = server; // live: what a poll under way has read
+let reads = 0, answerOldPoll;
+use.refresh = newestOnly(
+  () => (reads++ ? Promise.resolve(server) : new Promise((r) => { answerOldPoll = () => r(before); })),
+  (read) => { s = st.polled(s, read); }, () => {});
+use.refresh();
+const api = use.api;
+let shown;
+use.api = async (method, path, payload) => {
+  if (method === "POST") {
+    answerOldPoll();
+    await new Promise((r) => setTimeout(r));
+    shown = s.server.mode.mode;
+  }
+  return api(method, path, payload);
+};
+s = d.typeIn(s, general, "Why?"); await m.send(use, general, { start: true });""", show="shown")
+
+        self.assertEqual(during_the_post, "batched")
 
     def test_while_the_review_waits_for_a_run_it_changes_nothing_the_mode_neither(self):
         calls, box = self.run_actions(
@@ -133,7 +156,7 @@ s = d.typeIn(s, general, "Why?"); await m.send(use, general, { start: true });""
             f's = d.typeIn(s, d.replyKey("{thread["id"]}"), "And?"); onBranch = "other-12345678"; '
             f'await m.send(use, d.replyKey("{thread["id"]}"), {{ start: true }});', show="calls")
 
-        self.assertEqual([c[:2] for c in calls[:-1]], [
+        self.assertEqual([c[:2] for c in calls if c != "refresh"], [
             ["GET", "/api/review"], ["PUT", "/api/mode"], ["POST", f"/api/threads/{urllib.parse.quote(thread['id'], safe='')}/comments"]])
         self.assertEqual(other, [["GET", "/api/review"], "refresh"], "the other branch's review keeps its mode")
 
