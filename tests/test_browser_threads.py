@@ -147,13 +147,14 @@ s = drafts.showBoxTab(s, drafts.replyKey(thread.id), "preview");""")
         self.assertEqual((reply["text"], reply["tab"], reply["send"]), ("And **why**?", "preview", "Comment"))
         self.assertEqual(reply["preview"][0]["spans"][1], {"strong": "why"})
 
-    def test_only_a_held_thread_offers_to_be_submitted_alone(self):
-        offered = {state: self.card(a_thread(state=state))["submit"]
-                   for state in ("held", "waiting", "queued", "working", "replied", "failed")}
+    def test_only_a_thread_with_a_held_comment_offers_to_be_submitted_alone(self):
+        held = {state: self.card(a_thread(state=state, held=True))["submit"] for state in ("held", "working")}
+        others = {state: self.card(a_thread(state=state))["submit"]
+                  for state in ("waiting", "queued", "working", "replied", "failed")}
         resolved = self.card(a_thread(status="resolved", state=None))["submit"]
 
-        self.assertEqual(offered.pop("held"), {"text": "Submit this thread", "off": False})
-        self.assertEqual((set(offered.values()), resolved), ({None}, None))
+        self.assertEqual(held, dict.fromkeys(("held", "working"), {"text": "Submit this thread", "off": False}))
+        self.assertEqual((set(others.values()), resolved), ({None}, None))
 
     def test_a_resolved_thread_is_folded_to_its_first_words_until_it_is_unfolded_and_can_be_reopened(self):
         thread = a_thread(status="resolved", state=None)
