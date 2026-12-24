@@ -10,7 +10,7 @@ from ..ports import ForKeepingTheReview, ForRecordingReviewHistory
 
 def submit(store: ForKeepingTheReview, notes: NotesInProgress, history: ForRecordingReviewHistory,
            author: str, thread_id: Optional[str] = None) -> ModeStatus:
-    """<author> submits the review: its held threads become waiting, and
+    """<author> submits the review: its held comments are sent, their threads become waiting, and
     Dispatch sends them as one run, or queues them while a run is busy. The
     answer names them: none when none was held, and then nothing is kept.
     With a <thread_id>, only that thread is submitted and the others stay

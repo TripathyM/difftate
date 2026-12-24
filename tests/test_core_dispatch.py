@@ -470,6 +470,92 @@ class QueuedThreads(DispatchTest):
         ])
 
 
+class HeldQueuedThreads(DispatchTest):
+    HELD = "🕒 **Held** — waits until you submit the review."
+    QUEUED = "🕒 **Queued** — agent is busy with another comment, will pick this up next."
+
+    def test_a_queued_note_says_held_while_its_thread_is_held_and_queued_once_submitted(self):
+        self.a_thread()
+        agent = FakeCodingAgent(FakeRun([[]]), FakeRun([]))
+        self.poll(agent)
+        second = self.a_thread("Rename greet?")
+        self.poll(agent)
+
+        self.review.set_mode("reviewer", "batched")
+        self.poll(agent)
+        self.assertEqual(self.comments(second)[-1], ("queued", self.HELD))
+
+        self.review.submit("reviewer", second)
+        self.poll(agent)
+        self.assertEqual(self.comments(second)[-1], ("queued", self.QUEUED))
+        self.assertEqual(self.report.of("queued"), [(second,)])
+
+    def test_a_note_says_held_once_the_run_ends_and_no_run_starts(self):
+        self.a_thread()
+        agent = FakeCodingAgent(FakeRun([[]]))
+        self.poll(agent)
+        second = self.a_thread("Rename greet?")
+        self.poll(agent)
+        self.review.set_mode("reviewer", "batched")
+        self.dispatch.run.handle.script = [[Finished(True), Exited(0)]]
+
+        self.poll(agent, times=3)
+
+        self.assertEqual(self.comments(second)[-1], ("queued", self.HELD))
+        self.assertEqual(len(agent.started), 1)
+
+
+class ARunStartingAsTheReviewChanges(DispatchTest):
+    def test_no_run_starts_on_a_thread_held_after_dispatch_listed_it(self):
+        tid = self.a_thread()
+        agent = FakeCodingAgent(FakeRun([]))
+        start_run = self.review.start_run
+
+        def switch_first(threads):
+            self.review.set_mode("reviewer", "batched")
+            return start_run(threads)
+        self.review.start_run = switch_first
+
+        self.poll(agent)
+
+        self.assertEqual((agent.started, self.state(tid)), ([], "held"))
+        self.assertEqual([k for k, _ in self.comments(tid)], ["comment"])
+
+    def test_the_prompt_shows_no_thread_held_by_the_time_the_run_is_recorded(self):
+        held, sent = self.a_thread("Rename this?"), self.a_thread("Why x?")
+        agent = FakeCodingAgent(FakeRun([]))
+        start_run = self.review.start_run
+
+        def switch_first(threads):
+            self.review.set_mode("reviewer", "batched")
+            self.review.submit("reviewer", sent)
+            return start_run(threads)
+        self.review.start_run = switch_first
+
+        self.poll(agent)
+
+        text, reply_to = agent.started[0]
+        self.assertEqual(reply_to, [sent])
+        self.assertNotIn("Rename this?", text)
+        self.assertEqual(self.state(held), "held")
+
+    def test_the_prompt_shows_no_unsubmitted_comment_of_ones_own_on_a_closed_thread(self):
+        closed = self.a_thread("Is this tested?")
+        agent = FakeCodingAgent(FakeRun([[Finished(True), Exited(0)]]), FakeRun([]))
+        self.poll(agent, times=2)
+        self.review.set_mode("reviewer", "batched")
+        self.review.add_comment("reviewer", closed, "comment", "Delete it all?")
+        self.review.set_status("reviewer", closed, "resolved")
+        self.a_thread("Why x?")
+        self.review.submit("reviewer")
+
+        self.poll(agent, times=2)
+
+        text = agent.started[1][0]
+        self.assertIn("reviewer: Is this tested?", self.other_threads(text))
+        self.assertNotIn("Delete it all?", text)
+
+
 class WaitingForABranch(DispatchTest):
     NOTE = ("🕒 **Waiting** — branch `feature` is checked out in no folder difftate serves: "
             "check it out to get a reply.")

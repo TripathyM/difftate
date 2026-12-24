@@ -147,12 +147,14 @@ def comment_json(comment: Comment) -> Dict[str, Any]:
 
 
 def thread_json(listed: ListedThread) -> Dict[str, Any]:
-    """A thread with its thread state; "inView": false when the view doesn't
-    show its code."""
+    """A thread with its thread state; "held": whether it has a held comment,
+    as each of its comments says of itself; "inView": false when the view
+    doesn't show its code."""
     t = listed.thread
     thread = {"id": t.id, "anchor": anchor_json(t.anchor) if t.anchor else None, "outdated": t.outdated,
-              "status": t.status, "statusBy": t.status_by, "comments": [comment_json(c) for c in t.comments],
-              "state": listed.state}
+              "status": t.status, "statusBy": t.status_by,
+              "comments": [dict(comment_json(c), held=c.id in listed.held) for c in t.comments],
+              "state": listed.state, "held": bool(listed.held)}
     if not listed.in_view:
         thread["inView"] = False
     return thread

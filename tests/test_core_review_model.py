@@ -393,16 +393,16 @@ class Runs(unittest.TestCase):
         self.assertEqual(review.runs()[0].sent, (comments[0].id,))
         self.assertEqual(review.runs()[0].outcome, "done")
 
-    def test_a_comment_written_after_dispatch_read_its_thread_is_not_sent_and_waits_for_the_next_run(self):
+    def test_a_run_takes_only_the_threads_that_are_waiting_as_it_starts(self):
         review, tid = a_review_with_a_thread()
-        read = review.thread(tid)
-        later = review.add_comment("reviewer", tid, "comment", "And the tests?")[0].comment
+        [opened, *_] = review.open_thread("reviewer", "Rename this?")
+        review.set_status("reviewer", opened.thread_id, "resolved")
 
-        [started] = review.start_run([tid], in_prompt={c.id for c in read.comments})
+        [started] = review.start_run([tid, opened.thread_id])
 
-        self.assertEqual(started.sent, (read.comments[0].id,))
+        self.assertEqual(started.threads, (tid,))
         review.end_run("done")
-        self.assertEqual((review.unsent(tid), review.state(tid)), ([later.id], "waiting"))
+        self.assertEqual(review.start_run([tid, opened.thread_id]), [], "failed now, and resolved")
 
     def test_ending_a_run_ends_the_run_in_progress_and_nothing_when_there_is_none(self):
         review, tid = a_review_with_a_thread()
