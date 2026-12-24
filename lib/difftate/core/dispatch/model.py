@@ -184,12 +184,11 @@ def waiting(listed: Sequence[ListedThread]) -> List[Thread]:
 
 def not_held(listed: Sequence[ListedThread]) -> List[Thread]:
     """The threads a run's prompt may show: a held one is left out in full,
-    its earlier conversation too, until the reviewer submits it. So is a
-    comment on a resolved or dismissed thread that would be held if it were
-    open, or was imported and never submitted (ADR 0013), and a thread with
-    nothing else."""
-    shown = [t.thread if not t.unsubmitted else
-             replace(t.thread, comments=tuple(c for c in t.thread.comments if c.id not in t.unsubmitted))
+    its earlier conversation too, until the reviewer submits it. So are the
+    held comments of one that waits, the comments hidden on a resolved or
+    dismissed one (ADR 0013), and a thread with nothing else."""
+    shown = [replace(t.thread, comments=tuple(c for c in t.thread.comments if c.id not in t.held | t.hidden))
+             if t.held or t.hidden else t.thread
              for t in listed if t.state != "held"]
     return [t for t in shown if t.comments]
 

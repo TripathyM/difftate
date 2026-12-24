@@ -281,8 +281,8 @@ class TheSubmitReviewButtonAndPanel(Actions):
                                 mode={"mode": "batched", "held": ["a"]})
 
         self.assertEqual([(l["text"], l["tone"]) for l in card["labels"]], [("Working", "working"), ("Pending", "held")])
-        self.assertEqual([(c["kind"], c.get("held", False)) for c in card["comments"]],
-                         [("comment", False), ("note", False), ("comment", True)])
+        self.assertEqual([(c["kind"], c.get("held")) for c in card["comments"]],
+                         [("comment", None), ("note", None), ("comment", "Pending")])
         self.assertEqual(card["submit"], {"text": "Submit this thread", "off": False})
 
     def test_a_bar_of_a_long_thread_never_hides_a_held_comment(self):
@@ -293,7 +293,7 @@ class TheSubmitReviewButtonAndPanel(Actions):
                                 mode={"mode": "batched", "held": ["a"]})
 
         self.assertEqual(card["more"]["count"], 2)
-        self.assertEqual([c["held"] for c in card["comments"] if "held" in c], [True, True])
+        self.assertEqual([c["held"] for c in card["comments"] if "held" in c], ["Pending", "Pending"])
 
     def test_a_change_to_live_closes_the_panel_so_that_batched_again_starts_with_it_closed(self):
         panel = self.run_actions("""
@@ -302,6 +302,14 @@ await m.setMode(use, "live");
 await m.setMode(use, "batched");""", show="page().header.submit.panel", mode=BATCHED)
 
         self.assertIsNone(panel)
+
+    def test_a_long_thread_of_held_comments_with_no_reply_after_them_still_folds(self):
+        threads = [held_thread("a", None, *[("comment", str(n), True) for n in range(4)])]
+
+        card = self.run_actions("", show="page().body.threads[0]", threads=threads,
+                                mode={"mode": "batched", "held": ["a"]})
+
+        self.assertEqual(card["more"]["count"], 2)
 
     def test_with_nothing_held_the_panel_says_so_and_has_the_summary_box(self):
         panel = self.run_actions("s = st.openSubmit(s, true);", show="page().header.submit.panel", mode=BATCHED)

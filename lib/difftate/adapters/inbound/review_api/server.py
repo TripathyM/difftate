@@ -78,7 +78,7 @@ watcher serves. Naming another base switches the folder's review to it.
                                         403. 409 while another branch is checked out
   GET   /api/mode                       the review mode: {"mode": "live"|"batched", "held" (the ids
                                         of the threads with a held comment, oldest first: the held
-                                        ones, and working ones with one)}
+                                        ones, and waiting, queued or working ones with one)}
   PUT   /api/mode                       change it: {"mode", "author"?}: {"mode", "held", "submitted"
                                         (the ids of the threads a change to live submitted: [] for
                                         none)}. "author" must be "reviewer", as for Done
@@ -143,7 +143,7 @@ A thread (difftate's thread format):
    "status": "open"|"resolved"|"dismissed",
    "statusBy": the reviewer name of the last thread status change (null for none),
    "state": "held"|"waiting"|"queued"|"working"|"replied"|"failed" (null unless open),
-   "held": true when a comment in it waits for a submit (a working thread may have one),
+   "held": true when a comment in it waits for a submit (a thread that is not "held" may have one),
    "comments": [{"id", "author": "reviewer"|"agent"|"difftate",
                  "by": names the writer, in either role: the reviewer name of a
                        comment or the agent name of a reply (null for a note,

@@ -37,7 +37,7 @@ The review mode in which each new comment is held until the reviewer submits, li
 _Avoid_: draft, pending
 
 **Held comment**:
-A reviewer's comment in a batched review that waits for a submit: no run has been sent it, and no submit covers it. No run is shown it. On a thread a run is working on, the thread stays working and says it has a held comment. On a resolved or dismissed thread it is neither listed nor sent, and it is held again when the thread is opened.
+A reviewer's comment in a batched review that waits for a submit: no run has been sent it, and no submit covers it. No run is shown it. A thread a run is working on, or one that still waits with a comment submitted before, keeps that state and says it has a held comment. On a resolved or dismissed thread it is neither listed nor sent, and it is held again when the thread is opened.
 
 **Submit**:
 The reviewer sends a batched review's held comments to the coding agent, as one run: all of them, or one thread's alone, which leaves the others held. A submit sends what was held when it was made, and nothing else: what is sent can't be taken back. Changing a review from batched to live submits them all.
@@ -87,7 +87,7 @@ Open, resolved or dismissed. Only a reviewer changes it.
 _Avoid_: state (that is where the thread stands in the loop)
 
 **Thread state**:
-Where an open thread stands in the loop: **held** (it has a held comment and no run has it; no run sees the thread until the reviewer submits), **waiting** (it has a reviewer's comment that no run has been sent yet), **queued** (waiting while a run handles other threads), **working** (a run has it), **replied** (the coding agent spoke last) or **failed** (its run ended with no reply to it).
+Where an open thread stands in the loop: **held** (it has a held comment, no run has it and nothing submitted in it still waits; no run sees the thread until the reviewer submits), **waiting** (it has a reviewer's comment that no run has been sent yet), **queued** (waiting while a run handles other threads), **working** (a run has it), **replied** (the coding agent spoke last) or **failed** (its run ended with no reply to it).
 _Avoid_: pending, status
 
 ### Changes

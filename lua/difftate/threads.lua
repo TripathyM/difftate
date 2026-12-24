@@ -154,17 +154,19 @@ local function hidden_run(thread)
     return nil
   end
   -- Shown: the first comment, and all from the coding agent's newest reply on (the last
-  -- comment, if there is none), notes too: what needs the reviewer is there. So is all
-  -- from the first held comment on: what waits for a submit is never hidden
-  local tail = written[#written]
+  -- comment, if there is none), notes too: what needs the reviewer is there
+  local tail, reply = written[#written], nil
   for _, i in ipairs(written) do
     if thread.comments[i].author == "agent" then
-      tail = i
+      tail, reply = i, i
     end
   end
+  -- A held comment the reply stands under isn't answered by it: that one is never hidden
   for i, c in ipairs(thread.comments) do
     if c.held then
-      tail = math.min(tail, i)
+      if reply and i < reply then
+        tail = i
+      end
       break
     end
   end

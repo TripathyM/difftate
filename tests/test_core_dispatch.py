@@ -539,6 +539,22 @@ class ARunStartingAsTheReviewChanges(DispatchTest):
         self.assertNotIn("Rename this?", text)
         self.assertEqual(self.state(held), "held")
 
+    def test_the_prompt_shows_no_held_comment_of_a_thread_that_waits_with_one(self):
+        tid = self.a_thread("Is this tested?")
+        agent = FakeCodingAgent(FakeRun([[], [Finished(True), Exited(0)]]), FakeRun([]))
+        self.poll(agent)
+        self.review.set_mode("reviewer", "batched")
+        self.review.add_comment("reviewer", tid, "comment", "By which test?")
+        self.review.submit("reviewer")
+        self.review.add_comment("reviewer", tid, "comment", "Delete it all?")
+
+        self.poll(agent, times=3)
+
+        text, reply_to = agent.started[1]
+        self.assertIn("By which test?", text)
+        self.assertNotIn("Delete it all?", text)
+        self.assertEqual(reply_to, [tid])
+
     def test_the_prompt_shows_no_unsubmitted_comment_of_ones_own_on_a_closed_thread(self):
         closed = self.a_thread("Is this tested?")
         agent = FakeCodingAgent(FakeRun([[Finished(True), Exited(0)]]), FakeRun([]))

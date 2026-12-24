@@ -279,6 +279,58 @@ class AFollowUpOnAWorkingThread(BatchedTest):
                 self.change_mode("live")
 
 
+class ACommentSubmittedAndAnotherWrittenSince(BatchedTest):
+    """What a submit sent goes in the next run, whatever was written after it."""
+
+    def submitted_on_a_working_thread_then_written_again(self):
+        self.change_mode()
+        tid = self.a_thread("Q1")
+        self.submit()
+        self.run_on(tid)
+        self.comment(tid, "Q2")
+        self.submit()
+        self.comment(tid, "Q3")
+        self.end()
+        return tid
+
+    def test_the_thread_waits_for_a_run_and_says_it_holds_one(self):
+        tid = self.submitted_on_a_working_thread_then_written_again()
+
+        self.assertEqual(self.states(), {tid: "waiting"})
+        self.assertEqual(read_mode(self.store).held, (tid,))
+        self.assertEqual(self.held_comments(tid), ["Q3"])
+
+    def test_the_next_run_is_sent_the_submitted_one_only_and_the_other_stays_held(self):
+        tid = self.submitted_on_a_working_thread_then_written_again()
+
+        run = self.run_on(tid)
+
+        bodies = {c.id: c.body for c in self.thread(tid).comments}
+        self.assertEqual([bodies[cid] for cid in run.sent], ["Q2"])
+        self.end()
+        self.assertEqual(self.states(), {tid: "held"})
+        self.assertEqual(self.held_comments(tid), ["Q3"])
+
+    def test_a_reply_from_an_agent_session_does_not_drop_the_submitted_one(self):
+        tid = self.submitted_on_a_working_thread_then_written_again()
+
+        self.reply(tid)
+
+        self.assertEqual(self.states(), {tid: "waiting"})
+        self.assertEqual(len(self.run_on(tid).sent), 1)
+
+    def test_so_it_is_for_a_thread_queued_behind_a_run(self):
+        busy = self.a_thread()
+        self.run_on(busy)
+        self.change_mode()
+        tid = self.a_thread("Q1")
+        self.submit()
+        self.comment(tid, "Q2")
+
+        self.assertEqual(self.states()[tid], "queued")
+        self.assertEqual(self.held_comments(tid), ["Q2"])
+
+
 class WhatASubmitSends(BatchedTest):
     def closed_with_a_held_comment(self, status="resolved"):
         tid = self.a_thread("Drop it?")
@@ -310,6 +362,20 @@ class WhatASubmitSends(BatchedTest):
                 self.set_status(closed, "open")
 
                 self.assertEqual(self.states()[closed], "held")
+
+    def test_no_run_is_shown_one_after_a_change_to_live_either(self):
+        self.change_mode()
+        closed = self.closed_with_a_held_comment()
+
+        self.change_mode("live")
+        other = self.a_thread()
+        started = start_run(self.store, self.notes, self.history, [self.thread(other)])
+
+        [listed] = [t for t in started.threads if t.thread.id == closed]
+        self.assertEqual(listed.hidden, {c.id for c in listed.thread.comments})
+        self.end()
+        self.set_status(closed, "open")
+        self.assertEqual(self.states()[closed], "waiting", "a live review sends what is open")
 
     def test_what_a_submit_covered_stays_covered_on_a_thread_closed_and_reopened(self):
         self.change_mode()
@@ -403,16 +469,16 @@ class SubmittingOneThread(BatchedTest):
 
         self.assertEqual(self.states(), {busy: "held", tid: "waiting"})
 
-    def test_a_new_comment_on_it_makes_it_held_again(self):
+    def test_a_new_comment_on_it_is_held_again(self):
         self.change_mode()
         tid = self.a_thread()
         self.submit(thread_id=tid)
 
         self.comment(tid)
 
-        self.assertEqual(self.states(), {tid: "held"})
+        self.assertEqual((self.states(), self.held_comments(tid)), ({tid: "waiting"}, ["And the tests?"]))
         self.submit(thread_id=tid)
-        self.assertEqual(self.states(), {tid: "waiting"})
+        self.assertEqual((self.states(), self.held_comments(tid)), ({tid: "waiting"}, []))
 
     def test_a_thread_that_is_not_held_is_refused_and_nothing_is_kept(self):
         working, waiting, resolved = self.a_thread(), self.a_thread("And this?"), self.a_thread("And that?")

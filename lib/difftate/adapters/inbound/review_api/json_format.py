@@ -222,7 +222,7 @@ def done_json(status: DoneStatus) -> Dict[str, Any]:
 
 
 def mode_json(status: ModeStatus) -> Dict[str, Any]:
-    """The review mode and the ids of the held threads."""
+    """The review mode and the ids of the threads with a held comment."""
     return {"mode": status.mode, "held": list(status.held)}
 
 

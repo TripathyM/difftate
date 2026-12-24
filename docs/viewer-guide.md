@@ -45,7 +45,7 @@ A **capability** is one thing difftate can do that a viewer may use. Each one be
 
 ### 3.1 Threads
 
-**What it is.** A **thread** is a conversation about one **anchor**, or about the changeset as a whole (a **general thread**: `anchor` null). An anchor is a file, a **side** (`old`: before the change; `new`: after it), a line range, and the code on those lines when the thread was opened. When only the line numbers of its code change, the anchor moves with it. When the code itself changes, the thread is **outdated**: it stays, and keeps the lines and code it was written on. A thread holds **comments** (the reviewer's), **replies** (the coding agent's) and **notes** (difftate's own progress messages: a queued note or a progress note). Its **thread status** is `open`, `resolved` or `dismissed`; only a reviewer changes it. Its **thread state** says where an open thread stands in the loop: `held`, `waiting`, `queued`, `working`, `replied` or `failed` (null when not open). `held` is true on a comment that waits for the reviewer to submit a batched review (see 3.5), and on a thread that has one: that thread's state is `held`, or `working` while a run has it.
+**What it is.** A **thread** is a conversation about one **anchor**, or about the changeset as a whole (a **general thread**: `anchor` null). An anchor is a file, a **side** (`old`: before the change; `new`: after it), a line range, and the code on those lines when the thread was opened. When only the line numbers of its code change, the anchor moves with it. When the code itself changes, the thread is **outdated**: it stays, and keeps the lines and code it was written on. A thread holds **comments** (the reviewer's), **replies** (the coding agent's) and **notes** (difftate's own progress messages: a queued note or a progress note). Its **thread status** is `open`, `resolved` or `dismissed`; only a reviewer changes it. Its **thread state** says where an open thread stands in the loop: `held`, `waiting`, `queued`, `working`, `replied` or `failed` (null when not open). `held` is true on a comment that waits for the reviewer to submit a batched review (see 3.5), and on a thread that has one: that thread's state is `held`, or `working`, `queued` or `waiting` when a run has it or a comment submitted before still waits.
 
 A thread, as every call returns it:
 
@@ -149,7 +149,7 @@ A thread, as every call returns it:
 
 ### 3.5 Review mode: live, batched, submit
 
-**What it is.** The **review mode** says how the reviewer's comments go to the coding agent. **Live** (every review starts live): each comment is dispatched as soon as it is written. **Batched**: each comment is held until the reviewer **submits** the review; then every held comment goes to the coding agent in one run. The reviewer can also submit one thread's held comments alone: the review stays batched and the others stay held. A submit sends what was held when it was made, and nothing else. A thread with a held comment has `held: true`, and so has the comment; its thread state is `held`, or `working` when a run has the thread (the comment then waits, and the run's reply doesn't answer it). A comment on a resolved or dismissed thread is neither listed nor sent, and is held again when the thread is opened. difftate gives no run a held thread, and refuses a run's reply to one. That is not a lock: difftate doesn't stop a coding agent from reading the review's files, and one with no sandbox can also call the review API. Changing a review from batched to live submits it too.
+**What it is.** The **review mode** says how the reviewer's comments go to the coding agent. **Live** (every review starts live): each comment is dispatched as soon as it is written. **Batched**: each comment is held until the reviewer **submits** the review; then every held comment goes to the coding agent in one run. The reviewer can also submit one thread's held comments alone: the review stays batched and the others stay held. A submit sends what was held when it was made, and nothing else. A thread with a held comment has `held: true`, and so has the comment; its thread state is `held`, or `working` when a run has the thread (the run's reply doesn't answer the held comment), or `queued` or `waiting` when a comment submitted before still waits for a run (that one goes, the held one doesn't). A comment on a resolved or dismissed thread is neither listed nor sent, and is held again when the thread is opened. difftate gives no run a held thread, and refuses a run's reply to one. That is not a lock: difftate doesn't stop a coding agent from reading the review's files, and one with no sandbox can also call the review API. Changing a review from batched to live submits it too.
 
 **Calls.**
 
@@ -161,8 +161,8 @@ A thread, as every call returns it:
 **Rules.**
 
 - **A viewer that starts threads in batched mode offers submit.** Without it, held comments never reach the coding agent.
-- Offer to submit one thread only while its `held` is true, and ask for no confirmation. A new comment on it makes it held again.
-- Mark each held comment, and say on a working thread that it has one: its state alone doesn't.
+- Offer to submit one thread only while its `held` is true, and ask for no confirmation. A new comment on it is held again.
+- Mark each held comment, and say on a thread that has one and isn't `held` that it does: its state alone doesn't.
 - While a run is busy, a submitted thread is `queued` and goes in a later run; one the run has stays `working` and goes in the next.
 - Leave `thread` out only to submit every held comment: check that you have an id before you send one.
 - Show the mode and how many threads are held, so the reviewer knows comments are waiting.

@@ -159,11 +159,11 @@ class ListedThread(NamedTuple):
     open). In a view, its anchor's lines are where its code is in that view.
     <in_view> False: the view doesn't show its code, so it is listed but not
     placed on a line, and keeps the lines of the view it was written in.
-    <held>: see Review.held_comments. <unsubmitted>: see Review.unsubmitted."""
+    <held>: see Review.held_comments. <hidden>: see Review.hidden_from_runs."""
     thread: Thread
     state: Optional[str]
     in_view: bool = True
-    unsubmitted: FrozenSet[str] = frozenset()
+    hidden: FrozenSet[str] = frozenset()
     held: FrozenSet[str] = frozenset()
 
 
@@ -463,6 +463,7 @@ class Review:
         self._mode = LIVE  # a review with no mode event is live
         self._agent = ""  # the agent chosen for this review: "" for none
         self._sent_by_submit: Set[str] = set()  # ids of the comments a submit covered
+        self._never_listed: Set[str] = set()  # ids of those on closed threads, unlisted at a change to live
         # As events from before say it (ReviewSubmitted, ModeChanged):
         self._submitted_at = 0  # the last comment's place in the review at the latest submit of all threads
         self._submitted_by_name: Dict[str, int] = {}  # thread id: the same, at the latest submit that named it
@@ -513,9 +514,10 @@ class Review:
         """Rule 4: where an open thread stands in the loop (None for a resolved
         or dismissed one).
 
-          held      it has a held comment (held_comments): it waits for the
-                    reviewer to submit. A thread the run in progress has stays
-                    working, whatever it holds
+          held      it has a held comment (held_comments), and nothing a submit
+                    sent still waits for a run: it waits for the reviewer to
+                    submit. With something that does, or while a run has it, it
+                    is waiting, queued or working, whatever it holds
           waiting   it has a reviewer's comment that no run has been sent yet
           queued    waiting while a run handles other threads
           working   the run in progress has it
@@ -528,9 +530,11 @@ class Review:
         running = self.in_progress()
         if thread.id in running:
             return "working"
-        if self.held_comments(thread.id):
+        unsent = self.unsent(thread.id)
+        # What a submit sent still goes in the next run, whatever was written since
+        if self.held_comments(thread.id) and not self._sent_by_submit.intersection(unsent):
             return "held"
-        if self.unsent(thread.id):
+        if unsent:
             return "queued" if running else "waiting"
         # A reply to an earlier comment doesn't answer a later one: only a reply
         # written since the last run started does
@@ -538,6 +542,11 @@ class Review:
         for run in self._runs.values():
             before = run.replies_before.get(thread.id, before)
         return "replied" if _replies(thread) - set(before) else "failed"
+
+    def _not_held(self, thread_id: str) -> List[str]:
+        """The thread's unsent comments that a run may be sent now."""
+        held = self.held_comments(thread_id)
+        return [cid for cid in self.unsent(thread_id) if cid not in held]
 
     def held_comments(self, thread_id: str) -> FrozenSet[str]:
         """The ids of the thread's held comments: on an open thread of a
@@ -548,19 +557,20 @@ class Review:
             return frozenset()
         return self._not_submitted(thread)
 
-    def unsubmitted(self, thread_id: str) -> FrozenSet[str]:
+    def hidden_from_runs(self, thread_id: str) -> FrozenSet[str]:
         """The ids of the comments on a resolved or dismissed thread that no run
-        may see, as context either: in a batched review the unsent ones no
-        submit covers, and in any review the imported ones among them. (An open
-        thread with one is held, unless the review is live or a run has it.)"""
+        may see, as context either. In a batched review: the unsent ones no
+        submit covers. In a live one: those among them that are imported, or
+        that the change to live found on a closed thread, never listed. (An
+        open thread with a held comment has its own rules: held_comments.)"""
         thread = self.thread(thread_id)
         if thread.status == "open":
             return frozenset()
         imported = {c.id for c in thread.comments if c.imported}
-        if self._mode != BATCHED and not imported:
+        if self._mode != BATCHED and not imported and not self._never_listed:
             return frozenset()
-        waiting = self._not_submitted(thread)
-        return waiting if self._mode == BATCHED else waiting & imported
+        uncovered = self._not_submitted(thread)
+        return uncovered if self._mode == BATCHED else uncovered & (imported | self._never_listed)
 
     def _not_submitted(self, thread: Thread) -> FrozenSet[str]:
         """The thread's unsent comments that no submit covers."""
@@ -585,7 +595,7 @@ class Review:
 
     def listed_thread(self, thread_id: str) -> ListedThread:
         """One thread as a viewer lists it."""
-        return ListedThread(self.thread(thread_id), self.state(thread_id), unsubmitted=self.unsubmitted(thread_id),
+        return ListedThread(self.thread(thread_id), self.state(thread_id), hidden=self.hidden_from_runs(thread_id),
                             held=self.held_comments(thread_id))
 
     def open_thread(self, author: str, body: str, anchor: Optional[Anchor] = None,
@@ -867,7 +877,7 @@ class Review:
 
     def held(self) -> List[Thread]:
         """The threads with a held comment, oldest first: the held ones, and
-        those a run works on that have one."""
+        those waiting, queued or working that have one."""
         return [t for t in self.threads("open") if self.held_comments(t.id)]
 
     def mode_status(self, events: Optional[List[Event]] = None) -> ModeStatus:
@@ -893,9 +903,12 @@ class Review:
             threads = [thread]
         if not threads:
             return []
-        held = [c.id for t in threads for c in t.comments if c.id in self.held_comments(t.id)]
+        sending: List[str] = []
+        for t in threads:
+            held = self.held_comments(t.id)
+            sending += [c.id for c in t.comments if c.id in held]
         event = ReviewSubmitted(tuple(t.id for t in threads), _now(), alone=thread_id is not None,
-                                comments=tuple(held))
+                                comments=tuple(sending))
         self.apply(event)
         return [event]
 
@@ -936,14 +949,15 @@ class Review:
     # ── Runs (Dispatch) ──────────────────────────────────────────────────────
     def start_run(self, thread_ids: List[str]) -> List[Event]:
         """A run starts on those of the threads that are waiting now: every
-        reviewer comment in them that no run was sent is sent to it. One that
-        was held, resolved or dismissed since Dispatch listed it is left out.
+        reviewer comment in them that no run was sent, and that isn't held, is
+        sent to it. One that was held, resolved or dismissed since Dispatch
+        listed it is left out.
         No events when none is waiting."""
         threads = [self.thread(tid) for tid in thread_ids if self.state(tid) == "waiting"]
         if not threads:
             return []
         event = RunStarted(_new_id(), tuple(t.id for t in threads),
-                           tuple(cid for t in threads for cid in self.unsent(t.id)),
+                           tuple(cid for t in threads for cid in self._not_held(t.id)),
                            {t.id: tuple(sorted(_replies(t))) for t in threads}, _now())
         self.apply(event)
         return [event]
@@ -1022,6 +1036,9 @@ class Review:
                 if not event.alone:
                     self._submitted_at = self._seq
         elif isinstance(event, ModeChanged):
+            if event.mode == LIVE and event.listed_only:
+                self._never_listed.update(cid for t in self._threads.values() if t.status != "open"
+                                          for cid in self._not_submitted(t))
             self._mode = event.mode
             if event.mode == LIVE and not event.listed_only:  # from before: a change to live submits all
                 self._submitted_at = self._seq
