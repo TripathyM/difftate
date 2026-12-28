@@ -25,6 +25,8 @@
     <select id="agent" title="Which coding agent replies in this review. Default: the repository's agent, else the machine's. Pick another to use it for this review only."></select>
   </div>
 </div>
+<!-- The file picker Import opens -->
+<input type="file" id="import-file" accept=".json,application/json" hidden>
 <!-- Stays at the top of the window while the page scrolls under it. What must not go under it
      goes by its height: style.css by the CSS variable pinned-height, which draw_header.js keeps,
      and the scripts by draw_header.js's pinnedHeight() -->
@@ -41,7 +43,10 @@
       <div id="actions" class="actions"></div>
       <button type="button" id="open-more" class="btn" popovertarget="more" title="More actions" aria-label="More actions" hidden>⋯</button>
       <div id="more" class="menu" popover aria-label="More actions">
-        <button type="button" id="export" class="menu-item" title="Copy the review (commit messages, every thread, how to reply) to paste into an agent session you start">Export</button>
+        <button type="button" id="export" class="menu-item" title="For an agent session: copy the review (commit messages, every thread, how to reply) to paste into one you start">Export</button>
+        <button type="button" id="share" class="menu-item" title="For another reviewer: download the open threads, with the comments as written, as a file they can import">Share</button>
+        <button type="button" id="import" class="menu-item" title="For another reviewer: add the threads in the file they shared, held until you submit" aria-describedby="import-off">Import</button>
+        <p id="import-off" class="muted menu-hint" hidden></p>
       </div>
       <section id="submit-panel" class="submit-panel" tabindex="-1" aria-label="Submit review" hidden>
         <div class="panel-head"><b>Submit review</b><button type="button" id="submit-close" class="link" data-focus="submit-close">Close</button></div>
