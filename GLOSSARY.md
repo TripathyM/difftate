@@ -159,7 +159,7 @@ _Avoid_: load, merge, sync
 ### Review path
 
 **Review path**:
-The coding agent's reading order for a review's changed files: a tree of stops, each with questions and answers, in `review-path.md` at the worktree root. The coding agent writes it; a viewer follows it.
+The coding agent's reading order for a review's changed files: a tree of stops, each with questions and answers, in `review-path.md` at the worktree root. The coding agent writes it; a viewer follows it. It names the branch it was written for (`branch:`), and is the path of that branch's review only.
 _Avoid_: tour, walkthrough, guide
 
 **Overview**:

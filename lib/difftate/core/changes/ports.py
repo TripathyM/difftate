@@ -65,6 +65,13 @@ class ForReadingTheCode(Protocol):
         branch, or the commit standing in for it. None when it can't be said."""
         ...
 
+    def branch_name(self) -> Optional[str]:
+        """The name of the review's branch, whichever is checked out. A review
+        of a commit (of the base branch itself) has the base branch's name
+        while that is checked out, and its commit's id, which is no branch's
+        name, while another branch is; None on a detached HEAD."""
+        ...
+
     def head_commit(self) -> Optional[str]:
         """The commit the review's branch is at now, whichever branch is checked
         out (a review of the base branch itself is of one commit). None when the

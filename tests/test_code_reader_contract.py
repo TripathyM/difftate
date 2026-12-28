@@ -173,6 +173,13 @@ class CodeReaderContract:
         self.assertFalse(self.code.on_branch())
         self.assertEqual(self.code.checked_out_branch(), "other")
 
+    def test_the_reviews_branch_has_its_name_while_another_one_is_checked_out_too(self):
+        self.assertEqual(self.code.branch_name(), "feature")
+
+        self.check_out_another_branch()
+
+        self.assertEqual(self.code.branch_name(), "feature")
+
     def test_the_head_commit_is_the_one_the_reviews_branch_is_at_and_a_commit_moves_it(self):
         first = self.code.head_commit()
         self.assertTrue(first)
@@ -260,7 +267,7 @@ class CodeReaderContract:
 class TheFakeCodeReader(CodeReaderContract, unittest.TestCase):
     def setUp(self):
         self.code = FakeCode({"app.py": BASE.replace("'hi ' + name", "f'hello {name}'"), "long.py": LONG},
-                             base={"app.py": BASE})
+                             base={"app.py": BASE}, branch="feature")
 
     def write(self, file, text):
         self.code.files[file] = text
@@ -341,6 +348,26 @@ class InAGitRepository:
 
 
 class TheGitAdapter(InAGitRepository, CodeReaderContract, unittest.TestCase):
+    def test_a_review_of_a_commit_has_the_name_of_the_branch_it_was_checked_out_on_and_none_detached(self):
+        # On the base branch and on a detached HEAD the review is of the commit (review_branch)
+        self.commit()
+        self.git("checkout", "-q", "main")
+        code = GitCodeReader(self.repo, "main", self.output("rev-parse", "HEAD"), REVIEW)
+
+        self.assertEqual(code.branch_name(), "main")
+        self.write("app.py", BASE + "\n# more\n")
+        self.commit("main moved on")  # as after a run that committed: still the base branch's
+
+        self.assertEqual(code.branch_name(), "main")
+
+        self.git("checkout", "-q", "feature")  # another branch: no `branch:` line names a commit
+
+        self.assertEqual(code.branch_name(), code.branch)
+
+        self.git("checkout", "-q", "--detach")
+
+        self.assertIsNone(code.branch_name())
+
     def test_a_folder_where_the_file_was_and_a_file_where_its_folder_was_mean_it_is_gone(self):
         os.makedirs(os.path.join(self.repo, "folder"))
         folder, inside_a_file = FileInView("folder", "new"), FileInView("long.py/old.py", "new")

@@ -34,11 +34,13 @@ class FakeCode:
     review's branch is checked out ("other" is, when it isn't). <messages>
     are the review's commit messages, oldest first. <review_path> is the text
     of review-path.md in the checked-out folder (None: there is none); a test
-    sets it again to rewrite the file.
+    sets it again to rewrite the file. <branch> is the name of the review's
+    branch (None: the review has no branch name, as on a detached HEAD).
     """
 
     def __init__(self, files, commit="commit-1", diff_hashes=None, on_branch=True, base=None, views=None,
-                 messages=None, review_path=None):
+                 messages=None, review_path=None, branch=None):
+        self.branch = branch
         self.files = files
         self.review_path = review_path
         self.messages = list(messages or [])
@@ -108,6 +110,9 @@ class FakeCode:
 
     def head_commit(self):
         return self.commit
+
+    def branch_name(self):
+        return self.branch
 
     def commit_messages(self):
         return list(self.messages)
