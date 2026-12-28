@@ -14,13 +14,16 @@ class Loop:
 
     poll(between_runs) is one poll of the loop; recover_runs(review) ends the
     runs a killed watcher left on <review>; busy() is whether a run holds the
-    review (or its end isn't kept yet); stop(say) stops the run in
-    progress. switch_review(review) dispatches <review>'s threads from now on
+    review (or its end isn't kept yet); stop(say) stops the runs in
+    progress, on threads and on the review path (poll reads both). switch_review(review) dispatches <review>'s threads from now on
     (the watcher follows the checked-out branch); hold_for_branch(branch) puts
     a note on the review's waiting threads saying to check <branch> out (the
     watcher moves away from it, and no folder has it); warn_tampered(thread_ids)
     tells the run in progress that the stored review was changed outside
-    difftate."""
+    difftate. write_review_path() starts the run that writes the review's
+    review path, beside the runs on threads (busy() doesn't count it), and says
+    what came of it; review_path_run(review) is where <review>'s stands
+    (core/dispatch/use_cases/write_review_path.py, read_review_path_run.py)."""
     poll: Callable[[Callable[[], None]], None]
     busy: Callable[[], bool]
     recover_runs: Callable[[Any], None]
@@ -28,6 +31,8 @@ class Loop:
     switch_review: Callable[[Any], None]
     hold_for_branch: Callable[[str], None]
     warn_tampered: Callable[[Sequence[str]], None]
+    write_review_path: Callable[[], str]
+    review_path_run: Callable[[Any], Any]
 
 
 @dataclass(frozen=True)

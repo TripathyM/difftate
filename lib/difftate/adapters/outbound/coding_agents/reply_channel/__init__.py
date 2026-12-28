@@ -8,6 +8,7 @@ no marker: difftate knows the answer is a reply because of where it came from.
 
 The folder (a temporary one per run, outside the repository):
   threads    the ids of the open threads the coding agent may reply to, one per line
+  review-path.md   the review path, which a review path run writes (it has no threads)
   replies/   one JSON file per answer, {"thread", "body"}, named so they sort
              in the order they were written
 """
@@ -20,6 +21,7 @@ import time
 
 THREADS = "threads"
 REPLIES = "replies"
+REVIEW_PATH = "review-path.md"
 # The command the coding agent answers with
 ROOT = os.path.abspath(__file__)
 for _ in range(7):  # lib/difftate/adapters/outbound/coding_agents/reply_channel/__init__.py
@@ -78,6 +80,20 @@ class RunFolder:
             else:
                 self.posted(name)
         return found
+
+    @property
+    def review_path_file(self):
+        return os.path.join(self.path, REVIEW_PATH)
+
+    def review_path(self):
+        """The review path a run wrote; None when it wrote none (or no plain file)."""
+        if not os.path.isfile(self.review_path_file):
+            return None
+        try:
+            with open(self.review_path_file, encoding="utf-8", errors="replace") as f:
+                return f.read()
+        except OSError:
+            return None
 
     def posted(self, name):
         """The reply <name> is done with: remove it."""

@@ -61,5 +61,6 @@ def answers(**changes):
         "threads": released("GET", "/api/threads"),
         "viewed": [],
         "reviewPath": None,
+        "reviewPathRun": None,
         "done": released("GET", "/api/done", lambda a: not a["done"]),
     }, **changes)

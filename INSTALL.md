@@ -164,6 +164,8 @@ The skill `write-review-path` tells a coding agent how to write `review-path.md`
 1. If `<skills folder>/write-review-path` exists, say so and skip.
 2. Otherwise: `mkdir -p <skills folder> && ln -s DT_HOME/skills/write-review-path <skills folder>/write-review-path`
 
+`difftate --review-path` needs none of this: its run gets the bundled skill in its prompt.
+
 Inside a difftate checkout, `bin/setup` links the skill already.
 
 ## 7. Verify

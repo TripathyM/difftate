@@ -48,6 +48,7 @@ difftate HEAD               # only uncommitted changes (capital HEAD: `head` bre
 difftate unstaged           # only unstaged changes
 difftate staged             # only staged changes
 difftate --open nvim        # review in Neovim (see "Review in Neovim"); --open takes browser, nvim, both or none
+difftate --review-path      # also have the coding agent write the review path (see "Have the review path written")
 difftate stop               # stop the watcher
 difftate log                # the watcher's log, then new lines until Ctrl+C
 difftate demo               # a throwaway demo review, to check a viewer against (see "The demo review")
@@ -67,6 +68,20 @@ Every run starts a fresh agent session of that coding agent. No earlier agent se
 **The base** is the repository's default branch (`origin/HEAD`; without one, a local `main` or `master`), unless `--base` gives another. It used to be `master`. `difftate --base` (or a request naming a base) switches the folder's review to that base; a request that names none keeps the base the folder has. A review is one branch against its base, like a pull request; with a detached HEAD, or on the base branch itself, the current commit stands in for the branch.
 
 **The watcher follows the checked-out branch.** Check out another branch and the watcher and its viewers move to that branch's review (a new one if it has none); check out the first branch again and its review is back as you left it. A run in progress finishes on its own threads first, and its replies land there. Until it ends, the files on disk are the other branch's: the review can't take a new thread or viewed mark (409), no thread is placed in that code (each is listed not in view), and both viewers show a one-line banner (`waitingForRun` and `checkedOut` in `/api/review` and `/api/changeset`). On the base branch itself, a commit counts as a checkout: the review lasts one commit.
+
+## Have the review path written
+
+```sh
+difftate --review-path   # opens the review, and has the coding agent write its review path
+```
+
+The **review path** (`review-path.md`) is a reading order for the changes. The agent session that wrote the branch writes the best one, with the [`write-review-path` skill](skills/write-review-path/SKILL.md): it knows the ticket. When there is none, `--review-path` starts a run of the [agent that replies](#the-agent-list) that writes it from the code and the commit log, as the bundled skill says (you need not install it). Without the flag no such run starts.
+
+- The review opens at once. Both viewers say above the files that the path is being written, then show it, with no reload. A run that fails says why there, and the review works as before.
+- A path that is there, with every file it names in the changeset, starts no run. One that is broken, out of date or another branch's is written again. A second `--review-path` meanwhile starts no second run; `difftate stop`, or checking out another branch, stops it.
+- It goes beside the runs on threads: a comment you write meanwhile is answered as always. It sends no comment, so a batched review's held comments stay held.
+- The run writes its file outside the checkout, and difftate puts it in place once it checked it: it must read as a review path, and its `branch:` must be this branch. It is added to `.git/info/exclude` as soon as you ask, so it is never in its own review.
+- Claude Code's sandbox is turned on for this run, even when your settings have it off, and it may write nothing in the checkout or its git folder. (Claude runs commands outside it only where the sandbox can't start, such as Linux without bubblewrap, or for commands your own `sandbox.excludedCommands` names.) OpenCode has no sandbox: there, only the prompt tells it to change nothing.
 
 ## The review
 
@@ -391,7 +406,8 @@ The watcher (the latest Python, nothing else) serves the **review API** on `127.
 | `GET /api/view` | The view viewers show: `view` (`""` all changes, a commit such as `HEAD~2` for the commits after it, `HEAD` uncommitted, `staged`, `unstaged`) |
 | `PUT /api/view` | Show another view: `view`. `difftate <view>` sends this, then opens the viewer itself: the watcher never opens one |
 | `GET /api/changeset?view=<view>` | The review's changeset in a view (default: the one viewers show), from git: `view`, `base`, `commit` (where the branch left the base), `diff` (unified, new untracked files included) |
-| `GET /api/review-path?view=<view>` | The review path the coding agent wrote (`review-path.md` in the folder, read at each request): `{"path": null}` with no file, when its frontmatter's `branch:` names another branch than the review's, and when the file is broken (the last two with a warning in `GET /api/review`); else its `stops` (the tree: `number`, `file`, `key`, `viewed`, `questions`, `side_files`, `children`), `skipped` and `not_on_the_path`. In a view (default: the one viewers show; `?view=` is all changes) the path is cut down to the view's files with their numbers kept, and `skipped` and `not_on_the_path` list the view's files only |
+| `GET /api/review-path?view=<view>` | The review path the coding agent wrote (`review-path.md` in the folder, read at each request): `{"path": null}` with no file, when its frontmatter's `branch:` names another branch than the review's, and when the file is broken (the last two with a warning in `GET /api/review`); else its `stops` (the tree: `number`, `file`, `key`, `viewed`, `questions`, `side_files`, `children`), `skipped` and `not_on_the_path`. In a view (default: the one viewers show; `?view=` is all changes) the path is cut down to the view's files with their numbers kept, and `skipped` and `not_on_the_path` list the view's files only. Beside `path`, `run` says where the run that writes it stands: `null`, or `state` (`writing` or `failed`), `agent`, `step` and `why` |
+| `POST /api/review-path` | Start a run that writes the review path, when the review has none that fits: `outcome` (`started`, `writing`, `there`, `no-changes` or `failed`) and `run`, as above. It sends no comment |
 | `GET /api/threads?status=open&view=<view>` | List threads. With a view, each anchor's lines are where its code is in that view, and a thread whose code isn't in it has `inView: false` |
 | `POST /api/threads` | Open a thread: `anchor` (`file`, `side` `old`/`new`, `startLine`, `endLine`, `code`; `null` for a general thread), `body`, `view` (the view its lines are in; default all changes) |
 | `POST /api/threads/<id>/comments` | Add a comment: `kind` (`comment`, the default; `reply`; `queued` or `progress` for a note), `body` |

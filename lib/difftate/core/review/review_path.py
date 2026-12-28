@@ -183,6 +183,10 @@ class ReviewPath:
         return replace(self, stops=tuple(s.against(changed) for s in self.stops),
                        skipped=tuple(replace(s, in_changeset=s.file in changed) for s in self.skipped))
 
+    def names_a_file(self) -> bool:
+        """Whether it says anything of the changeset: text with no stop and no skipped file doesn't."""
+        return bool(self.stops or self.skipped)
+
     def out_of_date(self) -> Tuple[str, ...]:
         """The files the path names that are not in the changeset, in path order."""
         return tuple([f.file for s in self.all_stops() for f in (s, *s.side_files) if not f.in_changeset]

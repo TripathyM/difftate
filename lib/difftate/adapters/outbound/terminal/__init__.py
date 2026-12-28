@@ -62,6 +62,15 @@ class Terminal:
         why = "the watcher stopped during its run" if watcher_stopped else "it waits for your next comment"
         self._line(f"No reply to thread {thread_id[:8]} — {why}")
 
+    def writing_review_path(self, coding_agent: str) -> None:
+        self._line(f"Review path: {coding_agent} is writing it")
+
+    def review_path_written(self, secs: int) -> None:
+        self._line(f"Review path: written in {secs}s")
+
+    def review_path_failed(self, why: str) -> None:
+        self._line(f"Review path: not written: {why}")
+
     def stopping(self, pid: int) -> None:
         print(f"Stopping running agent (pid {pid})...", flush=True)
 

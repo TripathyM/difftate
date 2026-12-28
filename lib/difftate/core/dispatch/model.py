@@ -82,6 +82,12 @@ class Reply:
 
 
 @dataclass(frozen=True)
+class ReviewPathWritten:
+    """The review path a review path run wrote (<text>), given once it is over."""
+    text: str
+
+
+@dataclass(frozen=True)
 class Finished:
     """The coding agent says it finished: <ok>, or failed with <error>. <cost>
     in dollars, when it says."""
@@ -109,7 +115,7 @@ class Exited:
     code: int
 
 
-News = Union[ModelChosen, AgentSessionStarted, Said, Step, Reply, Finished, Output, Unparsed, Exited]
+News = Union[ModelChosen, AgentSessionStarted, Said, Step, Reply, ReviewPathWritten, Finished, Output, Unparsed, Exited]
 
 
 class CouldNotStart(Exception):

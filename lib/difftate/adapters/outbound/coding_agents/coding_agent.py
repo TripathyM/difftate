@@ -13,9 +13,12 @@ from .run import ProcessRun
 
 class OffLimits(NamedTuple):
     """What one run may not touch: write the folders in <keep_out> (difftate's
-    folders) or read the files in <secrets> (the review API tokens)."""
+    folders) or read the files in <secrets> (the review API tokens).
+    <confined>: a coding agent with a sandbox turns it on for this run, whatever
+    the user's own settings say: the run writes its run's folder only."""
     keep_out: Sequence[str] = ()
     secrets: Sequence[str] = ()
+    confined: bool = False
 
 
 class CodingAgent:
@@ -45,10 +48,16 @@ class CodingAgent:
         raise NotImplementedError
 
     def start(self, prompt: str, threads: Sequence[str]) -> ProcessRun:
+        return self._start(lambda folder: prompt, threads)
+
+    def write_review_path(self, prompt: Callable[[str], str]) -> ProcessRun:
+        return self._start(lambda folder: prompt(folder.review_path_file), ())
+
+    def _start(self, prompt: Callable[[RunFolder], str], threads: Sequence[str]) -> ProcessRun:
         try:
             folder = RunFolder.create(threads)
         except OSError as e:
             raise CouldNotStart(f"could not make the run's folder ({e})")
-        argv, first = self.command(prompt, folder)
+        argv, first = self.command(prompt(folder), folder)
         env: Dict[str, str] = {**os.environ, **self.env, "DT_RUN_DIR": folder.path}
         return ProcessRun(argv, self.cwd, env, self.events(), folder, first)

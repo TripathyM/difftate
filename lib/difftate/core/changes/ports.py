@@ -1,4 +1,4 @@
-"""The Changes context's driven port: reading the code.
+"""The Changes context's driven ports: reading the code, and placing the review path.
 
 A code reader hands back plain data and decides nothing: whether a thread
 moved with its code or is outdated is decided in model.py. The git adapter
@@ -115,4 +115,17 @@ class ForReadingTheCode(Protocol):
         it is now (the coding agent writes it there, outside the changeset);
         None when there is no such file. Read each time it is asked. Raises the
         core's CouldNotRead when it is there but can't be read."""
+        ...
+
+
+class ForPlacingTheReviewPath(Protocol):
+    def exclude(self) -> None:
+        """Keep the folder's review-path.md out of the changeset and of any
+        commit, whoever writes it. Raises the core's CouldNotRead when it can't."""
+        ...
+
+    def place(self, text: str) -> None:
+        """Make <text> the review-path.md at the top of the checked-out folder,
+        in one step (a reader never sees half of it), out of the changeset and
+        of any commit. Raises the core's CouldNotRead when it can't."""
         ...
