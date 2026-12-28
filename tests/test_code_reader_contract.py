@@ -20,9 +20,9 @@ sys.path.insert(0, os.path.join(ROOT, "lib"))
 sys.path.insert(0, os.path.join(ROOT, "tests"))
 
 from core_fakes import FakeClock, FakeCode  # noqa: E402
-from difftate.adapters.outbound.git import GitCodeReader, repository, diff_hashes as diff_hashes_of, forget_kept_snapshots  # noqa: E402
+from difftate.adapters.outbound.git import GitCodeReader, ReviewPathFile, repository, diff_hashes as diff_hashes_of, forget_kept_snapshots  # noqa: E402
 from difftate.core.changes.model import FileInView, Hunk, LinesOfFile  # noqa: E402
-from difftate.core.review.model import NotFound  # noqa: E402
+from difftate.core.review.model import CouldNotRead, NotFound  # noqa: E402
 
 BASE = "def greet(name):\n    return 'hi ' + name\n"
 LONG = "".join(f"line_{n} = {n}\n" for n in range(1, 21))
@@ -449,6 +449,44 @@ class TheGitAdapter(InAGitRepository, CodeReaderContract, unittest.TestCase):
 
         self.assertNotIn("sub", versions)
         self.assertEqual(self.code.code_on_lines(versions["long.py"].new, 20, 20), "line_20 = 20")
+
+
+class PlacingTheReviewPath(InAGitRepository, unittest.TestCase):
+    """The review path a run wrote, put at the top of the folder (ReviewPathFile)."""
+
+    def exclude_list(self):
+        return os.path.join(self.repo, ".git", "info", "exclude")
+
+    def test_it_is_read_back_is_not_in_the_changeset_and_is_excluded_once_after_what_was_listed(self):
+        os.makedirs(os.path.dirname(self.exclude_list()), exist_ok=True)
+        with open(self.exclude_list(), "w") as f:
+            f.write("*.log")  # no newline at its end
+
+        for text in ("## 1 `app.py`\n", "## 1 `long.py`\n"):
+            ReviewPathFile(self.repo).place(text)
+            self.assertEqual(self.code.review_path_text(), text)
+
+        self.assertEqual(sorted(self.code.diff_hashes()), ["app.py", "long.py"])
+        with open(self.exclude_list()) as f:
+            self.assertEqual(f.read(), "*.log\nreview-path.md\n")
+
+    def test_it_replaces_a_link_and_never_writes_through_it(self):
+        os.symlink("app.py", os.path.join(self.repo, "review-path.md"))
+
+        ReviewPathFile(self.repo).place("the path\n")
+
+        self.assertEqual(self.code.review_path_text(), "the path\n")
+        with open(os.path.join(self.repo, "app.py")) as f:
+            self.assertIn("def greet", f.read())
+
+    def test_one_that_cannot_be_written_says_so_and_leaves_nothing_behind(self):
+        os.makedirs(os.path.join(self.repo, "review-path.md"))
+        before = sorted(os.listdir(self.repo))
+
+        with self.assertRaisesRegex(CouldNotRead, "could not write review-path.md"):
+            ReviewPathFile(self.repo).place("the path\n")
+
+        self.assertEqual(sorted(os.listdir(self.repo)), before)
 
 
 class TheGitAdapterPolled(InAGitRepository, unittest.TestCase):

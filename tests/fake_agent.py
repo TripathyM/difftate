@@ -23,6 +23,8 @@ Controlled through FAKE_AGENT_DIR (a folder the test owns):
            lists run numbers ("2" or "1,3"), only in those runs
   error    while this file exists, the run ends with an error result whose
            message is the file's text
+  review_path  the text a review path run writes to the file its prompt names
+           (while there is no such file, it writes none)
   crash    run numbers ("3" or "1,3"): in those runs the coding agent exits at
            once with an error, no event and no reply
 """
@@ -87,6 +89,11 @@ def main():
     while gate and not os.path.exists(gate) and time.time() < deadline:
         time.sleep(0.05)
 
+    target = re.search(r"^Write the review path to this file: (.+)$", prompt, re.M)
+    written = os.path.join(folder, "review_path") if folder else ""
+    if target and os.path.exists(written):
+        with open(written) as f, open(target.group(1), "w") as out:
+            out.write(f.read())
     silent = os.path.join(folder, "silent") if folder else ""
     if silent and os.path.exists(silent):
         runs = runs_listed(silent)

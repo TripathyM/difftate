@@ -20,7 +20,10 @@ class Loop:
     a note on the review's waiting threads saying to check <branch> out (the
     watcher moves away from it, and no folder has it); warn_tampered(thread_ids)
     tells the run in progress that the stored review was changed outside
-    difftate."""
+    difftate. write_review_path() starts the run that writes the review's
+    review path, beside the runs on threads (busy() doesn't count it), and says
+    what came of it; review_path_run(review) is where <review>'s stands
+    (core/dispatch/use_cases/write_review_path.py, read_review_path_run.py)."""
     poll: Callable[[Callable[[], None]], None]
     busy: Callable[[], bool]
     recover_runs: Callable[[Any], None]
@@ -28,6 +31,8 @@ class Loop:
     switch_review: Callable[[Any], None]
     hold_for_branch: Callable[[str], None]
     warn_tampered: Callable[[Sequence[str]], None]
+    write_review_path: Callable[[], str]
+    review_path_run: Callable[[Any], Any]
 
 
 @dataclass(frozen=True)

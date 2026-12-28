@@ -162,6 +162,10 @@ _Avoid_: load, merge, sync
 The coding agent's reading order for a review's changed files: a tree of stops, each with questions and answers, in `review-path.md` at the worktree root. The coding agent writes it; a viewer follows it. It names the branch it was written for (`branch:`), and is the path of that branch's review only.
 _Avoid_: tour, walkthrough, guide
 
+**Review path run**:
+A run of the coding agent that writes the review path instead of answering threads. The reviewer asks for it (`difftate --review-path`); none starts by itself, nor when the branch has a path that fits its changeset. It goes beside the runs on threads, is no review event, and shows where the path goes, not in a thread. difftate checks what it wrote and puts it in place. The agent session that wrote the branch writes a better path: it knows the ticket.
+_Avoid_: path generation, review path job
+
 **Overview**:
 The text before the first stop in `review-path.md`: the coding agent's general note on the path, such as which stops have new behaviour, which are moves, what to skim. A viewer shows it above the stops, and nothing when there is none.
 _Avoid_: intro (that is the API field's name), preamble, summary

@@ -24,7 +24,7 @@ import uuid
 from datetime import datetime, timezone
 
 from ....core.changes.model import View
-from ....core.review.model import CouldNotRead, NotFound
+from ....core.review.model import Conflict, CouldNotRead, NotFound
 from .options import Exit
 
 
@@ -186,6 +186,22 @@ class FolderEntry:
             self.wanted_base = base
             if not self.loop.busy():
                 self.follow_branch()
+
+    def write_review_path(self):
+        """Start the run that writes the review path of the review of the branch
+        checked out now, against the base last asked for: what came of it.
+        Raises the core's Conflict while a run keeps the entry on another
+        review, and CouldNotRead."""
+        with self.lock:
+            if not self.loop.busy():
+                self.follow_branch()
+            if self.wanted_base:
+                raise Conflict(f"a run holds the review against {self.base}: ask again once it ends")
+            return self.loop.write_review_path()
+
+    def review_path_run(self):
+        """Where the review path run of the review shown stands, or None."""
+        return self.loop.review_path_run(self.review)
 
     def who_replies(self):
         """The agent that replies in the review shown now, and where that comes

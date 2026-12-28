@@ -89,7 +89,8 @@ A thread, as every call returns it:
 
 **Calls.**
 
-- `GET /api/review-path` sends nothing; optional `&view=<view>`. Returns `{"path": null}` when there is no `review-path.md`; when its `branch:` names another branch than the review's (the names are compared exactly; `GET /api/review` has a warning naming that branch; a file with no `branch:` line, and a review with no branch name, as on a detached HEAD, use the path); or when it is out of shape (a heading out of shape, a file named twice: then `GET /api/review` has a warning). A path that names a file with no changes is **out of date**, not out of shape: it is returned, that stop, side file or skipped file has `"in_changeset": false`, and `GET /api/review` has a warning naming the files. A `review-path.md` the watcher can't open gets 502 with the reason, and the same warning. Text with no stops in it is a path with `stops: []`, every changed file not on the path. Else:
+- `POST /api/review-path` sends nothing. Starts a **review path run**, in which the coding agent writes the path, when the review has none or one that is broken or out of date. It answers no thread and sends no comment. Returns `{"outcome", "run"}` at once: `outcome` is `"started"`, `"writing"` (one is in progress: no second one starts), `"there"` (a path that fits is there), `"no-changes"` or `"failed"` (it could not start), and `run` is as below. 409 while another branch or base waits for a run to end. An older watcher has no such call and answers 405.
+- `GET /api/review-path` sends nothing; optional `&view=<view>`. Beside `path` it returns `run`, the review path run: `null` for none (an older watcher sends no `run`), else `{"state", "agent", "step", "why"}`. `state` is `"writing"`, with `step` the last thing the agent did (`""` before the first), or `"failed"`, with `why`. A failure stays until another run starts or a path that fits is there. Returns `{"path": null}` when there is no `review-path.md`; when its `branch:` names another branch than the review's (the names are compared exactly; `GET /api/review` has a warning naming that branch; a file with no `branch:` line, and a review with no branch name, as on a detached HEAD, use the path); or when it is out of shape (a heading out of shape, a file named twice: then `GET /api/review` has a warning). A path that names a file with no changes is **out of date**, not out of shape: it is returned, that stop, side file or skipped file has `"in_changeset": false`, and `GET /api/review` has a warning naming the files. A `review-path.md` the watcher can't open gets 502 with the reason, and the same warning. Text with no stops in it is a path with `stops: []`, every changed file not on the path. Else:
 
 ```json
 {"path": {
@@ -115,6 +116,8 @@ A thread, as every call returns it:
 - Show an entry with `"in_changeset": false` marked (red, say) as having no changes, with nothing to open: the reviewer can see the path needs rewriting. It is on the path in every view.
 - In a view, the path is cut down to the view's files, numbers kept. Without `&view=` it is the view viewers show (3.3); `&view=` (empty) is all changes. Ask for the view you display.
 - The viewer reads `review-path.md` through this call only, and never writes it: the coding agent does.
+- Show `run` where the path goes: who is writing it (and `step`), or why it failed. It may come with a `path`: the old one, shown until the new one replaces it. The rest of the review works meanwhile.
+- Start a run only when the reviewer asks for it, never by yourself: it costs them a run. `difftate --review-path` does it too.
 
 ### 3.3 Views
 

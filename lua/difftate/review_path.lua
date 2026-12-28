@@ -109,6 +109,20 @@ local function stop_label(stop)
   return nav.with_folder(("%s %s%s%s%s"):format(stop.number, name, stop.key and " ★" or "", minutes_text(stop), no_changes(stop)), stop.file)
 end
 
+--- The row that says where the run that writes the review path stands (<run>, the "run" of
+--- GET /api/review-path); nil for none. It has no value, so choosing it does nothing.
+--- Only a failure has a preview (why, in full): one preview gives the whole picker a preview window.
+function M.run_entry(run)
+  if not run then
+    return nil
+  end
+  if run.state == "failed" then
+    return { text = "Review path not written: " .. run.why, preview = "# Review path not written\n" .. run.why }
+  end
+  local step = run.step ~= "" and (" (%s)"):format(run.step) or ""
+  return { text = ("Review path: %s is writing it…%s"):format(run.agent, step) }
+end
+
 --- The entries of the changed files picker ({ { text, folder, value } }, value a file of
 --- nav.files; none for a heading) for the review path <written> (the "path" of
 --- GET /api/review-path) over the changeset's <files>, <viewed> { [path] = true }: the stops in

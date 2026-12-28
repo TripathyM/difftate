@@ -42,6 +42,11 @@ def difftate_folder(cwd: str) -> Optional[DifftateFolders]:
     return DifftateFolders(os.path.realpath(os.path.join(cwd, common, "difftate")), os.path.realpath(top))
 
 
+def git_folder(cwd: str) -> str:
+    """The repository's git folder, shared by its worktrees."""
+    return os.path.realpath(os.path.join(cwd, git(cwd, "rev-parse", "--git-common-dir") or ".git"))
+
+
 def base(cwd: str, given: str = "") -> str:
     """The review's base: <given>, else the repository's default branch
     (origin/HEAD; without it, a local main or master). Raises the core's

@@ -186,6 +186,9 @@ class UnreadableCode:
     def checked_out_branch(self):
         return None
 
+    def branch_name(self):
+        return None
+
     def head_commit(self):
         return None
 
