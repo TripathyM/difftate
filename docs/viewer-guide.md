@@ -293,9 +293,9 @@ A thread, as every call returns it:
 
 **Rules.**
 
-- Write `shared` to the file unchanged: another difftate reads it. `difftate share <file>` does this in a terminal, so a viewer need not offer it.
+- Write `shared` to the file unchanged: another difftate reads it. The browser viewer's **⋯ → Share** and `difftate share <file>` do this, so a viewer need not offer it.
 - Comments are in it as written: let the reviewer choose where the file goes. Sharing changes no thread.
-- `difftate import <file>` imports in a terminal, so a viewer need not offer it either. Every viewer shows what was imported: the threads are `held`, and each comment's `by` ends with "(imported)". Show the name whole: it tells the reviewer to read the comment before they submit it. A comment imported on a resolved or dismissed thread is not held and no submit sends it: it is held once the thread is open again. On a thread a run works on it is held, and a submit of all takes it. An imported thread's anchor has a null `commit`, and its `snapshot` may be null.
+- The browser viewer's **⋯ → Import** and `difftate import <file>` import, so a viewer need not offer it either. Every viewer shows what was imported: the threads are `held`, and each comment's `by` ends with "(imported)". Show the name whole: it tells the reviewer to read the comment before they submit it. A comment imported on a resolved or dismissed thread is not held and no submit sends it: it is held once the thread is open again. On a thread a run works on it is held, and a submit of all takes it. An imported thread's anchor has a null `commit`, and its `snapshot` may be null.
 
 ### Calls that are not a capability
 

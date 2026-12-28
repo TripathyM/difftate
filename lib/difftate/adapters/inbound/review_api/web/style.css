@@ -98,6 +98,8 @@ select, #commit { padding: 0 var(--space-sm); border: 1px solid var(--borderColo
 .menu { position: fixed; inset: auto; margin: 0; width: 240px; max-height: calc(100vh - 80px); overflow: auto; padding: var(--space-xs); border: 1px solid var(--borderColor-default); border-radius: var(--borderRadius-medium); background: var(--bgColor-default); color: var(--fgColor-default); box-shadow: 0 8px 24px var(--shadowColor-floating); }
 .menu-item { display: block; width: 100%; padding: var(--space-xs) var(--space-sm); border-radius: var(--borderRadius-medium); text-align: left; font-size: 12px; }
 .menu-item:hover { background: var(--control-transparent-bgColor-hover); }
+.menu-item:disabled { color: var(--fgColor-muted); background: none; cursor: default; }
+.menu-hint { margin: 0 var(--space-sm) var(--space-xs); font-size: 12px; }
 .menu-item[aria-current] { background: var(--control-transparent-bgColor-selected); font-weight: 600; box-shadow: inset 3px 0 var(--fgColor-accent); }
 .menu .setting-title { display: block; margin: var(--space-sm) var(--space-sm) var(--space-xs); }
 #commit { width: 100%; height: 32px; font-size: 12px; }
