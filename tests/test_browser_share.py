@@ -54,7 +54,7 @@ const toasts = () => pageModel(s).toasts.map((t) => [t.id, t.kind, t.text]);
         return self.run_page("const took = await m.shareReview(use);\n"
                              "console.log(JSON.stringify({ took, asked, saved, toasts: toasts() }));", **how)
 
-    def load(self, content=None, review="id", **how):
+    def import_file(self, content=None, review="id", **how):
         content = json.dumps(SHARED) if content is None else content
         return self.run_page(f"const took = await m.importReview(use, file({json.dumps(content)}), {review});\n"
                              "console.log(JSON.stringify({ took, asked, sent, refreshed, toasts: toasts() }));", **how)
@@ -66,7 +66,7 @@ const toasts = () => pageModel(s).toasts.map((t) => [t.id, t.kind, t.text]);
         [[name, text]] = out["saved"]
         self.assertEqual(name, "difftate-review-feature-x.json")
         self.assertEqual(json.loads(text), SHARED)
-        self.assertEqual(out["toasts"], [["sharing", "info", "Shared 2 open threads (3 comments) in difftate-review-feature-x.json. "
+        self.assertEqual(out["toasts"], [["result", "info", "Shared 2 open threads (3 comments) in difftate-review-feature-x.json. "
                                           "Left out: 1 resolved thread, 2 replies."]])
 
     def test_every_character_a_file_name_cant_have_is_replaced(self):
@@ -80,7 +80,7 @@ const toasts = () => pageModel(s).toasts.map((t) => [t.id, t.kind, t.text]);
         out = self.share(replies={"GET /api/share": {"status": 200, "body": nothing}})
 
         self.assertEqual((out["took"], out["saved"]), (False, []))
-        self.assertEqual(out["toasts"], [["sharing", "info", "There are no open threads to share: nothing was downloaded. "
+        self.assertEqual(out["toasts"], [["result", "info", "There are no open threads to share: nothing was downloaded. "
                                           "Left out: 1 resolved thread."]])
 
     def test_share_works_in_a_live_review(self):
@@ -106,17 +106,17 @@ const toasts = () => pageModel(s).toasts.map((t) => [t.id, t.kind, t.text]);
         self.assertEqual(out["toasts"], [["refused", "error", "Could not share: too large"]])
 
     def test_import_sends_the_files_content_shows_what_was_added_and_polls_at_once(self):
-        out = self.load()
+        out = self.import_file()
 
         self.assertEqual((out["took"], out["asked"], out["sent"]), (True, ["POST /api/import"], [{"shared": SHARED}]))
         self.assertEqual(out["refreshed"], 1)
-        self.assertEqual(out["toasts"], [["sharing", "info", "Imported 3 comments from Sam (imported): 2 new threads. "
+        self.assertEqual(out["toasts"], [["result", "info", "Imported 3 comments from Sam (imported): 2 new threads. "
                                           "All are held: read them before you submit."]])
 
     def test_import_says_how_many_are_on_closed_threads_or_outdated(self):
         answer = {"threads": 1, "comments": 2, "reviewers": ["A (imported)", "B (imported)"], "closed": 1, "outdated": 1}
 
-        [[_, _, text]] = self.load(replies={"POST /api/import": {"status": 200, "body": answer}})["toasts"]
+        [[_, _, text]] = self.import_file(replies={"POST /api/import": {"status": 200, "body": answer}})["toasts"]
 
         self.assertEqual(text, "Imported 2 comments from A (imported), B (imported): 1 new thread. "
                                "All are held: read them before you submit. "
@@ -126,30 +126,43 @@ const toasts = () => pageModel(s).toasts.map((t) => [t.id, t.kind, t.text]);
     def test_a_file_with_nothing_new_says_so(self):
         answer = {"threads": 0, "comments": 0, "reviewers": [], "closed": 0, "outdated": 0}
 
-        out = self.load(replies={"POST /api/import": {"status": 200, "body": answer}})
+        out = self.import_file(replies={"POST /api/import": {"status": 200, "body": answer}})
 
-        self.assertEqual(out["toasts"], [["sharing", "info", "Nothing to import: the review has every comment in theirs.json already."]])
+        self.assertEqual(out["toasts"], [["result", "info", "Nothing to import: the review has every comment in theirs.json already."]])
 
     def test_a_refused_import_shows_the_watchers_message(self):
         why = "the shared file is of branch main, not feature/x"
 
-        out = self.load(replies={"POST /api/import": {"status": 409, "body": {"error": why}}})
+        out = self.import_file(replies={"POST /api/import": {"status": 409, "body": {"error": why}}})
 
         self.assertFalse(out["took"])
         self.assertEqual(out["toasts"], [["refused", "error", f"Nothing was imported: {why}"]])
 
     def test_a_file_that_isnt_json_is_said_so_and_not_sent(self):
-        out = self.load("not { json")
+        out = self.import_file("not { json")
 
         self.assertEqual((out["took"], out["asked"]), (False, []))
         self.assertEqual(out["toasts"], [["refused", "error", "Nothing was imported: theirs.json is not a shared file: it is no JSON."]])
 
     def test_import_after_a_checkout_adds_nothing(self):
         for how in ({"on_branch": "other-12345678"}, {"review": '"the-review-the-picker-opened-on"'}):
-            out = self.load(**how)
+            out = self.import_file(**how)
 
             self.assertEqual((out["took"], out["asked"]), (False, []), how)
             self.assertEqual(out["toasts"], [["refused", "error", "Nothing was imported: another branch is checked out now."]])
+
+    def test_an_import_that_ends_after_a_checkout_is_still_said_naming_its_branch(self):
+        out = self.run_page("""
+use.api = async (method, ...rest) => {
+  const answer = await api(method, ...rest);
+  if (method === "POST") s = st.polled(s, { ...s.server, review: { ...s.server.review, id: "other-12345678", branch: "other" } });
+  return answer;
+};
+await m.importReview(use, file("{}"), id);
+console.log(JSON.stringify(toasts().filter((t) => t[0] === "result").map((t) => t[2])));""")
+
+        self.assertEqual(out, ["In the review of feature/x: Imported 3 comments from Sam (imported): 2 new threads. "
+                               "All are held: read them before you submit."])
 
     def test_the_result_stays_until_closed(self):
         out = self.run_page(f"""
@@ -158,13 +171,13 @@ await m.importReview(use, file("{{}}"), id);
 const timed = [];
 toastTimes({{ set: (does, ms) => timed.push(ms), clear: () => {{}} }}, () => {{}})(pageModel(s).toasts);
 const before = toasts().length;
-s = st.closeToast(s, "sharing");
+s = st.closeToast(s, "result");
 console.log(JSON.stringify([timed, before, toasts()]));""")
 
         self.assertEqual(out, [[], 1, []])
 
     def test_import_is_off_in_a_live_review_and_says_why(self):
-        off = 'console.log(JSON.stringify(pageModel(s).header.importing));'
+        off = 'console.log(JSON.stringify(pageModel(s).header.importItem));'
 
         self.assertEqual(self.run_page(off, mode="batched"), {"off": False, "why": ""})
         self.assertEqual(self.run_page(off, mode="live"),
@@ -172,13 +185,12 @@ console.log(JSON.stringify([timed, before, toasts()]));""")
 
     def test_import_is_off_while_one_is_under_way_and_text_being_typed_is_kept(self):
         out = self.run_page("""
-const { typeIn } = await import(DRAFTS);
+const { typeIn } = await import("{DRAFTS}");
 s = typeIn(s, "general:" + id, "half a thought");
 const run = m.importReview(use, file("{}"), id);
-const during = pageModel(s).header.importing.off;
+const during = pageModel(s).header.importItem.off;
 await run;
-console.log(JSON.stringify([during, pageModel(s).header.importing.off, s.own.boxes["general:" + id].text]));"""
-                            .replace("DRAFTS", '"{DRAFTS}"'))
+console.log(JSON.stringify([during, pageModel(s).header.importItem.off, s.own.boxes["general:" + id].text]));""")
 
         self.assertEqual(out, [True, False, "half a thought"])
 
