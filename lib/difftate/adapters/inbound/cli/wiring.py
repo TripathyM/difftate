@@ -14,8 +14,8 @@ class Loop:
 
     poll(between_runs) is one poll of the loop; recover_runs(review) ends the
     runs a killed watcher left on <review>; busy() is whether a run holds the
-    review (or its end isn't kept yet); stop(say) stops the run in
-    progress. switch_review(review) dispatches <review>'s threads from now on
+    review (or its end isn't kept yet); stop(say) stops the runs in
+    progress, on threads and on the review path (poll reads both). switch_review(review) dispatches <review>'s threads from now on
     (the watcher follows the checked-out branch); hold_for_branch(branch) puts
     a note on the review's waiting threads saying to check <branch> out (the
     watcher moves away from it, and no folder has it); warn_tampered(thread_ids)

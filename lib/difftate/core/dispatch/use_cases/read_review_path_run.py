@@ -13,10 +13,10 @@ def read_review_path_run(runs: ReviewPathRuns, review: ReviewForDispatch) -> Opt
     """The run writing <review>'s path now, else its last run's failure, else
     None. A failure says nothing once a path that fits is there (an agent
     session wrote it, say)."""
-    run, about = runs.run, review.about  # read once: the loop may end it meanwhile
-    if run is not None and run.review.about["id"] == about["id"]:
+    run = runs.in_progress_for(review)
+    if run is not None:
         return RunStatus(WRITING, run.agent, run.step)
-    failed = runs.failed.get(about["id"])
+    failed = runs.failed.get(review.about["id"])
     if failed is None:
         return None
     try:

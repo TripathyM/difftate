@@ -106,7 +106,7 @@ _Avoid_: patch, diff (fine in speech; the model's word is changeset)
 Sending the waiting threads to the coding agent, as one run.
 
 **Run**:
-One time the coding agent works on a set of threads. It ends replied or failed.
+One time the coding agent works on a set of threads. It ends replied or failed. A **review path run** is the one other kind: it works on no thread.
 _Avoid_: job, call
 
 **Step**:
@@ -139,7 +139,7 @@ The agent from the agent list a reviewer chose for one review, from any viewer; 
 _Avoid_: agent setting (that is the repository's), account switch
 
 **Agent session**:
-The coding agent's conversation: during one run, which it starts fresh with the review's threads and commit messages and ends with; or one the reviewer runs, given an export.
+The coding agent's conversation: during one run, which it starts fresh with the review's threads and commit messages (a review path run: with how to write the path) and ends with; or one the reviewer runs, given an export.
 _Avoid_: session (alone), conversation
 
 **Export**:

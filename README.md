@@ -80,8 +80,8 @@ The **review path** (`review-path.md`) is a reading order for the changes. The a
 - The review opens at once. Both viewers say above the files that the path is being written, then show it, with no reload. A run that fails says why there, and the review works as before.
 - A path that is there, with every file it names in the changeset, starts no run. One that is broken, out of date or another branch's is written again. A second `--review-path` meanwhile starts no second run; `difftate stop`, or checking out another branch, stops it.
 - It goes beside the runs on threads: a comment you write meanwhile is answered as always. It sends no comment, so a batched review's held comments stay held.
-- The run writes its file outside the checkout, and difftate puts it in place once it checked it: it must read as a review path, and its `branch:` must be this branch. It is added to `.git/info/exclude`, so it is never in its own review.
-- Claude Code's sandbox is turned on for this run, whatever your settings say, and it may write nothing in the checkout or its git folder. OpenCode has no sandbox: there, only the prompt tells it to change nothing.
+- The run writes its file outside the checkout, and difftate puts it in place once it checked it: it must read as a review path, and its `branch:` must be this branch. It is added to `.git/info/exclude` as soon as you ask, so it is never in its own review.
+- Claude Code's sandbox is turned on for this run, even when your settings have it off, and it may write nothing in the checkout or its git folder. (Claude runs commands outside it only where the sandbox can't start, such as Linux without bubblewrap, or for commands your own `sandbox.excludedCommands` names.) OpenCode has no sandbox: there, only the prompt tells it to change nothing.
 
 ## The review
 

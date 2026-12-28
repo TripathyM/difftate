@@ -3,9 +3,12 @@ from __future__ import annotations
 
 from ...review.model import ReviewError
 from ...review.review_path import BadReviewPath
-from ..model import NOT_FINISHED, STEP_MAX, Exited, Finished, Output, ReviewPathWritten, Said, Step, short
+from ..model import (
+    NOT_FINISHED, STEP_MAX, AgentSessionStarted, Exited, Finished, ModelChosen, Output, ReviewPathWritten, Said, Step,
+    Unparsed, short,
+)
 from ..ports import ForReporting, ReviewForDispatch
-from ..review_path_run import FAILED, ReviewPathRuns, RunInProgress, RunStatus
+from ..review_path_run import ReviewPathRunInProgress, ReviewPathRuns
 from .stop_review_path_run import stop_review_path_run
 
 NOTHING_WRITTEN = "the coding agent wrote no review path"
@@ -13,12 +16,13 @@ NOTHING_WRITTEN = "the coding agent wrote no review path"
 
 def poll_review_path_run(runs: ReviewPathRuns, shown: ReviewForDispatch, report: ForReporting) -> None:
     """Take the run's news. Once it is over, the path it wrote is accepted, or the
-    run failed and the review says why. The run of a review that isn't the
-    one <shown> now is stopped: the folder's code is another branch's."""
+    run failed and the review says why. It is stopped once the folder's code is
+    not what it is about: another review is <shown>, or another branch is
+    checked out while a run on threads keeps this one shown."""
     run = runs.run
     if run is None:
         return
-    if run.review.about["id"] != shown.about["id"]:
+    if not runs.in_progress_for(shown) or not shown.checked_out().on_review_branch:
         return stop_review_path_run(runs, report)
     for news in run.handle.news():
         if isinstance(news, Step):
@@ -26,6 +30,12 @@ def poll_review_path_run(runs: ReviewPathRuns, shown: ReviewForDispatch, report:
             report.step(news.label, news.failed)
         elif isinstance(news, Said):
             report.said(news.text)
+        elif isinstance(news, AgentSessionStarted):
+            report.agent_session_started(news.agent_session, news.model)
+        elif isinstance(news, ModelChosen):
+            report.model_chosen(news.model, news.source)
+        elif isinstance(news, Unparsed):
+            report.unparsed(news.reason)
         elif isinstance(news, Output):
             report.output(news.line)
         elif isinstance(news, ReviewPathWritten):
@@ -33,20 +43,19 @@ def poll_review_path_run(runs: ReviewPathRuns, shown: ReviewForDispatch, report:
         elif isinstance(news, Finished):
             run.ended = run.ended or news
         elif isinstance(news, Exited):
-            end(runs, run, report, news.code)
+            end_review_path_run(runs, run, report, news.code)
 
 
-def end(runs: ReviewPathRuns, run: RunInProgress, report: ForReporting, code: int) -> None:
+def end_review_path_run(runs: ReviewPathRuns, run: ReviewPathRunInProgress, report: ForReporting, code: int) -> None:
     why = why_failed(run, code)
-    runs.run = None
     if why:
-        runs.failed[run.review.about["id"]] = RunStatus(FAILED, run.agent, why=why)
-        report.review_path_failed(why)
+        runs.fail(run.review, run.agent, why, report)
     else:
+        runs.run = None
         report.review_path_written(int(runs.clock() - run.started))
 
 
-def why_failed(run: RunInProgress, code: int) -> str:
+def why_failed(run: ReviewPathRunInProgress, code: int) -> str:
     """Why the run that ended with exit <code> gave no review path; "" when it
     did, and the path is now in its place."""
     if run.ended is None:

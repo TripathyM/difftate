@@ -17,9 +17,15 @@ class ReviewPathFile:
     def __init__(self, cwd: str) -> None:
         self.cwd = cwd
 
-    def place(self, text: str) -> None:
+    def exclude(self) -> None:
         try:
             self._exclude()
+        except OSError as e:
+            raise CouldNotRead(f"could not write the repository's exclude list: {e.strerror or e}") from e
+
+    def place(self, text: str) -> None:
+        self.exclude()
+        try:
             top = repository.git(self.cwd, "rev-parse", "--show-toplevel") or self.cwd
             self._write(os.path.join(top, REVIEW_PATH), text)
         except OSError as e:

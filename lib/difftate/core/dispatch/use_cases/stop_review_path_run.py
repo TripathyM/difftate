@@ -3,17 +3,17 @@ shows another review."""
 from __future__ import annotations
 
 from ..ports import ForReporting
-from ..review_path_run import FAILED, ReviewPathRuns, RunStatus
+from ..review_path_run import ReviewPathRuns
 
-MOVED = "another branch or base was shown before it finished"
+MOVED = "another branch or base was checked out or shown before it finished"
 
 
 def stop_review_path_run(runs: ReviewPathRuns, report: ForReporting, why: str = MOVED) -> None:
     """Stop the run and everything it started; what it wrote is dropped, and
     its review says <why> it failed."""
-    run, runs.run = runs.run, None
+    run = runs.run
     if run is None:
         return
     run.handle.stop()
-    runs.failed[run.review.about["id"]] = RunStatus(FAILED, run.agent, why=why)
-    report.review_path_failed(why)
+    run.handle.news()  # its last: the run is over, and its folder goes
+    runs.fail(run.review, run.agent, why, report)

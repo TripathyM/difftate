@@ -216,6 +216,7 @@ def bind_review(store, code, history, about, common=None, placing=None):
         # For running the loop (Dispatch)
         branch_name=code.branch_name,
         review_path_wanted=one_at_a_time(review_path_wanted, code),
+        exclude_review_path=lambda: placing.exclude(),
         accept_review_path=one_at_a_time(accept_review_path, code, placing),
         move_with_code=one_at_a_time(move_with_code, store, code, history),
         clear_done=one_at_a_time(clear_done, store, code, history),
@@ -323,9 +324,9 @@ class ChosenAtRunStart:
     def write_review_path(self, prompt):
         """The same coding agent, whose run may write nothing in the checked-out
         folder or the repository's git folder either."""
-        return self._chosen([self.cwd, REPOSITORY.git_folder(self.cwd)]).write_review_path(prompt)
+        return self._chosen(confined=True).write_review_path(prompt)
 
-    def _chosen(self, confined_from=()):
+    def _chosen(self, confined=False):
         try:
             chosen = agent_choice(self.cwd, self.override())
         except NotFound as e:
@@ -337,9 +338,11 @@ class ChosenAtRunStart:
         need_command(entry.cmd)
         home = difftate_home()
 
+        checkout = [self.cwd, REPOSITORY.git_folder(self.cwd)] if confined else []
+
         def off_limits():
-            return OffLimits(keep_out=[self.folder, home, *confined_from], secrets=[token_file(home), home],
-                             confined=bool(confined_from))
+            return OffLimits(keep_out=[self.folder, home, *checkout], secrets=[token_file(home), home],
+                             confined=confined)
 
         return CODING_AGENTS[entry.tool](entry.cmd, entry.model, cwd=self.cwd, off_limits=off_limits,
                                          env=entry.env)

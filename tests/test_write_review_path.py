@@ -7,11 +7,17 @@ the prompt names; difftate checks it and puts it at the top of the folder.
 import json
 import os
 import subprocess
+import sys
 import time
 import unittest
 import urllib.error
+from types import SimpleNamespace
 
-from test_watcher import Harness, alive, git, wait_for
+from test_watcher import ROOT, Harness, alive, git, wait_for
+
+sys.path.insert(0, os.path.join(ROOT, "lib"))
+from difftate.adapters.inbound.cli.watcher import FolderEntry  # noqa: E402
+from difftate.core.review.model import Conflict  # noqa: E402
 
 PATH = "---\nbranch: feature\ncreatedAt: 2026-12-28T10:00:00Z\n---\n\nWritten without a ticket: from the code only.\n\n" \
        "## 1 `app.py` ★\nDepth: read, 5 min\n\n### What is new?\nAn f-string.\n"
@@ -110,10 +116,14 @@ class WritingTheReviewPath(Harness, unittest.TestCase):
     def test_difftate_stop_stops_the_run(self):
         self.ask_for_it()
         pid = wait_for("the agent", self.agent_pid)
+        with open(os.path.join(self.agent_dir, "run_dir")) as f:
+            run_dir = f.read()
+        self.assertTrue(os.path.isdir(run_dir))
 
         self.assertEqual(self.difftate("stop").returncode, 0)
 
         wait_for("the agent to end", lambda: not alive(pid))
+        self.assertFalse(os.path.exists(run_dir), "what it wrote is dropped")
         self.assertIsNone(self.on_disk())
 
     def agent_pid(self):
@@ -229,6 +239,30 @@ class WritingTheReviewPath(Harness, unittest.TestCase):
         self.assertIn("another branch or base", self.failed())
         self.assertIsNone(self.on_disk())
 
+    def test_another_branch_checked_out_stops_it_while_a_run_on_threads_keeps_the_review_shown(self):
+        self.start_watcher()
+        tid = self.open_thread("Why?")["id"]
+        wait_for("the thread's run", lambda: self.state(tid) == "working" and len(self.prompts()) == 1)
+        self.api("POST", "/api/review-path")
+        wait_for("the path run", lambda: len(self.prompts()) == 2)
+
+        git(self.repo, self.env, "checkout", "-q", "-b", "other")
+
+        self.assertIn("another branch or base", self.failed())
+        self.assertEqual(self.api("GET", "/api/review")["branch"], "feature")
+        with self.assertRaises(urllib.error.HTTPError) as refused:
+            self.api("POST", "/api/review-path")
+        with refused.exception as e:
+            self.assertEqual(e.code, 409)
+
+    def test_a_path_written_by_hand_is_excluded_from_git_when_asked_for(self):
+        self.write("review-path.md", PATH)
+
+        self.assertIn("it is there", self.ask_for_it())
+
+        self.assertNotIn("review-path.md", subprocess.run(["git", "-C", self.repo, "status", "--short"], env=self.env,
+                                                          capture_output=True, text=True).stdout)
+
     def test_a_review_with_no_changes_starts_no_run(self):
         git(self.repo, self.env, "checkout", "-q", "app.py")
 
@@ -245,6 +279,19 @@ class WritingTheReviewPath(Harness, unittest.TestCase):
         for where in ("nvim", "both", "none"):
             with self.subTest(where=where):
                 self.assertIn("Review path: fake is writing it", self.ask_for_it("--open", where))
+
+
+class AFolderNoLongerServed(unittest.TestCase):
+    def test_a_request_that_waited_while_its_runs_were_stopped_starts_no_new_one(self):
+        started = []
+        entry = FolderEntry(None, SimpleNamespace(root="/repo", reviews="/repo/.git/difftate"), "main", None, None)
+        entry.loop = SimpleNamespace(stop=lambda say: None, busy=lambda: True,
+                                     write_review_path=lambda: started.append(1))
+        entry.stop()
+
+        with self.assertRaises(Conflict):
+            entry.write_review_path()
+        self.assertEqual(started, [])
 
 
 if __name__ == "__main__":

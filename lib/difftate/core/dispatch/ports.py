@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from typing import Any, Callable, List, Mapping, Optional, Protocol, Sequence
 
+from ..changes.model import CheckedOut
 from ..review.model import Comment, ListedThread, StartedRun, Thread
 from .model import News
 
@@ -123,6 +124,10 @@ class ReviewForDispatch(Protocol):
     def recover_runs(self) -> List[Thread]: ...
 
     # For a review path run
+    def checked_out(self) -> CheckedOut: ...
+
+    def exclude_review_path(self) -> None: ...
+
     def branch_name(self) -> Optional[str]: ...
 
     def review_path_wanted(self) -> str: ...

@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Callable, Optional
 from .model import Finished
 
 if TYPE_CHECKING:
-    from .ports import CodingAgentRun, ReviewForDispatch
+    from .ports import CodingAgentRun, ForReporting, ReviewForDispatch
 
 WRITING = "writing"
 FAILED = "failed"
@@ -47,7 +47,7 @@ def prompt(target: str, branch: str, base: str, instructions: str) -> str:
 
 
 @dataclass
-class RunInProgress:
+class ReviewPathRunInProgress:
     """<branch>: the name the path must give; <agent>: who writes it; <step>:
     the last thing it did; <ended>: how it said it finished; <text>: what it wrote."""
     handle: CodingAgentRun
@@ -75,5 +75,16 @@ class ReviewPathRuns:
     """What the loop of one folder keeps: the run in progress, or None, and the
     last failure ({review id: status}) of each review, until a run starts again."""
     clock: Callable[[], float] = time.time
-    run: Optional[RunInProgress] = None
+    run: Optional[ReviewPathRunInProgress] = None
     failed: dict[str, RunStatus] = field(default_factory=dict)
+
+    def in_progress_for(self, review: ReviewForDispatch) -> Optional[ReviewPathRunInProgress]:
+        """The run in progress, when it writes <review>'s path."""
+        run = self.run  # read once: a viewer asks while the loop may end it
+        return run if run is not None and run.review.about["id"] == review.about["id"] else None
+
+    def fail(self, review: ReviewForDispatch, agent: str, why: str, report: ForReporting) -> None:
+        """<agent>'s run on <review> is over, and gave no path."""
+        self.run = None
+        self.failed[review.about["id"]] = RunStatus(FAILED, agent, why=why)
+        report.review_path_failed(why)

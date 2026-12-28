@@ -119,6 +119,11 @@ class ForReadingTheCode(Protocol):
 
 
 class ForPlacingTheReviewPath(Protocol):
+    def exclude(self) -> None:
+        """Keep the folder's review-path.md out of the changeset and of any
+        commit, whoever writes it. Raises the core's CouldNotRead when it can't."""
+        ...
+
     def place(self, text: str) -> None:
         """Make <text> the review-path.md at the top of the checked-out folder,
         in one step (a reader never sees half of it), out of the changeset and

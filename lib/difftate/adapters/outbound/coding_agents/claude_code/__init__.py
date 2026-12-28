@@ -15,7 +15,8 @@ from .events import ClaudeEvents
 class RunAccess(namedtuple("RunAccess", "write deny_write deny_read confined", defaults=(False,))):
     """What one run may touch: it may write the folders in <write> (its run's
     folder), and may not write <deny_write> (the store) or read <deny_read> (the
-    API token). <confined>: the sandbox is on for it, with no way round. Claude's sandbox and permission rules enforce it."""
+    API token). <confined>: the sandbox is on for it, and the agent can't
+    ask to leave it (the user's own sandbox.excludedCommands, or a machine whose sandbox can't start, still do). Claude's sandbox and permission rules enforce it."""
 
 
 class ClaudeCode(CodingAgent):

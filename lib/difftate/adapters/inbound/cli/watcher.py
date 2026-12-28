@@ -4,7 +4,8 @@ port with one token, and holds a table of the checked-out folders it serves
 folder is added on the first request that names it. An entry opens the review
 of the branch checked out in its folder, and runs its own loop every
 interval, on a thread of its own, so runs of different reviews can overlap
-(one review has one run at a time). It follows the checked-out branch:
+(one review has one run on threads at a time, and
+one that writes its review path beside it). It follows the checked-out branch:
 between runs, it moves to that branch's review (started if new), and back
 again. A review it moves to takes the mode of the one it leaves, unless a
 reviewer chose its own (Review.carry_mode) or another folder shows it; so that
@@ -62,6 +63,7 @@ class FolderEntry:
         self.unreadable = None  # (branch, base) whose review couldn't be read (warned once)
         self.warnings = {}  # (branch, base): the warnings about that review, shown by its viewers
         self.thread = None
+        self.stopped = False  # its runs were stopped for good: it starts no more
         self.served_elsewhere = lambda entry, branch: False  # whether another entry's folder has <branch> checked out
         self.gone = lambda entry: False  # called by the loop with this entry: whether its folder is gone (and dropped)
 
@@ -193,6 +195,8 @@ class FolderEntry:
         Raises the core's Conflict while a run keeps the entry on another
         review, and CouldNotRead."""
         with self.lock:
+            if self.stopped:  # the request waited for the lock while stop() held it: the run would be nobody's
+                raise Conflict("difftate stopped serving this folder")
             if not self.loop.busy():
                 self.follow_branch()
             if self.wanted_base:
@@ -240,8 +244,9 @@ class FolderEntry:
             stopping.wait(interval)
 
     def stop(self, say=True):
-        """Stop the run and every process it started."""
+        """Stop its runs and every process they started, for good."""
         with self.lock:
+            self.stopped = True
             if self.loop:
                 self.loop.stop(say)
 
