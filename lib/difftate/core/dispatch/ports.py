@@ -8,6 +8,7 @@ from __future__ import annotations
 from typing import Any, Callable, List, Mapping, Optional, Protocol, Sequence
 
 from ..changes.model import CheckedOut
+from ..review.claims import Claims
 from ..review.model import Comment, ListedThread, StartedRun, Thread
 from .model import News
 
@@ -111,6 +112,10 @@ class ReviewForDispatch(Protocol):
     def clear_done(self) -> bool: ...
 
     def commit_messages(self) -> List[str]: ...
+
+    def read_claims(self) -> Optional[Claims]: ...
+
+    picture_at: Optional[Callable[[str], str]]  # where the coding agent opens a marked picture; None: nowhere
 
     def start_run(self, threads: Sequence[Thread]) -> Optional[StartedRun]: ...
 

@@ -204,7 +204,7 @@ class TheDemoReview(DemoHarness, unittest.TestCase):
         answer = self.api("GET", "/api/share")
 
         self.assertEqual([len(t["comments"]) for t in answer["shared"]["threads"]], [1, 1, 1, 1])
-        self.assertEqual(answer["leftOut"], {"resolved": 1, "dismissed": 0, "replies": 1, "notes": 0})
+        self.assertEqual(answer["leftOut"], {"resolved": 1, "dismissed": 0, "deskCheck": 0, "replies": 1, "notes": 0})
 
     def test_it_has_a_thread_on_one_line(self):
         thread = self.thread("One line")
@@ -267,6 +267,16 @@ class TheDemoReview(DemoHarness, unittest.TestCase):
 
     def test_it_has_a_viewed_file(self):
         self.assertEqual(self.api("GET", "/api/viewed"), {"files": ["README.md"]})
+
+    def test_it_has_recorded_time_for_the_feedback_against_the_review_path(self):
+        feedback = self.api("GET", "/api/feedback")
+
+        self.assertTrue(feedback["recorded"])
+        self.assertEqual(feedback["estimateMinutes"], 15)
+        self.assertEqual([(f["file"], f["stop"], f["sideFileOf"]) for f in feedback["files"]], [
+            ("greet.py", "1", None), ("languages.py", "1", "greet.py"), ("test_greet.py", "1.1", None),
+            ("README.md", "2", None), ("greetings.lock", None, None)])
+        self.assertEqual(self.api("GET", "/api/feedback"), feedback, "the reviewer is idle: no time goes on")
 
     def test_it_has_a_review_path_with_stops_a_key_stop_a_side_file_and_a_skipped_file(self):
         path = self.api("GET", "/api/review-path")["path"]

@@ -73,6 +73,13 @@ class TheBrowserViewerIsServed(unittest.TestCase):
                 self.assertEqual(self.get(path, cookie), (200, ANY, f.read()), path)
             self.assertEqual(self.get(path)[0], 401, f"{path} without the cookie")
 
+    def test_the_page_may_show_the_claims_media_it_fetched_as_blobs_and_nothing_from_elsewhere(self):
+        _, headers, _ = self.get("/?folder=%2Fsome%2Frepo", self.signed_in())
+        policy = dict(part.strip().split(" ", 1) for part in headers["Content-Security-Policy"].split(";"))
+
+        self.assertEqual((policy["img-src"], policy["media-src"]), ("'self' data: blob:", "blob:"))
+        self.assertEqual(policy["connect-src"], "'self'")
+
     def test_the_page_needs_the_cookie(self):
         self.assertEqual(self.get("/")[0], 401)
 

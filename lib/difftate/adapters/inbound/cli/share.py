@@ -21,8 +21,8 @@ USAGE = """Usage:
 
 Writes the open threads of the review of the folder you run it in to <file> (JSON), for
 another reviewer of the same branch: the reviewers' comments with their reviewer names,
-and the code they are on. Comments go in as written. Resolved and dismissed threads,
-replies and notes are left out. It changes no thread, and it doesn't write over a file.
+and the code they are on. Comments go in as written. Resolved and dismissed threads, threads on
+the desk check, replies and notes are left out. It changes no thread, and it doesn't write over a file.
 
 The watcher must be running (`difftate` in a terminal starts it)."""
 
@@ -44,7 +44,8 @@ def _share(path, root, wiring):
     print(f"Wrote {count(len(shared['threads']), 'open thread')} ({count(comments, 'comment')}) "
           f"of the review of {shared['branch']} to {path}")
     print(f"Left out: {count(left_out['resolved'], 'resolved thread')}, "
-          f"{count(left_out['dismissed'], 'dismissed thread')}; in the open threads, "
+          f"{count(left_out['dismissed'], 'dismissed thread')}, "
+          f"{count(left_out['deskCheck'], 'desk check thread')}; in the open threads, "
           f"{count(left_out['replies'], 'reply', 'replies')} and {count(left_out['notes'], 'note')}")
     return 0
 

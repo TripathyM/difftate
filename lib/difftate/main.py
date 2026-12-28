@@ -20,6 +20,7 @@ from .adapters.outbound.coding_agents import ClaudeCode, CodingAgent, OffLimits,
 from .adapters.outbound.coding_agents.reply_channel import ReplyError, RunFolder, reply_command
 from .adapters.outbound.git import GitCodeReader
 from .adapters.outbound.history_files import HistoryFiles
+from .adapters.outbound.picture_files import PictureFiles
 from .adapters.outbound.local_store import LocalStore, review_id
 from .adapters.outbound.memory_store import MemoryStore
 from .adapters.outbound.terminal import Terminal
@@ -51,13 +52,19 @@ from .core.review.use_cases.mark_viewed import mark_viewed
 from .core.review.use_cases.move_with_code import move_with_code
 from .core.review.use_cases.open_thread import open_thread
 from .core.review.use_cases.place_shared import place_shared
+from .core.review.use_cases.read_marked_picture import read_marked_picture
 from .core.review.use_cases.read_agent_override import read_agent_override
 from .core.review.use_cases.read_done import read_done
 from .core.review.use_cases.read_mode import read_mode
+from .core.review.use_cases.read_claims import read_claims
+from .core.review.use_cases.read_claims_media import read_claims_media
 from .core.review.use_cases.read_review_path import read_review_path
 from .core.review.use_cases.review_path_problem import review_path_problem
 from .core.review.use_cases.review_path_wanted import review_path_wanted
 from .core.review.use_cases.recover_runs import recover_runs
+from .core.review.use_cases.read_feedback import read_feedback
+from .core.review.use_cases.read_week_feedback import read_week_feedback
+from .core.review.use_cases.report_focus import report_focus
 from .core.review.use_cases.set_agent_override import set_agent_override
 from .core.review.use_cases.set_done import set_done
 from .core.review.use_cases.set_mode import set_mode
@@ -71,6 +78,7 @@ from .core.review.use_cases.submit import submit
 # picking them from a config file (#70) changes only this block.
 STORE = LocalStore              # for keeping the review
 REVIEW_HISTORY = HistoryFiles   # for recording review history
+PICTURES = PictureFiles         # for keeping the marked pictures
 CODE_READER = GitCodeReader     # for reading the code
 REVIEW_PATH_FILE = git.ReviewPathFile  # for placing the review path (goes with CODE_READER)
 REPOSITORY = git                # the repository: its difftate folders, base, branch, views and kept snapshots (goes with CODE_READER)
@@ -156,12 +164,14 @@ class OpenReviews:
 OPEN_REVIEWS = OpenReviews()
 
 
-def bind_review(store, code, history, about, common=None, placing=None):
+def bind_review(store, code, history, about, *, common=None, pictures=None, placing=None):
     """One review as one folder sees it: the core's use cases with its ports
     bound (functools.partial), for the review API and Dispatch. <common> is
     what all folders on the review have in common, <store> included (None: this is the
     only one); <code> and <history> are this folder's. <about> is the review's
-    {"id", "branch", "base"}. <placing> puts a review path in this folder.
+    {"id", "branch", "base"}. <pictures> keep the marked pictures (None: none can
+    be kept). <placing> puts a review path
+    in this folder.
 
     The review API serves each request on its own thread while Dispatch runs,
     and a use case reads the store, decides and appends: so the use cases that
@@ -171,8 +181,8 @@ def bind_review(store, code, history, about, common=None, placing=None):
     common = common or OpenReview(store)
     notes, lock = common.notes, common.lock
 
-    def one_at_a_time(use_case, *ports):
-        bound = functools.partial(use_case, *ports)
+    def one_at_a_time(use_case, *ports, **named_ports):
+        bound = functools.partial(use_case, *ports, **named_ports)
 
         @functools.wraps(use_case)
         def call(*args, **kwargs):
@@ -192,14 +202,19 @@ def bind_review(store, code, history, about, common=None, placing=None):
         queued=common.queued,
         # For reviewing (the review API)
         list_threads=one_at_a_time(list_threads, store, notes, code),
-        open_thread=one_at_a_time(open_thread, store, notes, code, history),
+        open_thread=one_at_a_time(open_thread, store, notes, code, history, pictures=pictures),
+        read_marked_picture=functools.partial(read_marked_picture, store, notes, pictures),
         add_comment=one_at_a_time(add_comment, store, notes, history),
         edit_note=one_at_a_time(edit_note, store, notes, history),
         set_status=one_at_a_time(set_status, store, notes, history),
         mark_viewed=one_at_a_time(mark_viewed, store, code, history),
         list_viewed=one_at_a_time(list_viewed, store, code, history),
+        report_focus=one_at_a_time(report_focus, store, code, history),
+        read_feedback=one_at_a_time(read_feedback, store, code, history),
         read_review_path=one_at_a_time(read_review_path, store, code, history),
         review_path_problem=one_at_a_time(review_path_problem, code),
+        read_claims=functools.partial(read_claims, code),
+        read_claims_media=functools.partial(read_claims_media, code),
         set_done=one_at_a_time(set_done, store, code, history),
         read_done=functools.partial(read_done, store, code),
         set_mode=one_at_a_time(set_mode, store, notes, history),
@@ -208,7 +223,7 @@ def bind_review(store, code, history, about, common=None, placing=None):
         set_agent_override=one_at_a_time(set_agent_override, store, notes, history),
         read_agent_override=functools.partial(read_agent_override, store),
         submit=one_at_a_time(submit, store, notes, history),
-        export=one_at_a_time(export_review, store, notes, code, reply_command),
+        export=one_at_a_time(export_review, store, notes, code, reply_command, pictures=pictures),
         share=one_at_a_time(share_review, store, notes),
         import_review=import_shared,
         changeset=functools.partial(changeset, code),
@@ -221,6 +236,7 @@ def bind_review(store, code, history, about, common=None, placing=None):
         move_with_code=one_at_a_time(move_with_code, store, code, history),
         clear_done=one_at_a_time(clear_done, store, code, history),
         commit_messages=functools.partial(commit_messages, code),
+        picture_at=pictures.where if pictures is not None else None,
         start_run=one_at_a_time(start_run, store, notes, history),
         end_run=one_at_a_time(end_run, store, notes, history),
         recover_runs=functools.partial(common.recover_once, history),
@@ -239,7 +255,9 @@ def open_review(folder, cwd, branch, base, on_tamper):
     # The snapshots of a review whose folder was removed can go
     REPOSITORY.forget_kept_snapshots(cwd, STORE.review_ids(folder))
     code = CODE_READER(cwd, base, branch, about["id"])
-    return bind_review(opened.store, code, history, about, opened, REVIEW_PATH_FILE(cwd))
+    return bind_review(opened.store, code, history, about, common=opened,
+                       pictures=PICTURES(pictures_folder(difftate_home())),
+                       placing=REVIEW_PATH_FILE(cwd))
 
 
 def read_agent_list():
@@ -296,8 +314,8 @@ class ChosenAtRunStart:
     run starts (the repository's setting, else the machine's default, read from
     the list as it is then): changing it never disturbs a run in flight.
     A run may not write the review's <folder>, or the difftate folder of the
-    machine (the watcher's running files, its log and the review history), and may not read
-    that or the one review API token. Starting raises the core's CouldNotStart
+    machine (the watcher's running files, its log and the review history), and may read
+    nothing there but the marked pictures (run_off_limits). Starting raises the core's CouldNotStart
     for a list that is wrong, an agent that isn't in it, or a command that isn't found."""
     reply_command = CodingAgent.reply_command
 
@@ -341,11 +359,35 @@ class ChosenAtRunStart:
         checkout = [self.cwd, REPOSITORY.git_folder(self.cwd)] if confined else []
 
         def off_limits():
+            if not confined:
+                return run_off_limits(self.folder, home)
             return OffLimits(keep_out=[self.folder, home, *checkout], secrets=[token_file(home), home],
-                             confined=confined)
+                             confined=True)  # it answers no thread, so it needs no marked picture
 
         return CODING_AGENTS[entry.tool](entry.cmd, entry.model, cwd=self.cwd, off_limits=off_limits,
                                          env=entry.env)
+
+
+def run_off_limits(folder, home):
+    """What one run may not touch: write the review's <folder> or the difftate
+    folder of the machine (<home>), or read anything in <home> but the marked
+    pictures, so the coding agent opens the picture its prompt names. Each
+    entry of <home> is listed when the run starts. The pictures folder is made
+    first, so the list never comes out empty by chance; when <home> can't be
+    listed, a run reads none of it (it loses the pictures, never gains a secret)."""
+    pictures = pictures_folder(home)
+    try:
+        os.makedirs(pictures, mode=0o700, exist_ok=True)
+        entries = os.listdir(home)
+    except OSError:
+        return OffLimits(keep_out=[folder, home], secrets=[token_file(home), home])
+    others = sorted(os.path.join(home, e) for e in entries if os.path.join(home, e) != pictures)
+    return OffLimits(keep_out=[folder, home], secrets=list(dict.fromkeys([token_file(home), *others])))
+
+
+def pictures_folder(home):
+    """Where the marked pictures are kept: ~/.difftate/pictures."""
+    return os.path.join(home, "pictures")
 
 
 def coding_agent(cwd, folder):
@@ -462,6 +504,7 @@ def wiring():
         review_api=review_api,
         loop=loop,
         done_status=done_status,
+        week_feedback=lambda: read_week_feedback(REVIEW_HISTORY({}, os.path.join(difftate_home(), "history"))),
         mode_of=mode_of,
     )
 
@@ -472,11 +515,13 @@ def main(argv):
 
 
 def difftate_main(argv):
-    """bin/difftate: `status` reads a review's Done state; `agent` says or sets who replies; `share` writes
+    """bin/difftate: `status` reads a review's Done state; `feedback` prints where the reviewer's time went; `agent` says or sets who replies; `share` writes
     the review's open threads to a file, and `import` adds such a file to the review; `demo` makes the demo review; `--guide` prints the viewer guide; anything else opens
     the folder's review (starting the watcher if none runs) or stops the watcher."""
     if argv[:1] == ["status"]:
         return cli.run_status(argv[1:], wiring())
+    if argv[:1] == ["feedback"]:
+        return cli.run_feedback(argv[1:], wiring())
     if argv[:1] == ["agent"]:
         return cli.run_agent(argv[1:], wiring())
     if argv[:1] == ["share"]:

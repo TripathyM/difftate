@@ -16,7 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from core_fakes import FakeCode, FakeHistory  # noqa: E402
 from difftate.adapters.outbound.memory_store import MemoryStore  # noqa: E402
 from difftate.core.review.model import (  # noqa: E402
-    Conflict, ModeChanged, NotAllowed, NotesInProgress, NotFound, Review, ReviewSubmitted,
+    ClaimAnchor, Conflict, ModeChanged, NotAllowed, NotesInProgress, NotFound, Review, ReviewSubmitted,
 )
 from difftate.core.review.use_cases.add_comment import add_comment  # noqa: E402
 from difftate.core.review.use_cases.carry_mode import carry_mode  # noqa: E402
@@ -655,6 +655,31 @@ class ACarriedMode(BatchedTest):
         self.carry("live")
 
         self.assertEqual(read_mode(self.store).mode, "live")
+
+
+class AClaimThread(BatchedTest):
+    def test_is_held_until_submit_and_then_waits_like_a_general_thread(self):
+        self.change_mode()
+        on_claim = open_thread(self.store, self.notes, self.code, self.history, "reviewer", "Why OPEN?",
+                               claim_anchor=ClaimAnchor("abc1234", "Greets", "", "OPEN")).thread.id
+        general = self.a_thread()
+
+        self.assertEqual(self.states(), {on_claim: "held", general: "held"})
+        self.assertEqual(self.submit().submitted, (on_claim, general))
+        self.assertEqual(self.waiting(), [on_claim, general])
+
+    def test_a_comment_written_while_a_run_has_it_is_listed_held_and_submitted_alone(self):
+        self.change_mode()
+        on_claim = open_thread(self.store, self.notes, self.code, self.history, "reviewer", "Why OPEN?",
+                               claim_anchor=ClaimAnchor("abc1234", "Greets", "", "OPEN")).thread.id
+        self.submit()
+        self.run_on(on_claim)
+
+        self.comment(on_claim, "And why?")
+
+        self.assertEqual((self.states()[on_claim], self.held_comments(on_claim)), ("working", ["And why?"]))
+        self.assertEqual(self.submit(thread_id=on_claim).submitted, (on_claim,))
+        self.assertEqual(self.held_comments(on_claim), [])
 
 
 if __name__ == "__main__":

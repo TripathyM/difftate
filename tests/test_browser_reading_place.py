@@ -51,6 +51,14 @@ console.log(JSON.stringify({json.dumps(draws)}.map(([next, here]) => turn(next, 
 
         self.assertEqual(got, [None, "top", "talk at 300", None, "top", "talk at 450"])
 
+    def test_the_desk_check_tab_keeps_a_place_of_its_own_through_the_others_and_another_view(self):
+        got = self.after((shown("desk-check"), None), (shown("files"), "desk at 900"),
+                         (shown("desk-check"), "files at 2500"), (shown("conversation"), "desk at 1200"),
+                         (shown("conversation", view="HEAD"), "talk at 300"),
+                         (shown("desk-check", view="HEAD"), "talk at 300"))
+
+        self.assertEqual(got, [None, "top", "desk at 900", "top", None, "desk at 1200"])
+
     def test_nothing_is_done_while_the_review_is_loading(self):
         self.assertEqual(self.after((None, None), (shown(), None)), [None, None])
 

@@ -2,9 +2,10 @@
 each gets a queued note."""
 from __future__ import annotations
 
-from typing import Dict, List, Sequence
+from typing import Dict, List, Optional, Sequence
 
-from ...review.model import DIFFTATE, CouldNotRead, ListedThread, ReviewError, Thread
+from ...review.claims import BadClaims, Claims
+from ...review.model import DIFFTATE, CouldNotRead, ListedThread, ReviewError, Thread, as_of
 from .. import prompt
 from ..model import (
     HELD_NOTE, PICKED_UP_NOTE, QUEUED_NOTE, THINKING_NOTE, CouldNotStart, Dispatch, NotStarted, RunInProgress, not_held,
@@ -44,6 +45,17 @@ def commit_messages(dispatch: Dispatch) -> List[str]:
         return []
 
 
+def claims_now(dispatch: Dispatch, threads: Sequence[Thread]) -> Optional[Claims]:
+    """desk-check.md as it is now, for the claim threads; None when there are
+    none, or it is gone or can't be read: those threads show what the reviewer saw."""
+    if not any(t.claim_anchor for t in threads):
+        return None
+    try:
+        return dispatch.review.read_claims()
+    except (CouldNotRead, BadClaims):
+        return None
+
+
 def start_run(dispatch: Dispatch, agent: ForAskingTheCodingAgent, report: ForReporting,
               listed: Sequence[ListedThread]) -> None:
     sent = waiting(listed)
@@ -67,9 +79,12 @@ def start_run(dispatch: Dispatch, agent: ForAskingTheCodingAgent, report: ForRep
     report.dispatching(name)
 
     threads = not_held(started.threads)
+    claims = claims_now(dispatch, threads)
+    # The run's threads are as recorded: what desk-check.md says now isn't in the record
+    threads = [as_of(t, claims) for t in threads]
     sent = [t for t in threads if t.id in recorded.threads]
     text = prompt.build(threads, [t.id for t in sent], list(recorded.sent), agent.reply_command,
-                        commit_messages(dispatch))
+                        commit_messages(dispatch), claims, review.picture_at)
     reply_to = frozenset(t.id for t in threads if t.status == "open")
     run = dispatch.run = RunInProgress(handle=NotStarted(), reply_to=reply_to, started=dispatch.clock(), agent=name)
     # A thread that ends in its queued note gets that note back as its progress note

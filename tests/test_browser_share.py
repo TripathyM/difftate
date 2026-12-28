@@ -13,7 +13,7 @@ SHARED = {"version": 1, "branch": "feature/x", "threads": [
                                              {"id": "c2", "body": "And that", "time": "2026-01-02T03:04:06Z", "reviewer": "Sam"}]},
     {"id": "t2", "anchor": None, "comments": [{"id": "c3", "body": "Also", "time": "2026-01-02T03:04:07Z", "reviewer": None}]},
 ]}
-LEFT_OUT = {"resolved": 1, "dismissed": 0, "replies": 2, "notes": 0}
+LEFT_OUT = {"resolved": 1, "dismissed": 0, "deskCheck": 1, "replies": 2, "notes": 0}
 IMPORTED = {"threads": 2, "comments": 3, "reviewers": ["Sam (imported)"], "closed": 0, "outdated": 0}
 
 
@@ -67,7 +67,7 @@ const toasts = () => pageModel(s).toasts.map((t) => [t.id, t.kind, t.text]);
         self.assertEqual(name, "difftate-review-feature-x.json")
         self.assertEqual(json.loads(text), SHARED)
         self.assertEqual(out["toasts"], [["result", "info", "Shared 2 open threads (3 comments) in difftate-review-feature-x.json. "
-                                          "Left out: 1 resolved thread, 2 replies."]])
+                                          "Left out: 1 resolved thread, 1 desk check thread, 2 replies."]])
 
     def test_every_character_a_file_name_cant_have_is_replaced(self):
         names = self.run_page('console.log(JSON.stringify(m.shareName(\'a/b\\\\c:d*e?f"g<h>i|j\\tk-é.1\')));')
@@ -81,7 +81,7 @@ const toasts = () => pageModel(s).toasts.map((t) => [t.id, t.kind, t.text]);
 
         self.assertEqual((out["took"], out["saved"]), (False, []))
         self.assertEqual(out["toasts"], [["result", "info", "There are no open threads to share: nothing was downloaded. "
-                                          "Left out: 1 resolved thread."]])
+                                          "Left out: 1 resolved thread, 1 desk check thread."]])
 
     def test_share_works_in_a_live_review(self):
         self.assertEqual(len(self.share(mode="live")["saved"]), 1)

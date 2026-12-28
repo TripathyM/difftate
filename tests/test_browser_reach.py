@@ -79,6 +79,16 @@ out(reach.blocks(" ", drawn));""")
 
         self.assertEqual(got, [False])
 
+    def test_a_clicked_ask_button_of_the_desk_check_is_left_alone_and_the_media_dialogs_buttons_are_not(self):
+        got = self.run_reach("""
+const ask = button("box:ask:r:Greets");
+reach.arrived(ask);
+const inDialog = button(null, { dialog: true });
+reach.arrived(inDialog);
+out(reach.blocks(" ", ask), reach.blocks("Enter", ask), reach.blocks(" ", inDialog), reach.blocks("Enter", inDialog));""")
+
+        self.assertEqual(got, [True, True, False, False])
+
     def test_what_no_redraw_replaces_and_what_is_no_button_keeps_its_keys(self):
         got = self.run_reach("""
 out(reach.blocks("Enter", button(null)), reach.blocks("Enter", button("box:general", { tag: "textarea" })));""")

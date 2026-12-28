@@ -1,7 +1,7 @@
 -- The Neovim viewer (GLOSSARY.md): difftate's review in the reviewer's own Neovim
 -- (ADR 0007). A client of the review API, like the browser viewer.
 --
--- Modules: agent (who replies, as text), done (Done, as text), export (the export, as text), view (the view, as text), review
+-- Modules: agent (who replies, as text), focus (the reviewer's focus, for the time per file), done (Done, as text), export (the export, as text), view (the view, as text), review
 -- (the open review: opening, polling, closing, writing), api (the review API through curl), mode (the review mode and Submit, as text), look (the deleted text and
 -- the tint of the diff), compose (the float comments are written in), gitsigns (its base
 -- while the review is open), git, draw (the threads in the buffers), threads (their text),
@@ -20,6 +20,8 @@ local M = {}
 local defaults = {
   -- How often the open review asks the review API
   poll_ms = 2000,
+  -- How long with no key before the reviewer is idle: their time on the open file stops (viewer guide 3.9)
+  idle_ms = 3 * 60 * 1000,
   -- How the review draws what changed against its base (from gitsigns' hunks, in the plugin's own
   -- namespace): the deleted text is always drawn where it was; tint = false leaves the added and
   -- changed lines untinted, to use gitsigns' own (:Gitsigns toggle_linehl) instead

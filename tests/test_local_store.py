@@ -18,28 +18,66 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "lib"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from core_fakes import FakeCode  # noqa: E402
+from core_fakes import FakeCode, FakeHistory, FakePictures, png  # noqa: E402
 from difftate.adapters.outbound.history_files import HistoryFiles  # noqa: E402
 from difftate.adapters.outbound.local_store import LocalStore  # noqa: E402
 from difftate.adapters.outbound.local_store.lines import read_events  # noqa: E402
 from difftate.adapters.inbound.review_api.json_format import thread_json  # noqa: E402
 from difftate.core.review.model import (  # noqa: E402
-    Anchor, Comment, CommentAdded, CouldNotRead, DoneCleared, DoneMarked, DoneUndone, ListedThread,
-    NotesInProgress, Review, ModeChanged, ReviewSubmitted, ThreadOpened,
+    Anchor, Box, ClaimAnchor, Frame, Comment, CommentAdded, CouldNotRead, DoneCleared, DoneMarked, DoneUndone, ListedThread,
+    FocusChanged, ModeChanged, NotesInProgress, Review, ReviewSubmitted, ThreadOpened,
 )
+from difftate.core.review.claims import Proof  # noqa: E402
 from difftate.core.review.use_cases.add_comment import add_comment  # noqa: E402
 from difftate.core.review.use_cases.list_threads import list_threads  # noqa: E402
 from difftate.core.review.use_cases.mark_viewed import mark_viewed  # noqa: E402
 from difftate.core.review.use_cases.open_thread import open_thread  # noqa: E402
 from difftate.core.review.use_cases.set_status import set_status  # noqa: E402
+from difftate.main import OpenReviews, bind_review  # noqa: E402
 from test_core_replay import TODAYS_REVIEW, as_stored, read_today, run_as_today, with_no_names  # noqa: E402
 
 TIME = "2026-11-07T10:00:00.000Z"
+CLAIMS_WITH_A_PICTURE = ("Branch: feature\nCommit: 9c41e07\n\n"
+                         "## Greets\nResult: OPEN\nThumbnail: /tmp/banner.png\n")
 
 
 def read(path):
     with open(path, "rb") as f:
         return f.read()
+
+
+class FocusAndPicturesOnASharedStore(unittest.TestCase):
+    """Folders on one review share its store (#397): what one of them keeps, the focus events and a
+    marked picture too, the other reads, and neither write is taken for a change from outside."""
+
+    def test_two_folders_report_focus_and_keep_a_picture_without_a_warning(self):
+        tmp = tempfile.mkdtemp(prefix="difftate-local-store-test-")
+        self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        warnings = []
+        opened = OpenReviews()
+        pictures = FakePictures()
+
+        def folder(cwd):
+            common = opened.take(os.path.join(tmp, "git", "difftate"), cwd, "feature", "main",
+                                 lambda ids, kept: warnings.append(ids))
+            code = FakeCode({"app.py": "x = 1\n"}, base={}, claims=CLAIMS_WITH_A_PICTURE,
+                            media={"/tmp/banner.png": png(100, 100)})
+            return bind_review(common.store, code, FakeHistory(), common.store.review(),
+                               common=common, pictures=pictures)
+
+        one, other = folder("/one"), folder("/other")
+        one.report_focus("app.py")
+        tid = one.open_thread("reviewer", "Here?", claim_anchor=ClaimAnchor(
+            "9c41e07", "Greets", "", "OPEN", media="/tmp/banner.png", box=Box(1, 2, 3, 4)),
+            picture=png(100, 100)).thread.id
+        other.report_focus(None)
+
+        self.assertEqual(other.read_marked_picture(tid).file.read(), png(100, 100))
+        self.assertEqual([t.thread.id for t in one.list_threads()], [tid])
+        self.assertEqual([e.file for e in opened.take(os.path.join(tmp, "git", "difftate"), "/one", "feature", "main",
+                                                      None).store.load() if isinstance(e, FocusChanged)],
+                         ["app.py", None])
+        self.assertEqual(warnings, [])
 
 
 class TheLocalStore(unittest.TestCase):
@@ -100,6 +138,45 @@ class TheLocalStore(unittest.TestCase):
         with open(os.path.join(history_folder, month)) as f:
             self.assertEqual([json.loads(line) for line in f], [dict(line, review="r") for line in stored])
         self.assertEqual([line["type"] for line in stored], ["opened", "comment", "comment", "status", "viewed"])
+
+    def test_a_claim_anchor_is_kept_in_its_opened_line_and_loads_back_as_it_was(self):
+        on_proof = ClaimAnchor("abc1234", "Greets", "ticket line 1", "VERIFIED", Proof("PASS", "the unit tests"))
+        opened = [ThreadOpened("t1", None, TIME, on_proof),
+                  ThreadOpened("t2", None, TIME, ClaimAnchor("abc1234", "Greets", "", "OPEN"))]
+        store = self.open_store()
+
+        store.append(opened)
+
+        lines = [json.loads(line) for line in read(self.events_file(store)).splitlines()]
+        self.assertEqual(lines[0], {"type": "opened", "thread": "t1", "anchor": None, "time": TIME, "claimAnchor": {
+            "commit": "abc1234", "title": "Greets", "source": "ticket line 1", "result": "VERIFIED",
+            "proof": {"verdict": "PASS", "text": "the unit tests"}}})
+        self.assertIsNone(lines[1]["claimAnchor"]["proof"])
+        self.assertEqual(LocalStore(store.folder).load(), opened)
+
+    def test_a_marked_picture_keeps_its_media_box_and_hash_in_the_opened_line_and_loads_back(self):
+        marked = ClaimAnchor("abc1234", "Greets", "", "OPEN", media="/tmp/run/greet.png", box=Box(1, 2, 3, 4),
+                             picture="ab" * 32)
+        store = self.open_store()
+
+        store.append([ThreadOpened("t1", None, TIME, marked)])
+
+        [line] = [json.loads(line) for line in read(self.events_file(store)).splitlines()]
+        self.assertEqual({k: line["claimAnchor"][k] for k in ("media", "box", "picture")},
+                         {"media": "/tmp/run/greet.png", "box": {"x": 1, "y": 2, "w": 3, "h": 4}, "picture": "ab" * 32})
+        self.assertEqual(LocalStore(store.folder).load(), [ThreadOpened("t1", None, TIME, marked)])
+
+    def test_a_frame_of_a_video_keeps_its_times_in_the_opened_line_and_loads_back(self):
+        on_video = ClaimAnchor("abc1234", "Greets", "", "OPEN", media="/tmp/run/e2e.webm", picture="ab" * 32,
+                               frame=Frame(1.0, 4.5))
+        store = self.open_store()
+
+        store.append([ThreadOpened("t1", None, TIME, on_video)])
+
+        [line] = [json.loads(line) for line in read(self.events_file(store)).splitlines()]
+        self.assertEqual({k: line["claimAnchor"][k] for k in ("media", "box", "frame")},
+                         {"media": "/tmp/run/e2e.webm", "box": None, "frame": {"start": 1.0, "end": 4.5}})
+        self.assertEqual(LocalStore(store.folder).load(), [ThreadOpened("t1", None, TIME, on_video)])
 
     def test_the_done_marks_are_lines_of_their_own_and_load_back_as_they_were(self):
         marks = [DoneMarked("a" * 40, TIME), DoneUndone("a" * 40, TIME), DoneCleared("b" * 40, TIME)]

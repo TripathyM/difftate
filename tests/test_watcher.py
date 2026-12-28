@@ -388,10 +388,13 @@ class WatcherTest(Harness, unittest.TestCase):
         home, token = self.difftate_home, os.path.join(self.difftate_home, "token")
         self.assertEqual(sandbox["allowWrite"], [run_dir])
         self.assertEqual(sandbox["denyWrite"], [store, home], "the repository's difftate folder, and the watcher's")
-        self.assertEqual(sandbox["denyRead"], [token, home], "the one token file, and the watcher's folder")
+        # The one token file, and every entry of the watcher's folder but the marked pictures
+        others = sorted(os.path.join(home, e) for e in os.listdir(home) if e not in ("token", "pictures"))
+        self.assertEqual(sandbox["denyRead"], [token, *others])
+        self.assertIn(os.path.join(home, "log"), others)
         # The sandbox binds only Bash: Claude's own file tools need permission rules
         self.assertEqual(settings["permissions"]["deny"],
-                         [f"Edit(/{store}/**)", f"Edit(/{home}/**)", f"Read(/{token})", f"Read(/{home})"])
+                         [f"Edit(/{store}/**)", f"Edit(/{home}/**)", f"Read(/{token})", *(f"Read(/{p})" for p in others)])
         self.assertFalse(os.path.realpath(run_dir).startswith(store + os.sep), "the run's folder is outside the store")
 
         self.release_agent()
@@ -411,7 +414,8 @@ class WatcherTest(Harness, unittest.TestCase):
         store = os.path.realpath(os.path.join(self.repo, ".git", "difftate"))
         home, token = self.difftate_home, os.path.join(self.difftate_home, "token")
         self.assertEqual(sandbox["denyWrite"], [store, home])
-        self.assertEqual(sandbox["denyRead"], [token, home])
+        self.assertEqual(sandbox["denyRead"][0], token)
+        self.assertNotIn(os.path.join(home, "pictures"), sandbox["denyRead"])
         with open(os.path.join(self.agent_dir, "cwd")) as f:
             self.assertEqual(os.path.realpath(f.read()), os.path.realpath(worktree), "the run works in the worktree")
         self.release_agent()
