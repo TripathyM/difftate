@@ -6,9 +6,8 @@ from typing import Optional
 
 from ...changes.ports import ForReadingTheCode
 from ..ports import ForKeepingTheReview, ForRecordingReviewHistory
-from ..review_path import ReviewPath, parse
+from ..review_path import ReviewPath, parse, written_for_another_branch
 from .list_viewed import list_viewed
-from .other_branch import other_branch
 
 
 def read_review_path(store: ForKeepingTheReview, code: ForReadingTheCode,
@@ -27,7 +26,7 @@ def read_review_path(store: ForKeepingTheReview, code: ForReadingTheCode,
     is marked so (in_changeset) on its stop, side file or skipped file, and is
     on the path in every view: the path is out of date, not broken."""
     text = code.review_path_text()
-    if text is None or other_branch(text, code):
+    if text is None or written_for_another_branch(text, code.branch_name()):
         return None
     changed = list(code.diff_hashes())
     path = parse(text).against(changed)

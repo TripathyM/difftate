@@ -390,7 +390,7 @@ class AReviewPathWrittenForAnotherBranch(unittest.TestCase):
         for branch, text in (("feature/this", "## 1 `app.py`\n"),
                              ("feature/this", "---\ncreatedAt: now\n---\n## 1 `app.py`\n"),
                              ("feature/this", "---\nbranch:\n---\n## 1 `app.py`\n"),
-                             ("feature/this", "## 1 `app.py`\n\nbranch: feature/other\n"),
+                             ("feature/this", "## 1 `app.py`\n\nbranch: feature/other\nmore\n"),
                              (None, self.TEXT)):
             code = self.code(branch, text)
 

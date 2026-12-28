@@ -5,7 +5,7 @@ from __future__ import annotations
 from ...changes.ports import ForReadingTheCode
 from ..model import CouldNotRead, DoneStatus, Review, lasting
 from ..ports import ForKeepingTheReview, ForRecordingReviewHistory
-from .other_branch import other_branch
+from ..review_path import written_for_another_branch
 
 
 def set_done(store: ForKeepingTheReview, code: ForReadingTheCode, history: ForRecordingReviewHistory,
@@ -34,6 +34,6 @@ def _review_path_now(code: ForReadingTheCode):
     a review from being Done."""
     try:
         text = code.review_path_text()
-        return None if text is None or other_branch(text, code) else text
+        return None if text is None or written_for_another_branch(text, code.branch_name()) else text
     except CouldNotRead:
         return None

@@ -6,8 +6,7 @@ from typing import Optional
 
 from ...changes.ports import ForReadingTheCode
 from ..model import CouldNotRead
-from ..review_path import BadReviewPath, parse
-from .other_branch import other_branch
+from ..review_path import BadReviewPath, parse, written_for_another_branch
 
 
 def review_path_problem(code: ForReadingTheCode) -> Optional[str]:
@@ -26,7 +25,7 @@ def review_path_problem(code: ForReadingTheCode) -> Optional[str]:
         text = code.review_path_text()
         if text is None:
             return None
-        branch = other_branch(text, code)
+        branch = written_for_another_branch(text, code.branch_name())
         if branch:
             return f"review-path.md is for branch `{branch}`: this branch has no review path yet"
         gone = parse(text).against(code.diff_hashes()).out_of_date()

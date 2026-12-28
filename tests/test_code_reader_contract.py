@@ -355,6 +355,14 @@ class TheGitAdapter(InAGitRepository, CodeReaderContract, unittest.TestCase):
         code = GitCodeReader(self.repo, "main", self.output("rev-parse", "HEAD"), REVIEW)
 
         self.assertEqual(code.branch_name(), "main")
+        self.write("app.py", BASE + "\n# more\n")
+        self.commit("main moved on")  # as after a run that committed: still the base branch's
+
+        self.assertEqual(code.branch_name(), "main")
+
+        self.git("checkout", "-q", "feature")  # another branch: no `branch:` line names a commit
+
+        self.assertEqual(code.branch_name(), code.branch)
 
         self.git("checkout", "-q", "--detach")
 

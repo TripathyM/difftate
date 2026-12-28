@@ -67,9 +67,9 @@ class ForReadingTheCode(Protocol):
 
     def branch_name(self) -> Optional[str]:
         """The name of the review's branch, whichever is checked out. A review
-        of a commit (of the base branch itself) has the name of the checked-out
-        branch while it is that commit's; None when there is no name to give,
-        as on a detached HEAD."""
+        of a commit (of the base branch itself) has the base branch's name
+        while that is checked out, and its commit's id, which is no branch's
+        name, while another branch is; None on a detached HEAD."""
         ...
 
     def head_commit(self) -> Optional[str]:

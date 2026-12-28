@@ -239,10 +239,20 @@ def branch_of(text: str) -> str:
     """The branch the text says it was written for (the frontmatter's
     `branch:`), or "" when it says none."""
     lines = text.splitlines()
-    for line in lines[1:_frontmatter(lines) - 1]:
+    for line in lines[:_frontmatter(lines)]:
         if line.startswith("branch:"):
             return line[len("branch:"):].strip()
     return ""
+
+
+def written_for_another_branch(text: str, own: Optional[str]) -> Optional[str]:
+    """The branch the review path <text> was written for, when that isn't <own>,
+    the review's: the path is then not this review's (git ignores the file, so
+    it stays when another branch is checked out). None when it is <own>, or
+    when the text or the review names no branch. The names are compared
+    exactly."""
+    named = branch_of(text)
+    return named if named and own and named != own else None
 
 
 def _headings(text: str) -> List[Tuple[Optional[str], str]]:
