@@ -12,6 +12,7 @@ import binascii
 from typing import Any, Dict, Optional
 
 from ....core.changes.model import Changeset
+from ....core.dispatch.review_path_run import RunStatus
 from ....core.review.model import (AUTHOR_OF, MODES, NOTE_KINDS, Anchor, Box, ClaimAnchor, Comment, DoneMark, DoneStatus, Frame, ListedThread,
                                    ModeStatus)
 from ....core.review.claims import Claim, Claims, Proof
@@ -309,6 +310,12 @@ def claims_json(claims: Optional[Claims], problem: Optional[str] = None) -> Dict
         "commitsBehind": claims.commits_behind, "checkedOut": claims.checked_out,
         "anotherBranch": claims.another_branch, "trackedByGit": claims.tracked,
         "items": [_claim_json(c) for c in claims.claims]}}
+
+
+def review_path_run_json(run: Optional[RunStatus]) -> Optional[Dict[str, Any]]:
+    """The run that writes the review path: null for none; "state": "writing",
+    with the "agent" and its last "step" ("" before the first), or "failed", with "why"."""
+    return None if run is None else {"state": run.state, "agent": run.agent, "step": run.step, "why": run.why}
 
 
 def done_mark_json(mark: Optional[DoneMark]) -> Optional[Dict[str, Any]]:

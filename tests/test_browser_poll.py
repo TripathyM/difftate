@@ -24,7 +24,8 @@ class ThePoll(unittest.TestCase):
         poll = answers()
         served = {"/api/review": poll["review"], "/api/mode": poll["mode"], "/api/agent": poll["agent"],
                   "/api/changeset": dict(poll["changeset"], view=view), "/api/threads": poll["threads"],
-                  "/api/viewed": {"files": ["app.py"]}, "/api/review-path": {"path": {"stops": []}},
+                  "/api/viewed": {"files": ["app.py"]}, "/api/review-path": {"path": {"stops": []},
+                                                                              "run": {"state": "writing"}},
                   "/api/desk-check": {"deskCheck": {"items": []}, "problem": None}, "/api/done": poll["done"]}
         return run_js("poll", f"""
 const served = {json.dumps(served)};
@@ -43,14 +44,16 @@ console.log(JSON.stringify([calls, got]));""")
         self.assertEqual((got["viewed"], got["reviewPath"], got["changeset"]["view"]),
                          (["app.py"], {"stops": []}, "HEAD~2"))
         self.assertEqual(got["claims"], {"deskCheck": {"items": []}, "problem": None})
+        self.assertEqual(got["reviewPathRun"], {"state": "writing"})
         self.assertEqual(sorted(got), sorted(answers()))
 
     def test_an_unreadable_agent_list_and_a_failed_review_path_call_do_not_fail_the_poll(self):
-        last = answers(reviewPath={"stops": ["the one shown"]})
+        last = answers(reviewPath={"stops": ["the one shown"]}, reviewPathRun={"state": "writing"})
 
         _, got = self.read(broken=["/api/agent", "/api/review-path"], last=last)
 
         self.assertEqual((got["agent"], got["reviewPath"]), (None, {"stops": ["the one shown"]}))
+        self.assertEqual(got["reviewPathRun"], {"state": "writing"})
 
     def test_a_failed_claims_call_keeps_the_claims_shown_and_does_not_fail_the_poll(self):
         shown = {"deskCheck": {"items": ["the one shown"]}, "problem": None}

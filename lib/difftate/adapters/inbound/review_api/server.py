@@ -69,8 +69,9 @@ watcher serves. Naming another base switches the folder's review to it.
                                         left out, as unknown
   GET   /api/review-path[?view=<view>]  the review path the coding agent wrote in the folder
                                         (review-path.md, read at each request): {"path": null}
-                                        without one, and when the file is broken (that is a warning
-                                        in /api/review), else {"path": {"stops": [{"number" ("1"),
+                                        without one, when the file's "branch:" names another
+                                        branch, and when it is broken (both a warning in
+                                        /api/review), else {"path": {"stops": [{"number" ("1"),
                                         "file", "key" (★), "viewed", "in_changeset" (false: the file
                                         has no changes, the path is out of date: a warning in
                                         /api/review), "questions": [{"question",
@@ -85,7 +86,16 @@ watcher serves. Naming another base switches the folder's review to it.
                                         ("" for none)}}. In a view (default: the one
                                         viewers show) the path is cut down to the view's files,
                                         numbers kept, and "skipped" and "not_on_the_path" are the
-                                        view's files only (?view= is all changes)
+                                        view's files only (?view= is all changes). Beside "path",
+                                        "run": the run that writes the path: null for none, else
+                                        {"state": "writing"|"failed", "agent", "step" (the last thing it
+                                        did, "" for none), "why" (it failed, "" while it writes)}
+  POST  /api/review-path                start a run that writes the review path, when the review has
+                                        none, or one that is broken or out of date: {"outcome":
+                                        "started", "writing" (one is in progress), "there" (a path that
+                                        fits is), "no-changes" or "failed" (it could not start),
+                                        "run" (as above)}. It answers no thread and sends no comment.
+                                        409 while another branch or base waits for a run to end
   GET   /api/desk-check                     the desk check (desk-check.md, read at each request):
                                         docs/viewer-guide.md, 3.10 Desk check
   GET   /api/desk-check/media?path=<path>   a picture or video desk-check.md names now (a Thumbnail: or
@@ -266,7 +276,7 @@ from ....core.review.use_cases.read_claims_media import ClaimMedia
 from ....core.review.model import AUTHOR_OF, CODING_AGENT, DIFFTATE, REVIEWER, SESSION, Conflict, CouldNotRead, NotAllowed, NotFound
 from .json_format import (NOTE_KINDS, BadRequest, agent_json, anchor_from_json, claim_anchor_from_json, changeset_json, comment_json, done_json,
                           fields, imported_json, mode_json, need, need_agent, need_bool, need_kind, need_mode, need_status, need_text,
-                          a_name, a_thread_to_submit, claims_json, feedback_json, picture_from_json, review_path_json, submitted_json, thread_json)
+                          a_name, a_thread_to_submit, claims_json, feedback_json, picture_from_json, review_path_json, review_path_run_json, submitted_json, thread_json)
 from .shared_file import MAX_IMPORT, read_shared_file, shared_file_json
 
 MAX_BODY = 1 << 20
@@ -468,7 +478,8 @@ class ReviewApi:
     review-path.md can't be used: a warning), read_claims, set_done, read_done,
     set_mode, read_mode, set_agent_override, read_agent_override, submit,
     export, share, import_review, changeset and checked_out), shown (a ShownView), root (the
-    folder's top), who_replies() (who replies: see agent_json) and check_agent(name)
+    folder's top), who_replies() (who replies: see agent_json), write_review_path() (what came of
+    starting the run that writes the review path), review_path_run() (where it stands) and check_agent(name)
     (raises the core's NotFound for a name not on the list). It raises the core's NotFound for a
     folder it won't serve, or a base that isn't one.
 
@@ -570,10 +581,11 @@ def _handler(folders, token, login, default_reviewer, page_url, on_stop):
         # Given, even empty (all changes), the view is the viewer's: the Neovim viewer shows all changes
         # while the browser shows the staged view
         view = a_view(s, q["view"][0]) if "view" in q else s.shown.current()
+        run = review_path_run_json(s.review_path_run())  # before the path: a run that ended since has its path below
         try:
-            return review_path_json(s.review.read_review_path(view))
+            return dict(review_path_json(s.review.read_review_path(view)), run=run)
         except BadReviewPath:
-            return {"path": None}  # the problem is a warning in /api/review; the viewers use the changeset's order
+            return {"path": None, "run": run}  # the problem is a warning in /api/review; the viewers use the changeset's order
         except NotFound as e:  # the view shown is no view now
             raise BadRequest(str(e)) from e
 
@@ -585,6 +597,10 @@ def _handler(folders, token, login, default_reviewer, page_url, on_stop):
 
     def get_claims_media(s, q, p):
         return s.review.read_claims_media((q.get("path") or [""])[0])
+
+    def post_review_path(s, q, p):
+        outcome = s.write_review_path()
+        return {"outcome": outcome, "run": review_path_run_json(s.review_path_run())}
 
     def switch_view(s, q, p):
         return s.shown.switch(a_view(s, fields(p).get("view", "")))
@@ -728,6 +744,7 @@ def _handler(folders, token, login, default_reviewer, page_url, on_stop):
         ("PUT", r"/api/focus", put_focus),
         ("GET", r"/api/feedback", lambda s, q, p: feedback_json(s.review.read_feedback(), s.review.about)),
         ("GET", r"/api/review-path", get_review_path),
+        ("POST", r"/api/review-path", post_review_path),
         ("GET", r"/api/desk-check", get_claims),
         ("GET", r"/api/desk-check/media", get_claims_media),
         ("GET", r"/api/done", lambda s, q, p: done_json(s.review.read_done())),

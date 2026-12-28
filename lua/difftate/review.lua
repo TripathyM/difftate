@@ -1213,17 +1213,17 @@ function M.pick_file_threads()
   end)
 end
 
--- The review path the coding agent wrote in the review's folder: on_written(written), nil when there
--- is none, or when the watcher can't say (one older than the review path): the picker is then as before.
+-- The review path the coding agent wrote in the review's folder, and the run that writes it:
+-- on_written(written, run), written nil when there is none, run nil for none, or when the watcher can't say (one older than the review path): the picker is then as before.
 -- In the view the review shows, the path is cut down to that view's files, as its files are
 local function written_path(review, on_written)
   api.request(review.watcher, "GET", view.query("/api/review-path", shown_view(review)), function(answer)
-    on_written(answer and answer.path or nil)
+    on_written(answer and answer.path or nil, answer and answer.run or nil)
   end)
 end
 
 -- The rows of the changed files (the picker's and the sidebar's): on_entries(entries) once they are
--- known; a failed request says why (when <quiet> is not set) and calls nothing. With a review
+-- known, after a row for the run that writes the review path, if any; a failed request says why (when <quiet> is not set) and calls nothing. With a review
 -- path, its stops come first in reading order as a tree, then the files it skips, then the
 -- files it doesn't name; with none, every file in the changeset's order. Called with no entries
 -- when the changeset has no file.
@@ -1242,7 +1242,7 @@ local function file_entries(review, quiet, on_entries)
     for _, path in ipairs(answer.files or {}) do
       viewed[path] = true
     end
-    written_path(review, function(written)
+    written_path(review, function(written, run)
       if current ~= review then
         return
       end
@@ -1256,6 +1256,10 @@ local function file_entries(review, quiet, on_entries)
             table.insert(entries, { text = nav.file_row(file, viewed[file.path]), value = file,
               folder = folder ~= "" and folder or nil })
           end
+        end
+        local running = review_path.run_entry(run)
+        if running then
+          table.insert(entries, 1, running)
         end
         on_entries(#files > 0 and entries or {})
       end, quiet)

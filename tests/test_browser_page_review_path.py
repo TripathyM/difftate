@@ -162,6 +162,22 @@ class AnOutOfDatePath(Pages):
             self.assertEqual(self.page("body().outOfDate", with_path(path)), "")
 
 
+class TheRunThatWritesIt(Pages):
+    def shown(self, run):
+        return self.page("body().pathRun", dict(with_path(None), reviewPathRun=run))
+
+    def test_it_says_who_writes_the_path_and_the_last_step(self):
+        self.assertEqual(self.shown({"state": "writing", "agent": "opus", "step": "Read app.py", "why": ""}),
+                         {"failed": False, "text": "opus is writing the review path…", "step": "Read app.py"})
+
+    def test_a_run_that_failed_says_why(self):
+        self.assertEqual(self.shown({"state": "failed", "agent": "opus", "step": "", "why": "it names no branch"}),
+                         {"failed": True, "text": "The review path was not written: it names no branch", "step": ""})
+
+    def test_with_no_run_it_says_nothing(self):
+        self.assertIsNone(self.shown(None))
+
+
 # A file header's review path line, as the page's model has it
 LINES = "Object.fromEntries(body().files.map((f) => [f.path, f.pathLine]))"
 

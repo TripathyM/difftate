@@ -41,11 +41,13 @@ class FakeCode:
     <media> are the files outside the repository a desk-check.md may name
     ({path: bytes}).
     <checked_out_as> is the name of the branch checked out while the review's
-    branch is.
+    branch is. <branch> is the name of the review's branch (None: the review
+    has no branch name, as on a detached HEAD).
     """
 
     def __init__(self, files, commit="commit-1", diff_hashes=None, on_branch=True, base=None, views=None,
-                 messages=None, review_path=None, claims=None, claims_tracked=False, since=None, media=None):
+                 messages=None, review_path=None, claims=None, claims_tracked=False, since=None, media=None, branch=None):
+        self.branch = branch
         self.files = files
         self.media = dict(media or {})
         self.review_path = review_path
@@ -120,6 +122,9 @@ class FakeCode:
 
     def head_commit(self):
         return self.commit
+
+    def branch_name(self):
+        return self.branch
 
     def commit_messages(self):
         return list(self.messages)
@@ -203,6 +208,9 @@ class UnreadableCode:
         return True
 
     def checked_out_branch(self):
+        return None
+
+    def branch_name(self):
         return None
 
     def head_commit(self):

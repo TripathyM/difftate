@@ -91,5 +91,6 @@ def answers(**changes):
         "viewed": [],
         "reviewPath": None,
         "claims": {"deskCheck": None, "problem": None},
+        "reviewPathRun": None,
         "done": released("GET", "/api/done", lambda a: not a["done"]),
     }, **changes)

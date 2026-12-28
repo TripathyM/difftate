@@ -5,8 +5,9 @@ adapters in difftate/adapters/outbound/coding_agents/ and terminal/ do.
 """
 from __future__ import annotations
 
-from typing import Callable, List, Optional, Protocol, Sequence
+from typing import Any, Callable, List, Mapping, Optional, Protocol, Sequence
 
+from ..changes.model import CheckedOut
 from ..review.claims import Claims
 from ..review.model import Comment, ListedThread, StartedRun, Thread
 from .model import News
@@ -37,6 +38,14 @@ class ForAskingTheCodingAgent(Protocol):
     def start(self, prompt: str, threads: Sequence[str]) -> CodingAgentRun:
         """A run with <prompt>, which may reply to the threads <threads> (ids).
         Raises model.CouldNotStart."""
+        ...
+
+    def write_review_path(self, prompt: Callable[[str], str]) -> CodingAgentRun:
+        """A run that writes a review path: <prompt>(target) is its prompt, where
+        target is the one file it writes, outside the checked-out folder. A
+        coding agent with a sandbox may write nothing in that folder. What it
+        wrote is its news (ReviewPathWritten, before Exited); it replies to no
+        thread. Raises model.CouldNotStart."""
         ...
 
 
@@ -77,6 +86,13 @@ class ForReporting(Protocol):
         """The run ended with no reply to the thread. <watcher_stopped>: the
         watcher stopped during the run."""
 
+    def writing_review_path(self, coding_agent: str) -> None:
+        """A review path run starts."""
+
+    def review_path_written(self, secs: int) -> None: ...
+
+    def review_path_failed(self, why: str) -> None: ...
+
     def stopping(self, pid: int) -> None:
         """The watcher stops the run in progress."""
 
@@ -86,6 +102,8 @@ class ForReporting(Protocol):
 class ReviewForDispatch(Protocol):
     """The review's use cases Dispatch calls, with their ports bound
     (main.bind_review). Not a driven port: the Review is in the core too."""
+
+    about: Mapping[str, Any]  # the review's "id", "branch" and "base"
 
     def list_threads(self, status: Optional[str] = None) -> List[ListedThread]: ...
 
@@ -109,3 +127,14 @@ class ReviewForDispatch(Protocol):
     def end_run(self, outcome: str) -> List[Thread]: ...
 
     def recover_runs(self) -> List[Thread]: ...
+
+    # For a review path run
+    def checked_out(self) -> CheckedOut: ...
+
+    def exclude_review_path(self) -> None: ...
+
+    def branch_name(self) -> Optional[str]: ...
+
+    def review_path_wanted(self) -> str: ...
+
+    def accept_review_path(self, branch: str, text: str) -> None: ...

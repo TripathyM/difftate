@@ -42,7 +42,7 @@ from ....core.review.model import CouldNotRead, NotFound
 from . import repository
 from .diff_hashes import blob_ids, diff_hashes, paths
 
-BLOB_ID = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")  # a full object id (SHA-1 or SHA-256)
+OBJECT_ID = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")  # a full object id (SHA-1 or SHA-256)
 HUNK = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@", re.M)
 REVIEW_PATH = "review-path.md"  # the review path, at the top of the checked-out folder
 CLAIMS = "desk-check.md"  # the desk check, at the top of the checked-out folder
@@ -214,7 +214,7 @@ class GitCodeReader:
 
     def hunks(self, from_id: str, to_id: str) -> Optional[List[Hunk]]:
         # An id may come from a viewer: anything but a blob id is no file, never an option to git
-        if not (BLOB_ID.fullmatch(from_id) and BLOB_ID.fullmatch(to_id)):
+        if not (OBJECT_ID.fullmatch(from_id) and OBJECT_ID.fullmatch(to_id)):
             return None
         if (from_id, to_id) not in self._diffs:
             code, out = self._run("diff", "--no-color", "--no-ext-diff", "-U0", from_id, to_id)
@@ -235,7 +235,7 @@ class GitCodeReader:
         found: Dict[LinesOfFile, Optional[str]] = dict.fromkeys(places)
         in_file: Dict[str, List[LinesOfFile]] = {}
         for place in found:
-            if BLOB_ID.fullmatch(place.file_id):  # else an id a viewer sent that is no blob id
+            if OBJECT_ID.fullmatch(place.file_id):  # else an id a viewer sent that is no blob id
                 in_file.setdefault(place.file_id, []).append(place)
         for file_id, text in self._texts(list(in_file)):
             lines = text.split("\n")
@@ -272,6 +272,17 @@ class GitCodeReader:
 
     def checked_out_branch(self) -> Optional[str]:
         return repository.review_branch(self.cwd, self.base)
+
+    def branch_name(self) -> Optional[str]:
+        # A review of a commit (review_branch) has the commit's full id for its branch
+        if not OBJECT_ID.fullmatch(self.branch):
+            return self.branch
+        name = repository.git(self.cwd, "symbolic-ref", "--quiet", "--short", "HEAD")
+        if not name:
+            return None
+        # With another branch checked out, the file there is that branch's: the commit id matches no name
+        on_base = OBJECT_ID.fullmatch(self.checked_out_branch() or "")
+        return name if on_base else self.branch
 
     def head_commit(self) -> Optional[str]:
         # The branch's own commit, not HEAD's: the same while another branch is checked out. A review

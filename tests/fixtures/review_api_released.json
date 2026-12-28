@@ -7351,7 +7351,8 @@
   ],
   "status": 200,
   "answer": {
-   "path": null
+   "path": null,
+   "run": null
   }
  },
  {
@@ -7457,7 +7458,8 @@
      "minutes": 0,
      "noEstimate": 4
     }
-   }
+   },
+   "run": null
   }
  },
  {
@@ -7485,7 +7487,8 @@
      "minutes": 0,
      "noEstimate": 1
     }
-   }
+   },
+   "run": null
   }
  },
  {
@@ -7616,7 +7619,105 @@
   ],
   "status": 200,
   "answer": {
-   "path": null
+   "path": null,
+   "run": null
+  }
+ },
+ {
+  "request": [
+   "POST",
+   "/api/review-path",
+   null
+  ],
+  "status": 200,
+  "answer": {
+   "outcome": "there",
+   "run": null
+  }
+ },
+ {
+  "request": [
+   "POST",
+   "/api/review-path",
+   null
+  ],
+  "status": 200,
+  "answer": {
+   "outcome": "started",
+   "run": {
+    "state": "writing",
+    "agent": "work",
+    "step": "",
+    "why": ""
+   }
+  }
+ },
+ {
+  "request": [
+   "POST",
+   "/api/review-path",
+   null
+  ],
+  "status": 200,
+  "answer": {
+   "outcome": "writing",
+   "run": {
+    "state": "writing",
+    "agent": "work",
+    "step": "Read app.py",
+    "why": ""
+   }
+  }
+ },
+ {
+  "request": [
+   "GET",
+   "/api/review-path",
+   null
+  ],
+  "status": 200,
+  "answer": {
+   "path": null,
+   "run": {
+    "state": "writing",
+    "agent": "work",
+    "step": "Read app.py",
+    "why": ""
+   }
+  }
+ },
+ {
+  "request": [
+   "POST",
+   "/api/review-path",
+   null
+  ],
+  "status": 200,
+  "answer": {
+   "outcome": "failed",
+   "run": {
+    "state": "failed",
+    "agent": "work",
+    "step": "",
+    "why": "it names no file"
+   }
+  }
+ },
+ {
+  "request": [
+   "GET",
+   "/api/review-path",
+   null
+  ],
+  "status": 200,
+  "answer": {
+   "path": null,
+   "run": {
+    "state": "failed",
+    "agent": "work",
+    "step": "",
+    "why": "it names no file"
+   }
   }
  },
  {

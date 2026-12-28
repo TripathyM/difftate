@@ -5,7 +5,7 @@ import os
 USAGE = """difftate — Open the review of this folder, starting the watcher (once for the machine) if none runs.
 
 Usage:
-  difftate [<view>] [--base <branch>] [--open browser|nvim|both|none]
+  difftate [<view>] [--base <branch>] [--open browser|nvim|both|none] [--review-path]
   difftate browser [<view>] [--base <branch>]   the same, opening the review in the browser
   difftate stop
   difftate restart
@@ -39,6 +39,11 @@ Options:
                          both: the browser first, then nvim.
                          none: opens nothing, for your own viewer, which you open yourself and
                          which finds the watcher.
+  --review-path          Also start a run of the coding agent that writes the review path (review-path.md:
+                         the order to read the changes in), when the branch has none that fits. The
+                         review opens at once; the viewers show the path when it is there. The run
+                         sends no comment and changes no code. An agent session that wrote the branch
+                         writes a better one: it knows the ticket (the write-review-path skill)
   --cwd <path>           A folder of the repository (default: current directory)
   --help                 Show this help
 
@@ -90,14 +95,17 @@ def parse(argv, open_in, env=None):
     """The options of `difftate` in <argv>. --open names one of <open_in>. Raises Exit for --help and for a wrong option."""
     env = os.environ if env is None else env
     opts = {"view": "", "base": "", "cwd": "",
-            "open": env.get("DT_OPEN") or "browser", "interval": env.get("DT_INTERVAL") or "1"}
+            "open": env.get("DT_OPEN") or "browser", "interval": env.get("DT_INTERVAL") or "1", "review_path": False}
     positional = []
     i = 0
     while i < len(argv):
         arg = argv[i]
         if arg in ("--help", "-h"):
             raise Exit(0, USAGE)
-        if arg.startswith("--"):
+        if arg == "--review-path":
+            opts["review_path"] = True
+            i += 1
+        elif arg.startswith("--"):
             if arg not in FLAGS or i + 1 >= len(argv):
                 raise Exit(1, f"Unknown flag: {arg}\n{USAGE}" if arg not in FLAGS else f"Error: {arg} needs a value")
             opts[FLAGS[arg]] = argv[i + 1]

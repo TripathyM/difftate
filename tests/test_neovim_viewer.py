@@ -2088,6 +2088,24 @@ class ThePickers(ReviewOfTwoFiles, unittest.TestCase):
         nvim.pick(1)
         self.settle(nvim, ["util.py", 1])
 
+    def test_the_run_that_writes_the_review_path_shows_above_the_files_until_the_path_is_there_or_why_it_failed(self):
+        nvim = self.a_review_of_two_files(before=FAKE_SNACKS)
+        rows = lambda: nvim.lua("return T.sidebar_lines and T.sidebar_lines()") or []
+        nvim.keys("<leader>rF")
+        files = wait_for("the sidebar", rows)
+
+        self.api("POST", "/api/review-path")
+        wait_for("the row", lambda: rows()[:1] == ["Review path: fake is writing it… (Read app.py)"])
+        self.assertEqual(rows()[1:], files)
+        self.release_agent()
+        wait_for("why it failed", lambda: rows()[:1] == [
+            "Review path not written: the coding agent wrote no review path"])
+        with open(os.path.join(self.agent_dir, "review_path"), "w") as f:
+            f.write("---\nbranch: feature\n---\n\n## 1 `util.py`\n\n### Q?\nA.\n")
+        self.api("POST", "/api/review-path")
+
+        wait_for("the path", lambda: rows()[:2] == ["  1 util.py", "Not on the path"])
+
     def test_a_row_shows_the_file_name_first_and_its_folder_after_it_dimmed(self):
         nvim = self.a_review_of_two_files(before=FAKE_SNACKS)
         for name in ("src/pkg/deep.py", "src/pkg/side.css", "lib/off.py"):

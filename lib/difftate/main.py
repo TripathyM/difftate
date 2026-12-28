@@ -29,10 +29,16 @@ from .core.changes.use_cases.checked_out import checked_out
 from .core.dispatch.use_cases.hold_for_branch import hold_for_branch
 from .core.changes.use_cases.commit_messages import commit_messages
 from .core.dispatch.model import CouldNotStart, Dispatch
+from .core.dispatch.review_path_run import ReviewPathRuns
 from .core.dispatch.use_cases.poll import poll
+from .core.dispatch.use_cases.poll_review_path_run import poll_review_path_run
+from .core.dispatch.use_cases.read_review_path_run import read_review_path_run
 from .core.dispatch.use_cases.recover_runs import recover_runs as recover_interrupted_runs
 from .core.dispatch.use_cases.stop_run import stop_run
+from .core.dispatch.use_cases.stop_review_path_run import stop_review_path_run
+from .core.dispatch.use_cases.write_review_path import write_review_path
 from .core.review.model import NotesInProgress, NotFound
+from .core.review.use_cases.accept_review_path import accept_review_path
 from .core.review.use_cases.add_comment import add_comment
 from .core.review.use_cases.carry_mode import carry_mode
 from .core.review.use_cases.clear_done import clear_done
@@ -54,6 +60,7 @@ from .core.review.use_cases.read_claims import read_claims
 from .core.review.use_cases.read_claims_media import read_claims_media
 from .core.review.use_cases.read_review_path import read_review_path
 from .core.review.use_cases.review_path_problem import review_path_problem
+from .core.review.use_cases.review_path_wanted import review_path_wanted
 from .core.review.use_cases.recover_runs import recover_runs
 from .core.review.use_cases.read_feedback import read_feedback
 from .core.review.use_cases.read_week_feedback import read_week_feedback
@@ -73,6 +80,7 @@ STORE = LocalStore              # for keeping the review
 REVIEW_HISTORY = HistoryFiles   # for recording review history
 PICTURES = PictureFiles         # for keeping the marked pictures
 CODE_READER = GitCodeReader     # for reading the code
+REVIEW_PATH_FILE = git.ReviewPathFile  # for placing the review path (goes with CODE_READER)
 REPOSITORY = git                # the repository: its difftate folders, base, branch, views and kept snapshots (goes with CODE_READER)
 REPORTER = Terminal             # for reporting
 CODING_AGENTS = {a.name: a for a in (ClaudeCode, OpenCode)}  # for asking the coding agent: an entry of the agent list picks one
@@ -80,6 +88,17 @@ VIEWERS = {"browser": cli.open_browser, "nvim": cli.open_in_nvim}  # where the r
 # ═══════════════════════════════════════════════════════════════════════════
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__))))  # this checkout of difftate
+
+
+def review_path_instructions():
+    """How a review path is written: the bundled skill's text, without its
+    frontmatter. Raises the core's CouldNotStart."""
+    path = os.path.join(ROOT, "skills", "write-review-path", "SKILL.md")
+    try:
+        with open(path, encoding="utf-8") as f:
+            return f.read().split("\n---\n", 1)[-1].strip()
+    except OSError as e:
+        raise CouldNotStart(f"could not read {path} ({e.strerror or e})") from e
 
 
 def difftate_home():
@@ -145,13 +164,14 @@ class OpenReviews:
 OPEN_REVIEWS = OpenReviews()
 
 
-def bind_review(store, code, history, about, *, common=None, pictures=None):
+def bind_review(store, code, history, about, *, common=None, pictures=None, placing=None):
     """One review as one folder sees it: the core's use cases with its ports
     bound (functools.partial), for the review API and Dispatch. <common> is
     what all folders on the review have in common, <store> included (None: this is the
     only one); <code> and <history> are this folder's. <about> is the review's
     {"id", "branch", "base"}. <pictures> keep the marked pictures (None: none can
-    be kept).
+    be kept). <placing> puts a review path
+    in this folder.
 
     The review API serves each request on its own thread while Dispatch runs,
     and a use case reads the store, decides and appends: so the use cases that
@@ -209,6 +229,10 @@ def bind_review(store, code, history, about, *, common=None, pictures=None):
         changeset=functools.partial(changeset, code),
         checked_out=functools.partial(checked_out, code),
         # For running the loop (Dispatch)
+        branch_name=code.branch_name,
+        review_path_wanted=one_at_a_time(review_path_wanted, code),
+        exclude_review_path=lambda: placing.exclude(),
+        accept_review_path=one_at_a_time(accept_review_path, code, placing),
         move_with_code=one_at_a_time(move_with_code, store, code, history),
         clear_done=one_at_a_time(clear_done, store, code, history),
         commit_messages=functools.partial(commit_messages, code),
@@ -232,7 +256,8 @@ def open_review(folder, cwd, branch, base, on_tamper):
     REPOSITORY.forget_kept_snapshots(cwd, STORE.review_ids(folder))
     code = CODE_READER(cwd, base, branch, about["id"])
     return bind_review(opened.store, code, history, about, common=opened,
-                       pictures=PICTURES(pictures_folder(difftate_home())))
+                       pictures=PICTURES(pictures_folder(difftate_home())),
+                       placing=REVIEW_PATH_FILE(cwd))
 
 
 def read_agent_list():
@@ -312,6 +337,14 @@ class ChosenAtRunStart:
             return self.override() or REPOSITORY.agent_setting(self.cwd) or "agent"
 
     def start(self, prompt, threads):
+        return self._chosen().start(prompt, threads)
+
+    def write_review_path(self, prompt):
+        """The same coding agent, whose run may write nothing in the checked-out
+        folder or the repository's git folder either."""
+        return self._chosen(confined=True).write_review_path(prompt)
+
+    def _chosen(self, confined=False):
         try:
             chosen = agent_choice(self.cwd, self.override())
         except NotFound as e:
@@ -323,11 +356,16 @@ class ChosenAtRunStart:
         need_command(entry.cmd)
         home = difftate_home()
 
+        checkout = [self.cwd, REPOSITORY.git_folder(self.cwd)] if confined else []
+
         def off_limits():
-            return run_off_limits(self.folder, home)
+            if not confined:
+                return run_off_limits(self.folder, home)
+            return OffLimits(keep_out=[self.folder, home, *checkout], secrets=[token_file(home), home],
+                             confined=True)  # it answers no thread, so it needs no marked picture
 
         return CODING_AGENTS[entry.tool](entry.cmd, entry.model, cwd=self.cwd, off_limits=off_limits,
-                                         env=entry.env).start(prompt, threads)
+                                         env=entry.env)
 
 
 def run_off_limits(folder, home):
@@ -389,18 +427,33 @@ def loop(review, coding_agent):
     def switch_review(review):
         dispatch.review, dispatch.queued = review, review.queued
 
+    paths = ReviewPathRuns()
+
+    def poll_both(between_runs):
+        try:
+            poll(dispatch, coding_agent, report, between_runs)
+        finally:  # trouble with the threads' run is not the review path's
+            poll_review_path_run(paths, dispatch.review, report)
+
+    def stop_both(say):
+        stop_review_path_run(paths, report, "the watcher stopped")
+        stop_run(dispatch, report, say)
+
     def busy():
         """A run holds the review, or the last run's end isn't kept yet (poll)."""
         return dispatch.run is not None or bool(dispatch.unended and not dispatch.unended())
 
     return cli.Loop(
-        poll=functools.partial(poll, dispatch, coding_agent, report),
+        poll=poll_both,
         busy=busy,
         recover_runs=functools.partial(recover_interrupted_runs, report=report),
-        stop=functools.partial(stop_run, dispatch, report),
+        stop=stop_both,
         switch_review=switch_review,
         hold_for_branch=functools.partial(hold_for_branch, dispatch),
         warn_tampered=dispatch.warn_tampered,
+        write_review_path=lambda: write_review_path(paths, dispatch.review, coding_agent, report,
+                                                    review_path_instructions),
+        review_path_run=lambda review: read_review_path_run(paths, review),
     )
 
 

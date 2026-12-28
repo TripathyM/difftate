@@ -183,6 +183,10 @@ class ReviewPath:
         return replace(self, stops=tuple(s.against(changed) for s in self.stops),
                        skipped=tuple(replace(s, in_changeset=s.file in changed) for s in self.skipped))
 
+    def names_a_file(self) -> bool:
+        """Whether it says anything of the changeset: text with no stop and no skipped file doesn't."""
+        return bool(self.stops or self.skipped)
+
     def out_of_date(self) -> Tuple[str, ...]:
         """The files the path names that are not in the changeset, in path order."""
         return tuple([f.file for s in self.all_stops() for f in (s, *s.side_files) if not f.in_changeset]
@@ -228,14 +232,38 @@ def _ranges_of(target: str) -> Tuple[Tuple[int, int], ...]:
     return tuple(out)
 
 
+def _frontmatter(lines: List[str]) -> int:
+    """How many of <lines> are the frontmatter, its two `---` included: 0 for none."""
+    if not lines or lines[0].strip() != "---":
+        return 0
+    return next((i + 1 for i in range(1, len(lines)) if lines[i].strip() == "---"), 0)
+
+
+def branch_of(text: str) -> str:
+    """The branch the text says it was written for (the frontmatter's
+    `branch:`), or "" when it says none."""
+    lines = text.splitlines()
+    for line in lines[:_frontmatter(lines)]:
+        if line.startswith("branch:"):
+            return line[len("branch:"):].strip()
+    return ""
+
+
+def written_for_another_branch(text: str, own: Optional[str]) -> Optional[str]:
+    """The branch the review path <text> was written for, when that isn't <own>,
+    the review's: the path is then not this review's (git ignores the file, so
+    it stays when another branch is checked out). None when it is <own>, or
+    when the text or the review names no branch. The names are compared
+    exactly."""
+    named = branch_of(text)
+    return named if named and own and named != own else None
+
+
 def _headings(text: str) -> List[Tuple[Optional[str], str]]:
     """Each line of <text> after the frontmatter: (the heading, or None for a
     line of text, a heading inside a code block included), the line."""
     lines = text.splitlines()
-    if lines and lines[0].strip() == "---":
-        end = next((i for i in range(1, len(lines)) if lines[i].strip() == "---"), None)
-        if end is not None:
-            lines = lines[end + 1:]
+    lines = lines[_frontmatter(lines):]
     out: List[Tuple[Optional[str], str]] = []
     fence = ""  # the fence of the code block the line is in ("" outside one)
     for line in lines:

@@ -1,4 +1,4 @@
-"""The Changes context's driven port: reading the code.
+"""The Changes context's driven ports: reading the code, and placing the review path.
 
 A code reader hands back plain data and decides nothing: whether a thread
 moved with its code or is outdated is decided in model.py. The git adapter
@@ -63,6 +63,13 @@ class ForReadingTheCode(Protocol):
     def checked_out_branch(self) -> Optional[str]:
         """What a review of the checkout now would be of: the checked-out
         branch, or the commit standing in for it. None when it can't be said."""
+        ...
+
+    def branch_name(self) -> Optional[str]:
+        """The name of the review's branch, whichever is checked out. A review
+        of a commit (of the base branch itself) has the base branch's name
+        while that is checked out, and its commit's id, which is no branch's
+        name, while another branch is; None on a detached HEAD."""
         ...
 
     def head_commit(self) -> Optional[str]:
@@ -131,4 +138,17 @@ class ForReadingTheCode(Protocol):
     def changes_since(self, commit: str) -> Optional[ChangesSince]:
         """What changed from <commit> to the checked-out HEAD (committed
         changes only); None when the repository has no such commit."""
+        ...
+
+
+class ForPlacingTheReviewPath(Protocol):
+    def exclude(self) -> None:
+        """Keep the folder's review-path.md out of the changeset and of any
+        commit, whoever writes it. Raises the core's CouldNotRead when it can't."""
+        ...
+
+    def place(self, text: str) -> None:
+        """Make <text> the review-path.md at the top of the checked-out folder,
+        in one step (a reader never sees half of it), out of the changeset and
+        of any commit. Raises the core's CouldNotRead when it can't."""
         ...

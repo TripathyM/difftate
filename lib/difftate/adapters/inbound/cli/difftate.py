@@ -2,7 +2,7 @@
 for the machine when none runs, and ends. It is the only thing that starts the
 watcher (ADR 0008): viewers and scripts only find the one that runs.
 
-  difftate [<view>] [--base <branch>] [--open browser|nvim|both|none]
+  difftate [<view>] [--base <branch>] [--open browser|nvim|both|none] [--review-path]
   difftate browser [<view>] [--base <branch>]
   difftate stop
   difftate restart
@@ -12,7 +12,8 @@ watcher (ADR 0008): viewers and scripts only find the one that runs.
 It adds the folder (the watcher serves a folder from the first request that
 names it), shows the view when one is given, and opens the viewer itself (none
 with --open none): the watcher never opens one. When no coding agent can reply (no agent list, or a
-wrong one), it says why and opens the review all the same. `difftate stop` stops the watcher through the review
+wrong one), it says why and opens the review all the same. --review-path also asks the watcher to
+start the run that writes the review path; the review opens whatever comes of it. `difftate stop` stops the watcher through the review
 API; a run in flight ends failed "(the watcher stopped)". `difftate restart` stops it
 (if it runs) and starts it again: it serves again the folders it served.
 """
@@ -119,12 +120,30 @@ def _open(argv, wiring):
         url = _launch_link(wiring, root)
         printed = _launch_link(wiring, root)
         print(f"  → {printed}")
+    said_of_path = _write_review_path(wiring, root) if opts["review_path"] else ""
+    if said_of_path:
+        print(f"Review path: {said_of_path}")
     try:
         wiring.agent_choice(root)
     except NotFound as e:  # the review opens all the same: reading and commenting need no coding agent
-        print(e)
+        if str(e) not in said_of_path:
+            print(e)
     viewers.open_review(wiring.viewers, opts["open"], url, root)
     return 0
+
+
+def _write_review_path(wiring, root):
+    """Ask for the run that writes the review path of <root>'s review: what came of it, in words."""
+    status, answer = ask(wiring, "POST", with_folder("/api/review-path", root))
+    if status == 405:  # a watcher started before difftate was updated
+        return "not written: the running difftate is an older one; run `difftate restart`, then ask again"
+    if status != 200:
+        return f"not written: {said(answer, status)}"
+    run = answer["run"] or {}
+    return {"started": f"{run.get('agent')} is writing it; the viewers show it when it is there",
+            "writing": f"{run.get('agent')} is writing it already",
+            "there": "it is there, and names no file without changes (remove review-path.md to have it written again)",
+            "no-changes": "no changes to write one about"}.get(answer["outcome"], f"not written: {run.get('why')}")
 
 
 def _launch_link(wiring, root):

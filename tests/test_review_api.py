@@ -57,6 +57,7 @@ from difftate.adapters.outbound.local_store import LocalStore  # noqa: E402
 from difftate.adapters.outbound.memory_store import MemoryStore  # noqa: E402
 from difftate.adapters.outbound.picture_files import PictureFiles  # noqa: E402
 from difftate.core.changes.model import ChangesSince  # noqa: E402
+from difftate.core.dispatch.review_path_run import RunStatus  # noqa: E402
 from difftate.core.review.model import CouldNotRead, NotFound  # noqa: E402
 from difftate.main import bind_review  # noqa: E402
 
@@ -106,6 +107,10 @@ def serve(repo, folder, history):
     api.test_folder = repo
 
     class Served:
+        def path_run(self, outcome, status):
+            """What asking for a review path gives from now on, and where its run stands."""
+            entry.write_review_path, entry.review_path_run = lambda: outcome, lambda: status
+
         def start_run(self, thread_ids):
             review.start_run([t.thread for t in review.list_threads() if t.thread.id in thread_ids])
 
@@ -116,6 +121,7 @@ def serve(repo, folder, history):
             review.move_with_code()
 
     served = Served()
+    served.path_run("there", None)
     served.api = api
     return served
 
@@ -531,7 +537,19 @@ class TheReviewApi(unittest.TestCase):
         self.write("review-path.md", "## Oops\n")
         call("GET", "/api/review")
         call("GET", "/api/review-path")
-        call("GET", "/api/feedback")
+
+        # The run that writes it: nothing to do, writing, and one that failed
+        call("POST", "/api/review-path")
+        self.served.path_run("started", RunStatus("writing", "work"))
+        call("POST", "/api/review-path")
+        self.served.path_run("writing", RunStatus("writing", "work", "Read app.py"))
+        call("POST", "/api/review-path")
+        call("GET", "/api/review-path")
+        self.served.path_run("failed", RunStatus("failed", "work", why="it names no file"))
+        call("POST", "/api/review-path")
+        call("GET", "/api/review-path")
+
+        call("GET", "/api/feedback")  # the broken path counts as none
         os.remove(os.path.join(self.repo, "review-path.md"))
 
         # The claims: none, verified at the branch's commit, at a commit git doesn't know, and out of shape
@@ -608,6 +626,7 @@ class TheReviewApi(unittest.TestCase):
         os.remove(os.path.join(self.repo, "desk-check.md"))
         call("GET", "/api/threads?status=open")  # desk-check.md gone: every claim thread Outdated
         call("GET", f"/api/threads/{boxed['id']}/picture")  # the picture stays with an Outdated thread
+
 
         # Done
         call("GET", "/api/done")
@@ -802,7 +821,7 @@ class ServedOnFakes:
 
         self.warnings = []
         entry = SimpleNamespace(review=self.review, shown=ShownView(view, a_fake_view), root=tmp,
-                                shown_warnings=lambda: list(self.warnings),
+                                shown_warnings=lambda: list(self.warnings), review_path_run=lambda: None,
                                 **agent_list_functions(self.review, self.agents, lambda: self.repository_agent))
 
         def folders(folder, base):
@@ -1161,7 +1180,7 @@ class TheReviewPathRoute(ServedOnFakes, unittest.TestCase):
     def test_with_no_review_path_the_path_is_null(self):
         self.serve()
 
-        self.assertEqual(self.ask("GET", "/api/review-path"), (200, {"path": None}))
+        self.assertEqual(self.ask("GET", "/api/review-path"), (200, {"path": None, "run": None}))
 
     def test_it_answers_the_tree_of_stops_with_questions_side_files_key_viewed_marks_and_what_is_not_on_the_path(self):
         self.serve(code=FakeCode({"app.py": "x = 2\n", "lib.py": "y = 1\n", "lib.css": "a {}\n", "uv.lock": "l\n",
@@ -1183,7 +1202,7 @@ class TheReviewPathRoute(ServedOnFakes, unittest.TestCase):
                      {"question": "Who calls it?", "answer": "main."}], "side_files": [], "children": [],
                   "ranges": [], "specs": [], "see": []}]},
         ], "skipped": [{"file": "uv.lock", "reason": "lockfile only", "in_changeset": True}], "not_on_the_path": ["notes.md"],
-            "sections": [], "intro": "", "estimate": {"minutes": 0, "noEstimate": 3}}}))
+            "sections": [], "intro": "", "estimate": {"minutes": 0, "noEstimate": 3}}, "run": None}))
 
     def test_it_answers_each_stops_depth_and_minutes_and_the_estimate_of_the_view(self):
         text = ("## 1 `lib.py` ★\nDepth: read, 10 min\n\n### Q?\nA.\n\n"
@@ -1270,7 +1289,7 @@ class TheReviewPathRoute(ServedOnFakes, unittest.TestCase):
         code = FakeCode({"app.py": "x = 1\n"}, base={}, review_path=self.BROKEN)
         self.serve(code=code)
 
-        self.assertEqual(self.ask("GET", "/api/review-path"), (200, {"path": None}))
+        self.assertEqual(self.ask("GET", "/api/review-path"), (200, {"path": None, "run": None}))
         warnings = self.ask("GET", "/api/review")[1]["warnings"]
         self.assertEqual(len(warnings), 1)
         self.assertIn("twice", warnings[0]["text"])

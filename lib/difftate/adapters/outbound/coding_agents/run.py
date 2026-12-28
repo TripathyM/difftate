@@ -8,7 +8,7 @@ import subprocess
 import threading
 from typing import Dict, List, Sequence
 
-from ....core.dispatch.model import CouldNotStart, Exited, News, Reply
+from ....core.dispatch.model import CouldNotStart, Exited, News, Reply, ReviewPathWritten
 from .events import ReadsEvents, read_line
 from .processes import STOP_GRACE_S, stop_tree
 from .reply_channel import RunFolder
@@ -64,6 +64,9 @@ class ProcessRun:
             self.channel.posted(name)
         if over:
             self._over = True
+            written = self.channel.review_path()
+            if written is not None:
+                found.append(ReviewPathWritten(written))
             self.channel.remove()
             found.append(Exited(self.proc.returncode))
         return found
