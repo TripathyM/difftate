@@ -44,6 +44,7 @@ from .diff_hashes import blob_ids, diff_hashes, paths
 
 BLOB_ID = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")  # a full object id (SHA-1 or SHA-256)
 HUNK = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@", re.M)
+COMMIT_ID = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
 REVIEW_PATH = "review-path.md"  # the review path, at the top of the checked-out folder
 SNAPSHOT_REFS = "refs/difftate/"  # + a review's id: the ref that keeps its snapshots
 # How long the diff of all changes read for a changeset serves its diff hashes
@@ -271,6 +272,14 @@ class GitCodeReader:
 
     def checked_out_branch(self) -> Optional[str]:
         return repository.review_branch(self.cwd, self.base)
+
+    def branch_name(self) -> Optional[str]:
+        # A review of a commit (review_branch) has the commit's full id for its branch
+        if not COMMIT_ID.fullmatch(self.branch):
+            return self.branch
+        if not self.on_branch():
+            return None
+        return repository.git(self.cwd, "symbolic-ref", "--quiet", "--short", "HEAD") or None
 
     def head_commit(self) -> Optional[str]:
         # The branch's own commit, not HEAD's: the same while another branch is checked out. A review

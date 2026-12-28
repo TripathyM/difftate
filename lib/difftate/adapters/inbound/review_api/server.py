@@ -50,8 +50,9 @@ watcher serves. Naming another base switches the folder's review to it.
                                         that isn't in the changeset
   GET   /api/review-path[?view=<view>]  the review path the coding agent wrote in the folder
                                         (review-path.md, read at each request): {"path": null}
-                                        without one, and when the file is broken (that is a warning
-                                        in /api/review), else {"path": {"stops": [{"number" ("1"),
+                                        without one, when the file's "branch:" names another
+                                        branch, and when it is broken (both a warning in
+                                        /api/review), else {"path": {"stops": [{"number" ("1"),
                                         "file", "key" (★), "viewed", "in_changeset" (false: the file
                                         has no changes, the path is out of date: a warning in
                                         /api/review), "questions": [{"question",

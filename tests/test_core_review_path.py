@@ -356,6 +356,58 @@ class ABrokenReviewPathIsAProblemAndNoPath(unittest.TestCase):
         self.assertEqual(self.store.load(), [])
 
 
+class AReviewPathWrittenForAnotherBranch(unittest.TestCase):
+    TEXT = "---\nbranch: feature/other\ncreatedAt: 2026-11-22T06:10:00Z\n---\n\n## 1 `app.py`\n\n### What?\nThis.\n"
+
+    def code(self, branch, text=TEXT, files=None):
+        return FakeCode(files or {"app.py": "x\n"}, base={}, review_path=text, branch=branch)
+
+    def read(self, code):
+        return read_review_path(MemoryStore(), code, FakeHistory())
+
+    def test_there_is_no_path(self):
+        self.assertIsNone(self.read(self.code("feature/this")))
+
+    def test_the_problem_names_the_branch_it_is_for_and_no_file(self):
+        code = self.code("feature/this", files={"lib.py": "x\n"})  # app.py has no changes here
+
+        self.assertEqual(review_path_problem(code), "review-path.md is for branch `feature/other`: "
+                                                    "this branch has no review path yet")
+
+    def test_a_path_that_would_be_broken_says_only_whose_it_is(self):
+        code = self.code("feature/this", self.TEXT + "\n## Notes\n")
+
+        self.assertIn("is for branch `feature/other`", review_path_problem(code))
+        self.assertIsNone(self.read(code))
+
+    def test_a_path_for_the_reviews_own_branch_is_used_the_out_of_date_warning_included(self):
+        code = self.code("feature/other", files={"lib.py": "x\n"})
+
+        self.assertIsNotNone(self.read(code))
+        self.assertIn("out of date", review_path_problem(code))
+
+    def test_no_branch_line_an_empty_one_or_a_review_with_no_branch_name_uses_the_path(self):
+        for branch, text in (("feature/this", "## 1 `app.py`\n"),
+                             ("feature/this", "---\ncreatedAt: now\n---\n## 1 `app.py`\n"),
+                             ("feature/this", "---\nbranch:\n---\n## 1 `app.py`\n"),
+                             ("feature/this", "## 1 `app.py`\n\nbranch: feature/other\n"),
+                             (None, self.TEXT)):
+            code = self.code(branch, text)
+
+            self.assertIsNotNone(self.read(code), (branch, text))
+            self.assertIsNone(review_path_problem(code), (branch, text))
+
+    def test_the_names_are_compared_exactly(self):
+        self.assertIsNone(self.read(self.code("feature/Other")))
+
+    def test_switching_to_its_branch_shows_it_on_the_next_read(self):
+        code = self.code("feature/this")
+        self.assertIsNone(self.read(code))
+        code.branch = "feature/other"
+
+        self.assertIsNotNone(self.read(code))
+
+
 class AnOutOfDateReviewPath(unittest.TestCase):
     """review-path.md naming a file that has no changes (a stop, a side file or
     a skipped file): the path is out of date, not broken. It is read, each such

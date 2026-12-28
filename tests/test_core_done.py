@@ -132,6 +132,14 @@ class TheReviewPathAtDone(DoneTest):
         self.assertEqual(self.store.load(), [mark])
         self.assertEqual(Review.from_events(self.store.load()).done().commit, "commit-1")
 
+    def test_a_review_path_written_for_another_branch_is_not_kept(self):
+        self.code.review_path = "---\nbranch: feature/other\n---\n" + self.PATH
+        self.code.branch = "feature/this"
+        set_done(self.store, self.code, self.history, "reviewer")
+
+        [mark] = self.marks()
+        self.assertIsNone(mark.review_path)
+
     def test_with_no_review_path_file_nothing_extra_is_kept(self):
         self.mark()
 
